@@ -25,6 +25,16 @@ on:
         required: false
         default: 'linux/amd64,linux/arm64'
         type: string
+      release_branch:
+        description: 'Release branch to create/fast-forward after container passes smoke test'
+        required: false
+        default: 'release'
+        type: string
+      update_release_branch:
+        description: 'Automatically create/fast-forward release_branch to the released commit'
+        required: false
+        default: true
+        type: boolean
 
 concurrency:
   group: oosai-lite-release
@@ -110,6 +120,10 @@ jobs:
             APP_VERSION="${MANIFEST_VER}"
             RELEASE_TAG="v${APP_VERSION}-build.${BUILD_NUM}"
           fi
+          if ! [[ "$APP_VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$ ]] || ! [[ "$RELEASE_TAG" =~ ^[0-9A-Za-z][0-9A-Za-z._-]{0,80}$ ]]; then
+            echo "Invalid release_tag/version: version='${APP_VERSION}', tag='${RELEASE_TAG}'" >&2
+            exit 1
+          fi
           BUILD_TAG="build-${BUILD_NUM}"
 
           # Deduplicate Docker tags cleanly
@@ -193,6 +207,8 @@ jobs:
       - name: Build and push container image to GHCR
         id: docker_build
         uses: docker/build-push-action@v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: 'false'
         with:
           context: .
           file: ./Dockerfile
@@ -247,12 +263,19 @@ jobs:
             -v oosai_rel_backups:/var/backups/oosai-lite \
             "$IMAGE_REF")"
 
+          HEALTH_OK=0
           for i in $(seq 1 20); do
             if curl -fsS http://127.0.0.1:18788/api/v1/health >/tmp/rel-health.json 2>/dev/null; then
+              HEALTH_OK=1
               break
             fi
             sleep 0.5
           done
+          if [ "$HEALTH_OK" != "1" ]; then
+            echo "Container health check timed out; container logs:" >&2
+            docker logs "$CID" >&2 || true
+            exit 1
+          fi
 
           cat /tmp/rel-health.json
           node -e "
@@ -263,6 +286,17 @@ jobs:
           "
           docker stop -t 5 "$CID" >/dev/null
           test "$(docker inspect -f '{{.State.ExitCode}}' "$CID")" = "0"
+
+      - name: Create or update release branch
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.update_release_branch != false }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_BRANCH: ${{ inputs.release_branch || 'release' }}
+        run: |
+          node scripts/sync-release-branch.mjs \
+            --repo "${GITHUB_REPOSITORY}" \
+            --branch "${RELEASE_BRANCH}" \
+            --sha "${GITHUB_SHA}"
 
       - name: Download packaged release assets
         uses: actions/download-artifact@v4

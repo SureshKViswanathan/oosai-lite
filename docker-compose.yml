@@ -41,7 +41,6 @@ services:
   # Zero GPU required; strict HTTP 415 zero-audio blocker.
   oosai-backend:
     image: ghcr.io/sureshkviswanathan/oosai-lite:${OOSAI_IMAGE_TAG:-latest}
-    container_name: oosai-lite-backend
     restart: unless-stopped
     init: true
     read_only: true
@@ -100,7 +99,7 @@ services:
           "CMD",
           "node",
           "-e",
-          "fetch('http://127.0.0.1:' + (process.env.OOSAI_PORT || 8787) + '/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+          "fetch('http://127.0.0.1:' + (process.env.OOSAI_PORT || 8787) + '/api/v1/health', { signal: AbortSignal.timeout(4000) }).then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
         ]
       interval: 30s
       timeout: 5s

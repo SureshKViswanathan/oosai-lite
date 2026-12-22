@@ -70,7 +70,7 @@ case "$CMD" in
         fi
         exit 0
         ;;
-      lite|standard|accent|pro|all)
+      lite|standard|standard-cpu|accent|accent-cpu|pro|pro-webgpu-fp16|pro-webgpu-fp32|all)
         ;;
       *)
         echo "[model-init] ERROR: Invalid OOSAI_AUTO_PROVISION_MODELS='${RAW_PROFILE}'. Expected off|lite|standard|accent|pro|all." >&2

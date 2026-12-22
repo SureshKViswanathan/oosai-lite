@@ -24,7 +24,8 @@ COPY extension ./extension
 COPY shared ./shared
 COPY scripts/build-vad-wasm.mjs scripts/build-extension.mjs ./scripts/
 
-RUN npm run build \
+ARG OOSAI_EMR_MATCHES=""
+RUN OOSAI_EMR_MATCHES="${OOSAI_EMR_MATCHES}" npm run build \
   && mkdir -p /out/extensions/zips \
   && (cd extension/dist && zip -qr /out/extensions/zips/oosai-lite-chrome.zip chrome) \
   && (cd extension/dist && zip -qr /out/extensions/zips/oosai-lite-firefox.zip firefox) \
@@ -94,10 +95,12 @@ USER node
 
 EXPOSE 8787
 
-VOLUME ["/var/lib/oosai-lite/db", "/var/lib/oosai-lite/models", "/var/backups/oosai-lite"]
+# Persistent volumes (/var/lib/oosai-lite/db, /var/lib/oosai-lite/models, /var/backups/oosai-lite)
+# are declared in docker-compose.yml (omitting Dockerfile VOLUME avoids leaking anonymous volumes
+# on one-shot model-init / `docker compose run` containers while still seeding node:node ownership).
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.OOSAI_PORT || 8787) + '/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.OOSAI_PORT || 8787) + '/api/v1/health', { signal: AbortSignal.timeout(4000) }).then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 
 ENTRYPOINT ["/app/deploy/docker-entrypoint.sh"]
 CMD ["server"]

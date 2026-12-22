@@ -60,6 +60,8 @@ jobs:
 
       - name: Build Docker image (CI validation)
         uses: docker/build-push-action@v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: 'false'
         with:
           context: .
           file: ./Dockerfile
@@ -108,12 +110,19 @@ jobs:
             -v oosai_ci_backups:/var/backups/oosai-lite \
             oosai-lite:ci-smoke)"
 
+          HEALTH_OK=0
           for i in $(seq 1 20); do
             if curl -fsS http://127.0.0.1:18787/api/v1/health >/tmp/health.json 2>/dev/null; then
+              HEALTH_OK=1
               break
             fi
             sleep 0.5
           done
+          if [ "$HEALTH_OK" != "1" ]; then
+            echo "Container health check timed out; container logs:" >&2
+            docker logs "$CID" >&2 || true
+            exit 1
+          fi
 
           cat /tmp/health.json
           node -e "

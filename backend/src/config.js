@@ -236,12 +236,16 @@ export function loadConfig(overrides = {}) {
   };
 }
 
+const PLACEHOLDER_SECRET_RE =
+  /replace[_-]?with|^change[_-]?me|^your[_-]?(?:strong|secret|jwt|enrollment)|<[^>]+>/i;
+
 function isStrongSecret(secret, minLen) {
   if (!secret || typeof secret !== 'string') return false;
   const trimmed = secret.trim();
   if (trimmed.length < minLen) return false;
   if (WEAK_SECRET_PATTERNS.has(trimmed.toLowerCase())) return false;
   if (WEAK_SECRET_PATTERNS.has(trimmed)) return false;
+  if (PLACEHOLDER_SECRET_RE.test(trimmed)) return false;
   // Reject trivial single-character repetition (e.g. "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
   if (new Set(trimmed).size < 6) return false;
   return true;

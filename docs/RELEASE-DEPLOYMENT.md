@@ -10,11 +10,12 @@ This document defines the release branching model, GitHub Actions container buil
 | Branch / Tag | Purpose | GitHub Action Triggered |
 |---|---|---|
 | `main` | Active development & PR integration | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — `npm ci`, `npm run build`, `npm run lint`, `npm run test:unit`, Docker build & read-only container smoke test |
-| `release` (and `release/**`) | Production release branch | [`.github/workflows/release.yml`](../.github/workflows/release.yml) — Verifies, builds multi-arch (`linux/amd64`, `linux/arm64`) container image, pushes to GHCR, smoke-tests published image, creates GitHub Release with MV3 extension zips, and prunes to the **last 3 builds** |
+| `release` (and `release/**`) | Production release branch (also auto-created/fast-forwarded by `release.yml` when dispatched from `main` or a `v*.*.*` tag) | [`.github/workflows/release.yml`](../.github/workflows/release.yml) — Verifies, builds multi-arch (`linux/amd64`, `linux/arm64`) container image, pushes to GHCR, smoke-tests published image, creates/updates the `release` branch, publishes GitHub Release with MV3 extension zips, and prunes to the **last 3 builds** |
 | `vX.Y.Z` (e.g. `v1.2.0`) | Explicit semantic release tag | Same release pipeline (`release.yml`) |
-| Manual (`workflow_dispatch`) | On-demand release build from GitHub UI | Same release pipeline (supports optional version override & `keep_builds`, default `3`) |
+| Manual (`workflow_dispatch` on `main` or `release`) | On-demand release build from GitHub UI | Same release pipeline (builds containers, then creates/fast-forwards `release` branch; supports optional version override, `release_branch`, & `keep_builds`, default `3`) |
 
 ### Standard Release Promotion Flow
+**Option A — Promote via Git `release` branch:**
 ```bash
 # 1. Develop and verify on main
 git checkout main
@@ -25,20 +26,24 @@ git checkout release
 git merge --ff-only main
 git push origin release
 ```
-Pushing to `release` automatically:
+**Option B — Trigger directly from GitHub Actions UI (on `main`):**
+Run **Release — Build Container, Publish & Keep Last 3 Builds** with `update_release_branch=true` (default). After the multi-arch container passes its smoke test, the workflow automatically creates or fast-forwards `origin/release` to that verified commit via [`scripts/sync-release-branch.mjs`](../scripts/sync-release-branch.mjs).
+
+Running the release pipeline automatically:
 1. Builds `vad_dsp.wasm` and Chrome/Firefox/Safari MV3 extensions, runs `npm run lint` and `npm run test:unit`.
 2. Builds and pushes the hardened multi-arch container image to **GitHub Container Registry (GHCR)**:
    `ghcr.io/sureshkviswanathan/oosai-lite`
-3. Tags the build with:
+3. Smoke-tests the published GHCR image and creates/fast-forwards the **`release` branch** to the verified commit.
+4. Tags the build with:
    - `v<version>-build.<run_number>` (immutable build tag, e.g. `v1.2.0-build.4`)
    - `build-<run_number>` (short immutable build tag)
    - `v<version>` (current version tag, e.g. `v1.2.0`)
    - `release` and `latest` (floating current release tags)
-4. Publishes a **GitHub Release** containing:
+5. Publishes a **GitHub Release** containing:
    - `docker-compose.yml` & `oosai-lite.env.example` (ready to drop on the target server)
    - `oosai-lite-chrome-<tag>.zip`, `oosai-lite-firefox-<tag>.zip`, `oosai-lite-safari-<tag>.zip`
    - `SHA256SUMS.txt`
-5. Runs [`scripts/prune-releases.mjs`](../scripts/prune-releases.mjs) to **retain only the last 3 builds**:
+6. Runs [`scripts/prune-releases.mjs`](../scripts/prune-releases.mjs) to **retain only the last 3 builds**:
    - Keeps the newest **3 tagged GHCR container builds** plus all child `amd64`/`arm64` platform manifests referenced by those 3 OCI indexes; deletes older tagged versions and orphaned untagged manifests.
    - Keeps the newest **3 GitHub Releases** and deletes older automated `*-build.*` git tags.
    - Keeps the newest **3 workflow release artifacts**.
@@ -65,22 +70,22 @@ chmod 600 .env
 ```
 
 ### Step 2: Configure Secrets & Options in `.env`
-Generate strong cryptographic secrets (required; the backend refuses to start with weak/default secrets):
+Generate strong cryptographic secrets (required; Compose and the backend fail closed if secrets are empty, weak, or placeholders):
 ```bash
 JWT_SECRET="$(openssl rand -hex 32)"
 ENROLL_KEY="$(openssl rand -base64 24 | tr -d '=+/')"
 
-sed -i.bak "s|REPLACE_WITH_64_HEX_CHARS_FROM_OPENSSL_RAND_HEX_32|${JWT_SECRET}|" .env
-sed -i.bak "s|REPLACE_WITH_STRONG_ENROLLMENT_KEY_AT_LEAST_16_CHARS|${ENROLL_KEY}|" .env
+sed -i.bak "s|^OOSAI_JWT_SECRET=.*|OOSAI_JWT_SECRET=${JWT_SECRET}|" .env
+sed -i.bak "s|^OOSAI_ENROLLMENT_KEY=.*|OOSAI_ENROLLMENT_KEY=${ENROLL_KEY}|" .env
 rm -f .env.bak
 chmod 600 .env
 ```
 
 Review optional settings in `.env`:
-- `OOSAI_IMAGE_TAG=latest` (or pin a specific build tag such as `v1.2.0-build.1`)
+- `OOSAI_IMAGE_TAG=latest` (or pin a specific build tag such as `v1.2.0-build.4`)
 - `OOSAI_PORT=8787` (and `OOSAI_BIND_IP=0.0.0.0`, or `127.0.0.1` if fronted by Nginx/Caddy TLS)
 - `OOSAI_AUTO_PROVISION_MODELS=standard` (`standard` ~320 MB recommended, `lite` ~145 MB, `pro` ~1.9 GB, `all` ~3.0 GB, or `off` for air-gapped servers)
-- `OOSAI_TRUST_PROXY=off` (set to `loopback` or `intranet` when behind an HTTPS reverse proxy)
+- `OOSAI_TRUST_PROXY=off` (behind host Nginx/Caddy/Traefik on Docker's default bridge network, set `intranet` or the Docker bridge gateway/proxy IP — do **not** use `loopback` under bridge networking because the peer socket IP is the bridge gateway, not `127.0.0.1`)
 
 ### Step 3: Pull & Start
 > If the GHCR package is private, log in first once on the server:
@@ -119,7 +124,8 @@ Open `/admin` at `http://<SERVER_IP>:8787/admin` (or `https://oosai.hospital.loc
 ### Step 5: Distribute Browser Extensions to Workstations
 Download `oosai-lite-chrome-*.zip`, `oosai-lite-firefox-*.zip`, or `oosai-lite-safari-*.zip` from the **GitHub Releases** page — or extract them directly from the running container:
 ```bash
-docker cp oosai-lite-backend:/app/extensions/zips/. ./extensions/
+mkdir -p ./extensions
+docker compose cp oosai-backend:/app/extensions/zips/. ./extensions/
 ```
 Configure workstations via Chrome/Edge GPO or Firefox `policies.json` using `serverUrl` + `enrollmentKey` (see [`README.md`](../README.md#managed-policy-keys-storagemanaged)), or enter them once in the extension's IT Setup screen.
 

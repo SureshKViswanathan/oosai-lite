@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_KEEP_BUILDS = 3;
-export const DEFAULT_BUILD_TAG_RE = /^(?:v?\d+\.\d+\.\d+-build\.\d+|build-\d+)$/i;
+export const DEFAULT_BUILD_TAG_RE = /^(?:v?\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?-build\.\d+|build-\d+)$/i;
 
 function parseTimestampMs(raw) {
   const ms = Date.parse(String(raw || ''));
