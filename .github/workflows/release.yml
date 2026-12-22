@@ -69,6 +69,15 @@ jobs:
       - name: Run static security & syntax linter
         run: npm run lint
 
+      - name: Cache baseline Whisper Base EN model for preflight unit tests
+        uses: actions/cache@v4
+        with:
+          path: backend/data/models
+          key: whisper-base-en-v1-${{ hashFiles('scripts/download-whisper-model.mjs', 'shared/modelCatalog.js') }}
+
+      - name: Provision baseline Whisper Base EN model for unit tests
+        run: node scripts/download-whisper-model.mjs --base-only
+
       - name: Run unit test suite
         run: npm run test:unit
 
