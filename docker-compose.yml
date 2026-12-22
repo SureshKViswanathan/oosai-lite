@@ -1,0 +1,118 @@
+# =============================================================================
+# OOSAI-Lite — Self-Contained Production Docker Compose Stack
+# Target server only needs this file + `.env` (no source checkout required!).
+#
+# Quick Start on Target Server:
+#   1. Copy `docker-compose.yml` and `.env.example` -> `.env`
+#   2. Set strong OOSAI_JWT_SECRET (>=32 chars) & OOSAI_ENROLLMENT_KEY (>=16 chars)
+#   3. Run:  docker compose pull && docker compose up -d
+#   4. Create initial IT Admin:
+#      docker compose exec -T oosai-backend manage-users bootstrap-admin \
+#        --username it.admin --name "Hospital IT Admin" --password-stdin <<< 'YourStrong!Pass2026'
+#   5. Verify:
+#      curl -fsS http://127.0.0.1:8787/api/v1/health
+#      docker compose exec oosai-backend preflight
+# =============================================================================
+
+services:
+  # One-shot idempotent offline clinical AI model provisioner.
+  # Runs once on empty volume; exits in <1s on subsequent restarts/upgrades.
+  # Set OOSAI_AUTO_PROVISION_MODELS=off in `.env` for air-gapped servers.
+  model-init:
+    image: ghcr.io/sureshkviswanathan/oosai-lite:${OOSAI_IMAGE_TAG:-latest}
+    restart: "no"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command: ["provision-models"]
+    environment:
+      OOSAI_MODELS_DIR: /var/lib/oosai-lite/models
+      OOSAI_AUTO_PROVISION_MODELS: ${OOSAI_AUTO_PROVISION_MODELS:-standard}
+      OOSAI_PROVISION_SAPBERT: ${OOSAI_PROVISION_SAPBERT:-0}
+    volumes:
+      - oosai_models:/var/lib/oosai-lite/models
+
+  # Ultra-thin Node 24 CPU-only backend (SQLite WAL, /admin, terminology packs, model mirror).
+  # Zero GPU required; strict HTTP 415 zero-audio blocker.
+  oosai-backend:
+    image: ghcr.io/sureshkviswanathan/oosai-lite:${OOSAI_IMAGE_TAG:-latest}
+    container_name: oosai-lite-backend
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: "2.0"
+    depends_on:
+      model-init:
+        condition: service_completed_successfully
+    ports:
+      - "${OOSAI_BIND_IP:-0.0.0.0}:${OOSAI_PORT:-8787}:${OOSAI_PORT:-8787}"
+    environment:
+      NODE_ENV: production
+      OOSAI_HOST: 0.0.0.0
+      OOSAI_PORT: ${OOSAI_PORT:-8787}
+      OOSAI_DATA_DIR: /var/lib/oosai-lite/db
+      OOSAI_DB_PATH: /var/lib/oosai-lite/db/oosai-lite.sqlite
+      OOSAI_MODELS_DIR: /var/lib/oosai-lite/models
+      OOSAI_BACKUP_DIR: /var/backups/oosai-lite
+      OOSAI_JWT_SECRET: ${OOSAI_JWT_SECRET:?Set OOSAI_JWT_SECRET (>=32 chars, e.g. openssl rand -hex 32) in .env}
+      OOSAI_ENROLLMENT_KEY: ${OOSAI_ENROLLMENT_KEY:?Set OOSAI_ENROLLMENT_KEY (>=16 chars, e.g. openssl rand -base64 24) in .env}
+      OOSAI_SEED_DEMO: "0"
+      OOSAI_TRUST_PROXY: ${OOSAI_TRUST_PROXY:-off}
+      OOSAI_ALLOWED_ORIGINS: ${OOSAI_ALLOWED_ORIGINS:-}
+      OOSAI_ACCESS_TTL: ${OOSAI_ACCESS_TTL:-3600}
+      OOSAI_REFRESH_TTL: ${OOSAI_REFRESH_TTL:-604800}
+      OOSAI_AUDIT_RETENTION_DAYS: ${OOSAI_AUDIT_RETENTION_DAYS:-90}
+      OOSAI_MODEL_PROFILE: ${OOSAI_MODEL_PROFILE:-auto}
+      OOSAI_TERM_MAX_MODE: ${OOSAI_TERM_MAX_MODE:-LOCAL_PACKS}
+      OOSAI_TERM_DEFAULT_MODE: ${OOSAI_TERM_DEFAULT_MODE:-LOCAL_PACKS}
+      OOSAI_TERM_ALLOW_PASSIVE_LEARNING: ${OOSAI_TERM_ALLOW_PASSIVE_LEARNING:-0}
+      OOSAI_TERM_LLM_URL: ${OOSAI_TERM_LLM_URL:-}
+      OOSAI_TERM_LLM_API_KEY: ${OOSAI_TERM_LLM_API_KEY:-}
+      OOSAI_TERM_LLM_MODEL: ${OOSAI_TERM_LLM_MODEL:-}
+      OOSAI_TERM_LLM_TIMEOUT_MS: ${OOSAI_TERM_LLM_TIMEOUT_MS:-2500}
+      OOSAI_TERM_LLM_ALLOW_PRIVATE_VPC: ${OOSAI_TERM_LLM_ALLOW_PRIVATE_VPC:-0}
+      OOSAI_TERM_LLM_ALLOWED_HOSTS: ${OOSAI_TERM_LLM_ALLOWED_HOSTS:-}
+      ONEHEALTH_EMR_URL: ${ONEHEALTH_EMR_URL:-}
+      ONEHEALTH_AUTH_URL: ${ONEHEALTH_AUTH_URL:-}
+      OOSAI_BOOTSTRAP_ADMIN_USER: ${OOSAI_BOOTSTRAP_ADMIN_USER:-}
+      OOSAI_BOOTSTRAP_ADMIN_PASSWORD: ${OOSAI_BOOTSTRAP_ADMIN_PASSWORD:-}
+      OOSAI_BOOTSTRAP_ADMIN_NAME: ${OOSAI_BOOTSTRAP_ADMIN_NAME:-Hospital IT Administrator}
+      OOSAI_STRICT_PREFLIGHT: ${OOSAI_STRICT_PREFLIGHT:-0}
+    volumes:
+      - oosai_data:/var/lib/oosai-lite/db
+      - oosai_models:/var/lib/oosai-lite/models
+      - oosai_backups:/var/backups/oosai-lite
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:' + (process.env.OOSAI_PORT || 8787) + '/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  oosai_data:
+  oosai_models:
+  oosai_backups:

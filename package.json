@@ -1,0 +1,33 @@
+{
+  "name": "oosai-lite",
+  "version": "1.2.0",
+  "description": "Zero-GPU, browser-first offline WASM STT OP clinical dictation extension & ultra-thin CPU intranet backend for OneHealth EMR",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build:wasm": "node scripts/build-vad-wasm.mjs",
+    "build:ext": "node scripts/build-extension.mjs",
+    "build": "npm run build:wasm && npm run build:ext",
+    "lint": "node scripts/lint.mjs",
+    "setup:models": "node scripts/download-whisper-model.mjs",
+    "start:backend": "node backend/src/server.js",
+    "start:onehealth-sandbox": "node scripts/onehealth-sandbox.mjs",
+    "start:lan": "node scripts/start-lan.mjs",
+    "start:demo": "node scripts/launch-live-demo.mjs",
+    "manage:users": "node scripts/manage-users.mjs",
+    "manage:terms": "node scripts/manage-terms.mjs",
+    "verify:audit": "node scripts/verify-audit.mjs",
+    "preflight": "node deploy/preflight.mjs",
+    "prune:releases": "node scripts/prune-releases.mjs",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node tests/e2e/universal-e2e.test.mjs && node tests/e2e/terminology-e2e.test.mjs && node tests/e2e/onehealth-e2e.test.mjs && node tests/e2e/clinical-extraction-e2e.test.mjs",
+    "test:e2e:soak": "node tests/e2e/soak-live-mic.test.mjs",
+    "test": "npm run test:unit && npm run test:e2e"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@huggingface/transformers": "^3.8.1",
+    "esbuild": "^0.25.0",
+    "playwright-core": "^1.52.0"
+  }
+}

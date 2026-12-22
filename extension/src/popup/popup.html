@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>OOSAI-Lite Voice Dictation</title>
+  <link rel="stylesheet" href="./popup.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>OOSAI-Lite</h1>
+      <span id="statusPill" class="pill">Ready</span>
+    </div>
+
+    <!-- Doctor View (shown whenever IT policy or one-time IT setup is complete) -->
+    <div id="doctorView" class="stack" style="display:none;">
+      <div id="siteNotice" class="notice" style="display:none;"></div>
+
+      <div class="card">
+        <button id="btnVoiceTyping" class="primary big" type="button">
+          &#127908; Voice Typing <span class="kbd">Alt+Shift+V</span>
+        </button>
+        <button id="btnDictationPanel" class="ghost big" type="button">
+          &#128221; Dictation Panel <span class="kbd">Alt+Shift+D</span>
+        </button>
+      </div>
+
+      <div id="micBanner" class="card warn-card" style="display:none;">
+        <div class="sub">One-time microphone permission is needed for plain-HTTP hospital apps.</div>
+        <button id="btnEnableMic" class="primary" type="button">Enable Microphone (One-Time)</button>
+      </div>
+
+      <div class="card" id="cacheCard" style="gap:6px;">
+        <div class="footer-bar" style="padding-top:0;">
+          <span id="hardwareBadge" class="pill" style="background:rgba(56,189,248,0.16);color:#7dd3fc;">Detecting...</span>
+          <span id="cacheBudgetText" class="sub">0 MB / 1,000 MB</span>
+        </div>
+        <div style="height:5px;background:#0f172a;border:1px solid #334155;border-radius:999px;overflow:hidden;">
+          <div id="cacheBudgetBar" style="height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#38bdf8);"></div>
+        </div>
+        <div id="popupDlWrap" style="display:none;flex-direction:column;gap:4px;margin-top:4px;">
+          <div class="footer-bar" style="padding-top:0;">
+            <span id="popupDlLabel" class="sub">Downloading...</span>
+            <button id="btnPopupCancelDl" class="link-btn" type="button" style="color:#fca5a5;">Cancel</button>
+          </div>
+          <div style="height:4px;background:#0f172a;border-radius:999px;overflow:hidden;">
+            <div id="popupDlBar" style="height:100%;width:0%;background:#38bdf8;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bar">
+        <span id="modelMeta" class="sub">Local offline speech</span>
+        <button id="btnOpenSettings" class="link-btn" type="button">Settings</button>
+      </div>
+    </div>
+
+    <!-- One-Time IT Setup View (shown ONLY when no managed policy and no prior setup exist) -->
+    <div id="itSetupView" class="stack" style="display:none;">
+      <div class="card">
+        <div class="lbl">One-Time Hospital IT Setup</div>
+        <div class="sub">Doctors do not need to log in. IT enters server details once (or deploys via browser policy).</div>
+        <input id="itServerUrl" placeholder="Server URL (e.g. http://10.10.5.10:8787)" autocomplete="off" />
+        <input id="itEnrollKey" type="password" placeholder="Workstation Enrollment Key" autocomplete="off" />
+        <input id="itWorkstation" placeholder="Workstation Name (optional, e.g. RAD-WS-01)" autocomplete="off" />
+        <button id="btnConnectIt" class="primary" type="button">Connect Workstation</button>
+      </div>
+      <div class="footer-bar">
+        <span class="sub">Zero audio ever leaves this browser</span>
+        <button id="btnOpenSettingsIt" class="link-btn" type="button">Advanced</button>
+      </div>
+    </div>
+
+    <div id="msg" class="msg"></div>
+  </div>
+  <script type="module" src="./popup.js"></script>
+</body>
+</html>

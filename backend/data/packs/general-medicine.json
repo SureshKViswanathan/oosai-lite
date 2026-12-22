@@ -1,0 +1,8988 @@
+{
+  "packKey": "general-medicine",
+  "displayName": "General Medicine",
+  "enabled": 1,
+  "source": "builtin",
+  "description": "Curated Internal Medicine, OP General Practice, Tropical Medicine, Endocrine, GI, Renal, Hematology & Lab LOINC/ICD-10 Pack",
+  "promptTerms": [
+    "hypertension",
+    "diabetes mellitus",
+    "paracetamol",
+    "azithromycin",
+    "pantoprazole",
+    "metformin",
+    "amlodipine",
+    "dyspnea",
+    "tachycardia",
+    "bradycardia",
+    "gastroenteritis",
+    "hepatosplenomegaly",
+    "lymphadenopathy",
+    "SpO2",
+    "HbA1c",
+    "auscultation",
+    "thrombocytopenia",
+    "leptospirosis",
+    "chikungunya",
+    "pyelonephritis"
+  ],
+  "exactRules": [
+    {
+      "from": "as a thermicin",
+      "to": "Azithromycin",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "is a thermise in",
+      "to": "Azithromycin",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "pantoprasal",
+      "to": "Pantoprazole",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "para cetamol",
+      "to": "Paracetamol",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "met formin",
+      "to": "Metformin",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "amlo dipine",
+      "to": "Amlodipine",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "spo 2",
+      "to": "SpO2",
+      "entityType": "MEASUREMENT",
+      "code": "59408-5",
+      "codeSystem": "LOINC"
+    },
+    {
+      "from": "hb a1c",
+      "to": "HbA1c",
+      "entityType": "TEST",
+      "code": "4548-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "from": "gastro enteritis",
+      "to": "gastroenteritis",
+      "entityType": "PROBLEM",
+      "code": "A09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hepato spleno megaly",
+      "to": "hepatosplenomegaly",
+      "entityType": "PROBLEM",
+      "code": "R16.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "tachy cardia",
+      "to": "tachycardia",
+      "entityType": "PROBLEM",
+      "code": "R00.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "brady cardia",
+      "to": "bradycardia",
+      "entityType": "PROBLEM",
+      "code": "R00.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "pyelo nephritis",
+      "to": "pyelonephritis",
+      "entityType": "PROBLEM",
+      "code": "N12",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "chole cystitis",
+      "to": "cholecystitis",
+      "entityType": "PROBLEM",
+      "code": "K81.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "pancrea titis",
+      "to": "pancreatitis",
+      "entityType": "PROBLEM",
+      "code": "K85.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hyper thyroidism",
+      "to": "hyperthyroidism",
+      "entityType": "PROBLEM",
+      "code": "E05.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hypo thyroidism",
+      "to": "hypothyroidism",
+      "entityType": "PROBLEM",
+      "code": "E03.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hyper kalemia",
+      "to": "hyperkalemia",
+      "entityType": "PROBLEM",
+      "code": "E87.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hypo kalemia",
+      "to": "hypokalemia",
+      "entityType": "PROBLEM",
+      "code": "E87.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hyper glycemia",
+      "to": "hyperglycemia",
+      "entityType": "PROBLEM",
+      "code": "R73.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hypo glycemia",
+      "to": "hypoglycemia",
+      "entityType": "PROBLEM",
+      "code": "E16.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hyper tension",
+      "to": "hypertension",
+      "entityType": "PROBLEM",
+      "code": "I10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hypo tension",
+      "to": "hypotension",
+      "entityType": "PROBLEM",
+      "code": "I95.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hyper natremia",
+      "to": "hypernatremia",
+      "entityType": "PROBLEM",
+      "code": "E87.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hypo natremia",
+      "to": "hyponatremia",
+      "entityType": "PROBLEM",
+      "code": "E87.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hyper calcemia",
+      "to": "hypercalcemia",
+      "entityType": "PROBLEM",
+      "code": "E83.52",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hypo calcemia",
+      "to": "hypocalcemia",
+      "entityType": "PROBLEM",
+      "code": "E83.51",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hyper uricemia",
+      "to": "hyperuricemia",
+      "entityType": "PROBLEM",
+      "code": "E79.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "dys lipidemia",
+      "to": "dyslipidemia",
+      "entityType": "PROBLEM",
+      "code": "E78.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hyper cholesterolemia",
+      "to": "hypercholesterolemia",
+      "entityType": "PROBLEM",
+      "code": "E78.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "thrombo cytopenia",
+      "to": "thrombocytopenia",
+      "entityType": "PROBLEM",
+      "code": "D69.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "pancyto penia",
+      "to": "pancytopenia",
+      "entityType": "PROBLEM",
+      "code": "D61.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "leuko cytosis",
+      "to": "leukocytosis",
+      "entityType": "PROBLEM",
+      "code": "D72.829",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "leuko penia",
+      "to": "leukopenia",
+      "entityType": "PROBLEM",
+      "code": "D72.819",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "lymph adenopathy",
+      "to": "lymphadenopathy",
+      "entityType": "PROBLEM",
+      "code": "R59.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "angio edema",
+      "to": "angioedema",
+      "entityType": "PROBLEM",
+      "code": "T78.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "anaphyl axis",
+      "to": "anaphylaxis",
+      "entityType": "PROBLEM",
+      "code": "T78.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "lepto spirosis",
+      "to": "leptospirosis",
+      "entityType": "PROBLEM",
+      "code": "A27.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "chikun gunya",
+      "to": "chikungunya",
+      "entityType": "PROBLEM",
+      "code": "A92.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "chicken gunya",
+      "to": "chikungunya",
+      "entityType": "PROBLEM",
+      "code": "A92.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "scrub tyfus",
+      "to": "scrub typhus",
+      "entityType": "PROBLEM",
+      "code": "A75.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "esophago gastro duodenoscopy",
+      "to": "esophagogastroduodenoscopy",
+      "entityType": "TEST"
+    },
+    {
+      "from": "colon oscopy",
+      "to": "colonoscopy",
+      "entityType": "TEST"
+    },
+    {
+      "from": "broncho scopy",
+      "to": "bronchoscopy",
+      "entityType": "TEST"
+    },
+    {
+      "from": "glomerulo nephritis",
+      "to": "glomerulonephritis",
+      "entityType": "PROBLEM",
+      "code": "N05.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "nephro lithiasis",
+      "to": "nephrolithiasis",
+      "entityType": "PROBLEM",
+      "code": "N20.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "steato hepatitis",
+      "to": "steatohepatitis",
+      "entityType": "PROBLEM",
+      "code": "K75.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hemo chromatosis",
+      "to": "hemochromatosis",
+      "entityType": "PROBLEM",
+      "code": "E83.11",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "keto acidosis",
+      "to": "ketoacidosis",
+      "entityType": "PROBLEM",
+      "code": "E11.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "thyro toxicosis",
+      "to": "thyrotoxicosis",
+      "entityType": "PROBLEM",
+      "code": "E05.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "ortho pnea",
+      "to": "orthopnea",
+      "entityType": "PROBLEM",
+      "code": "R06.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "dia phoresis",
+      "to": "diaphoresis",
+      "entityType": "PROBLEM",
+      "code": "R61",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hemo ptysis",
+      "to": "hemoptysis",
+      "entityType": "PROBLEM",
+      "code": "R04.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hemat emesis",
+      "to": "hematemesis",
+      "entityType": "PROBLEM",
+      "code": "K92.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hemat uria",
+      "to": "hematuria",
+      "entityType": "PROBLEM",
+      "code": "R31.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "protein uria",
+      "to": "proteinuria",
+      "entityType": "PROBLEM",
+      "code": "R80.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "dys uria",
+      "to": "dysuria",
+      "entityType": "PROBLEM",
+      "code": "R30.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "noct uria",
+      "to": "nocturia",
+      "entityType": "PROBLEM",
+      "code": "R35.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "poly uria",
+      "to": "polyuria",
+      "entityType": "PROBLEM",
+      "code": "R35.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "poly dipsia",
+      "to": "polydipsia",
+      "entityType": "PROBLEM",
+      "code": "R63.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "epist axis",
+      "to": "epistaxis",
+      "entityType": "PROBLEM",
+      "code": "R04.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "spleno megaly",
+      "to": "splenomegaly",
+      "entityType": "PROBLEM",
+      "code": "R16.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hepato megaly",
+      "to": "hepatomegaly",
+      "entityType": "PROBLEM",
+      "code": "R16.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "auscul tation",
+      "to": "auscultation",
+      "entityType": "TEST"
+    },
+    {
+      "from": "pro calcitonin",
+      "to": "procalcitonin",
+      "entityType": "TEST",
+      "code": "33959-8",
+      "codeSystem": "LOINC"
+    },
+    {
+      "from": "ferri tin",
+      "to": "ferritin",
+      "entityType": "TEST",
+      "code": "2276-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "from": "crea tinine",
+      "to": "creatinine",
+      "entityType": "TEST",
+      "code": "2160-0",
+      "codeSystem": "LOINC"
+    },
+    {
+      "from": "bili rubin",
+      "to": "bilirubin",
+      "entityType": "TEST",
+      "code": "1975-2",
+      "codeSystem": "LOINC"
+    },
+    {
+      "from": "trigly cerides",
+      "to": "triglycerides",
+      "entityType": "TEST",
+      "code": "2571-8",
+      "codeSystem": "LOINC"
+    },
+    {
+      "from": "hemo globin",
+      "to": "hemoglobin",
+      "entityType": "TEST",
+      "code": "718-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "from": "reticulo cyte",
+      "to": "reticulocyte",
+      "entityType": "TEST",
+      "code": "4679-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "from": "erythro cyte",
+      "to": "erythrocyte",
+      "entityType": "TEST"
+    },
+    {
+      "from": "amoxi cillin",
+      "to": "Amoxicillin",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "ceti rizine",
+      "to": "Cetirizine",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "ondan setron",
+      "to": "Ondansetron",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "metro nidazole",
+      "to": "Metronidazole",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "predni solone",
+      "to": "Prednisolone",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "levo thyroxine",
+      "to": "Levothyroxine",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "doxy cycline",
+      "to": "Doxycycline",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "cipro floxacin",
+      "to": "Ciprofloxacin",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "ome prazole",
+      "to": "Omeprazole",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    }
+  ],
+  "canonicalTerms": [
+    {
+      "term": "hypertension",
+      "hints": [
+        "blood",
+        "pressure",
+        "bp",
+        "antihypertensive",
+        "essential"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypotension",
+      "hints": [
+        "blood",
+        "pressure",
+        "bp",
+        "orthostatic",
+        "shock"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I95.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diabetes mellitus",
+      "hints": [
+        "sugar",
+        "glucose",
+        "hba1c",
+        "metformin",
+        "insulin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E11.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gastroenteritis",
+      "hints": [
+        "diarrhea",
+        "vomiting",
+        "abdominal",
+        "dehydration",
+        "ors"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dyspnea",
+      "hints": [
+        "breath",
+        "breathing",
+        "exertional",
+        "orthopnea",
+        "lungs"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R06.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tachycardia",
+      "hints": [
+        "pulse",
+        "heart",
+        "rate",
+        "bpm",
+        "sinus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R00.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bradycardia",
+      "hints": [
+        "pulse",
+        "heart",
+        "rate",
+        "bpm",
+        "sinus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R00.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hepatosplenomegaly",
+      "hints": [
+        "abdomen",
+        "liver",
+        "spleen",
+        "palpable"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R16.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lymphadenopathy",
+      "hints": [
+        "cervical",
+        "axillary",
+        "inguinal",
+        "nodes",
+        "mediastinal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R59.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "auscultation",
+      "hints": [
+        "lungs",
+        "chest",
+        "heart",
+        "breath",
+        "sounds",
+        "murmur"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "bronchitis",
+      "hints": [
+        "cough",
+        "sputum",
+        "wheeze",
+        "respiratory",
+        "airways"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J20.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pharyngitis",
+      "hints": [
+        "throat",
+        "sore",
+        "tonsils",
+        "swallowing",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J02.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tonsillitis",
+      "hints": [
+        "throat",
+        "tonsils",
+        "exudate",
+        "fever",
+        "swallowing"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J03.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pyelonephritis",
+      "hints": [
+        "flank",
+        "fever",
+        "urine",
+        "dysuria",
+        "renal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N12",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cholecystitis",
+      "hints": [
+        "right",
+        "upper",
+        "quadrant",
+        "gallbladder",
+        "murphy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K81.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pancreatitis",
+      "hints": [
+        "epigastric",
+        "amylase",
+        "lipase",
+        "abdomen"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K85.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anemia",
+      "hints": [
+        "hemoglobin",
+        "pallor",
+        "ferritin",
+        "iron",
+        "fatigue"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D64.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypothyroidism",
+      "hints": [
+        "tsh",
+        "thyroid",
+        "levothyroxine",
+        "thyronorm",
+        "fatigue"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E03.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperthyroidism",
+      "hints": [
+        "tsh",
+        "thyroid",
+        "palpitations",
+        "tremor",
+        "weight"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E05.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperkalemia",
+      "hints": [
+        "potassium",
+        "electrolytes",
+        "ecg",
+        "renal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E87.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypokalemia",
+      "hints": [
+        "potassium",
+        "electrolytes",
+        "weakness",
+        "diuretic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E87.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperglycemia",
+      "hints": [
+        "glucose",
+        "sugar",
+        "diabetes",
+        "insulin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R73.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypoglycemia",
+      "hints": [
+        "glucose",
+        "sugar",
+        "sweating",
+        "dizziness"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E16.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "Paracetamol",
+      "hints": [
+        "fever",
+        "pain",
+        "tablet",
+        "mg",
+        "dolo"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Azithromycin",
+      "hints": [
+        "antibiotic",
+        "cough",
+        "throat",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Pantoprazole",
+      "hints": [
+        "gastritis",
+        "acidity",
+        "reflux",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Amoxicillin",
+      "hints": [
+        "antibiotic",
+        "infection",
+        "clavulanate",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Cetirizine",
+      "hints": [
+        "allergy",
+        "rhinitis",
+        "itching",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Ondansetron",
+      "hints": [
+        "nausea",
+        "vomiting",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Metformin",
+      "hints": [
+        "diabetes",
+        "sugar",
+        "glycemic",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Metronidazole",
+      "hints": [
+        "amoebiasis",
+        "diarrhea",
+        "infection",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Amlodipine",
+      "hints": [
+        "hypertension",
+        "blood",
+        "pressure",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Prednisone",
+      "hints": [
+        "steroid",
+        "inflammation",
+        "asthma",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Prednisolone",
+      "hints": [
+        "steroid",
+        "inflammation",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "dysphagia",
+      "hints": [
+        "swallowing",
+        "esophagus",
+        "throat",
+        "solid",
+        "liquid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R13.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dysphasia",
+      "hints": [
+        "speech",
+        "stroke",
+        "language",
+        "neurological"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R47.02",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dengue fever",
+      "hints": [
+        "platelets",
+        "ns1",
+        "fever",
+        "myalgia",
+        "rash"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dengue hemorrhagic",
+      "hints": [
+        "plasma",
+        "leakage",
+        "platelets",
+        "shock"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A91",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chikungunya",
+      "hints": [
+        "arthralgia",
+        "joint",
+        "fever",
+        "rash"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A92.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "malaria",
+      "hints": [
+        "chills",
+        "rigors",
+        "fever",
+        "plasmodium",
+        "smear"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B54",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "plasmodium vivax",
+      "hints": [
+        "malaria",
+        "fever",
+        "chloroquine",
+        "primaquine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B51.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "plasmodium falciparum",
+      "hints": [
+        "malaria",
+        "artemether",
+        "fever",
+        "parasitemia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B50.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "typhoid fever",
+      "hints": [
+        "enteric",
+        "widal",
+        "salmonella",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A01.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "enteric fever",
+      "hints": [
+        "typhoid",
+        "fever",
+        "ceftriaxone",
+        "azithromycin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A01.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "leptospirosis",
+      "hints": [
+        "jaundice",
+        "myalgia",
+        "renal",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A27.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "scrub typhus",
+      "hints": [
+        "eschar",
+        "doxycycline",
+        "fever",
+        "rickettsia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A75.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tuberculosis",
+      "hints": [
+        "cough",
+        "sputum",
+        "afb",
+        "weight",
+        "night"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A15.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pulmonary tuberculosis",
+      "hints": [
+        "cough",
+        "hemoptysis",
+        "sputum",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A15.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "extrapulmonary tuberculosis",
+      "hints": [
+        "lymph",
+        "pleural",
+        "effusion",
+        "spine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A18.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "viral fever",
+      "hints": [
+        "pyrexia",
+        "myalgia",
+        "malaise",
+        "paracetamol"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B34.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "viral pharyngitis",
+      "hints": [
+        "throat",
+        "cough",
+        "rhinitis",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J02.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "infectious mononucleosis",
+      "hints": [
+        "tonsils",
+        "lymphadenopathy",
+        "spleen",
+        "ebv"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B27.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "herpes zoster",
+      "hints": [
+        "vesicles",
+        "dermatome",
+        "neuralgia",
+        "acyclovir"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B02.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "varicella",
+      "hints": [
+        "chickenpox",
+        "vesicular",
+        "rash",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B01.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "herpes simplex",
+      "hints": [
+        "vesicles",
+        "oral",
+        "genital",
+        "acyclovir"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B00.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "candidiasis",
+      "hints": [
+        "oral",
+        "thrush",
+        "fungal",
+        "fluconazole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B37.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "oral thrush",
+      "hints": [
+        "tongue",
+        "white",
+        "candida",
+        "clotrimazole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B37.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tinea corporis",
+      "hints": [
+        "ringworm",
+        "fungal",
+        "itchy",
+        "terbinafine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B35.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tinea cruris",
+      "hints": [
+        "groin",
+        "fungal",
+        "itchy",
+        "itraconazole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B35.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "onychomycosis",
+      "hints": [
+        "nail",
+        "fungal",
+        "thickened",
+        "terbinafine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B35.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "scabies",
+      "hints": [
+        "itching",
+        "burrows",
+        "permethrin",
+        "ivermectin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B86",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "amoebiasis",
+      "hints": [
+        "dysentery",
+        "stool",
+        "metronidazole",
+        "liver"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A06.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "amoebic liver abscess",
+      "hints": [
+        "liver",
+        "fever",
+        "right",
+        "metronidazole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A06.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "giardiasis",
+      "hints": [
+        "diarrhea",
+        "bloating",
+        "stool",
+        "metronidazole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A07.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ascariasis",
+      "hints": [
+        "helminth",
+        "abdominal",
+        "albendazole",
+        "stool"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B77.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "filariasis",
+      "hints": [
+        "lymphedema",
+        "eosinophilia",
+        "diethylcarbamazine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B74.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cellulitis",
+      "hints": [
+        "erythema",
+        "warmth",
+        "swelling",
+        "antibiotic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L03.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "erysipelas",
+      "hints": [
+        "erythema",
+        "sharply",
+        "demarcated",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A46",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "folliculitis",
+      "hints": [
+        "pustules",
+        "skin",
+        "hair",
+        "mupirocin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L73.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "furuncle",
+      "hints": [
+        "boil",
+        "abscess",
+        "skin",
+        "incision"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L02.92",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "carbuncle",
+      "hints": [
+        "abscess",
+        "diabetes",
+        "nape",
+        "drainage"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L02.93",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "impetigo",
+      "hints": [
+        "honey",
+        "crust",
+        "skin",
+        "mupirocin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L01.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sepsis",
+      "hints": [
+        "fever",
+        "hypotension",
+        "lactate",
+        "culture"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A41.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "septic shock",
+      "hints": [
+        "vasopressor",
+        "hypotension",
+        "lactate",
+        "icu"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R65.21",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bacteremia",
+      "hints": [
+        "blood",
+        "culture",
+        "fever",
+        "antibiotic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R78.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "brucellosis",
+      "hints": [
+        "undulant",
+        "fever",
+        "arthralgia",
+        "doxycycline"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A23.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "kala azar",
+      "hints": [
+        "leishmaniasis",
+        "splenomegaly",
+        "fever",
+        "pancytopenia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B55.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "leprosy",
+      "hints": [
+        "hansens",
+        "hypopigmented",
+        "nerve",
+        "thickening"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A30.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tetanus",
+      "hints": [
+        "trismus",
+        "spasms",
+        "toxoid",
+        "wound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A35",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pertussis",
+      "hints": [
+        "whooping",
+        "cough",
+        "paroxysmal",
+        "azithromycin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A37.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diphtheria",
+      "hints": [
+        "pseudomembrane",
+        "throat",
+        "tonsil",
+        "stridor"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A36.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mumps",
+      "hints": [
+        "parotid",
+        "swelling",
+        "fever",
+        "orchitis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B26.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "measles",
+      "hints": [
+        "koplik",
+        "morbilliform",
+        "rash",
+        "cough"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B05.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rubella",
+      "hints": [
+        "rash",
+        "posterior",
+        "auricular",
+        "lymphadenopathy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B06.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "leptospiral hepatitis",
+      "hints": [
+        "jaundice",
+        "conjunctival",
+        "suffusion",
+        "renal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A27.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "prediabetes",
+      "hints": [
+        "impaired",
+        "fasting",
+        "glucose",
+        "hba1c"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R73.03",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diabetic ketoacidosis",
+      "hints": [
+        "ketones",
+        "acidosis",
+        "insulin",
+        "glucose"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E11.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diabetic nephropathy",
+      "hints": [
+        "microalbuminuria",
+        "creatinine",
+        "diabetes",
+        "renal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E11.21",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diabetic retinopathy",
+      "hints": [
+        "fundus",
+        "vision",
+        "macular",
+        "diabetes"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E11.319",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diabetic neuropathy",
+      "hints": [
+        "tingling",
+        "numbness",
+        "feet",
+        "pregabalin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E11.42",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diabetic foot",
+      "hints": [
+        "ulcer",
+        "neuropathy",
+        "debridement",
+        "vascular"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E11.621",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subclinical hypothyroidism",
+      "hints": [
+        "tsh",
+        "elevated",
+        "normal",
+        "thyroxine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E03.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "thyrotoxicosis",
+      "hints": [
+        "tsh",
+        "suppressed",
+        "palpitations",
+        "weight"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E05.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "goiter",
+      "hints": [
+        "thyroid",
+        "neck",
+        "swelling",
+        "nodular"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E04.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "thyroiditis",
+      "hints": [
+        "neck",
+        "pain",
+        "thyroid",
+        "esr"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E06.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hashimoto thyroiditis",
+      "hints": [
+        "anti-tpo",
+        "hypothyroidism",
+        "thyroid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E06.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "graves disease",
+      "hints": [
+        "exophthalmos",
+        "hyperthyroidism",
+        "thyroid",
+        "carbimazole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E05.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cushing syndrome",
+      "hints": [
+        "cortisol",
+        "moon",
+        "facies",
+        "striae"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E24.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "addison disease",
+      "hints": [
+        "adrenal",
+        "insufficiency",
+        "pigmentation",
+        "cortisol"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E27.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "adrenal insufficiency",
+      "hints": [
+        "cortisol",
+        "hypotension",
+        "hyponatremia",
+        "steroid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E27.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperparathyroidism",
+      "hints": [
+        "pth",
+        "calcium",
+        "osteoporosis",
+        "renal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E21.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypoparathyroidism",
+      "hints": [
+        "tetany",
+        "calcium",
+        "pth",
+        "chvostek"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E20.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dyslipidemia",
+      "hints": [
+        "cholesterol",
+        "triglycerides",
+        "ldl",
+        "statin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E78.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypercholesterolemia",
+      "hints": [
+        "ldl",
+        "cholesterol",
+        "atorvastatin",
+        "lipid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E78.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypertriglyceridemia",
+      "hints": [
+        "triglycerides",
+        "fenofibrate",
+        "pancreatitis",
+        "lipid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E78.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperuricemia",
+      "hints": [
+        "uric",
+        "acid",
+        "gout",
+        "febuxostat"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E79.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gout",
+      "hints": [
+        "podagra",
+        "uric",
+        "acid",
+        "colchicine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M10.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "metabolic syndrome",
+      "hints": [
+        "obesity",
+        "hypertension",
+        "diabetes",
+        "triglycerides"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E88.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "obesity",
+      "hints": [
+        "bmi",
+        "weight",
+        "diet",
+        "exercise"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E66.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vitamin d deficiency",
+      "hints": [
+        "cholecalciferol",
+        "bone",
+        "fatigue",
+        "calcium"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E55.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vitamin b12 deficiency",
+      "hints": [
+        "macrocytic",
+        "neuropathy",
+        "cyanocobalamin",
+        "anemia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E53.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyponatremia",
+      "hints": [
+        "sodium",
+        "siadh",
+        "confusion",
+        "electrolytes"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E87.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypernatremia",
+      "hints": [
+        "sodium",
+        "dehydration",
+        "thirst",
+        "electrolytes"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E87.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypercalcemia",
+      "hints": [
+        "calcium",
+        "parathyroid",
+        "hydration",
+        "malignancy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E83.52",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypocalcemia",
+      "hints": [
+        "calcium",
+        "tetany",
+        "paresthesia",
+        "vitamin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E83.51",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypomagnesemia",
+      "hints": [
+        "magnesium",
+        "cramps",
+        "arrhythmia",
+        "diuretic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E83.42",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "osteomalacia",
+      "hints": [
+        "vitamin",
+        "bone",
+        "pain",
+        "alkaline"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M83.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "acromegaly",
+      "hints": [
+        "growth",
+        "hormone",
+        "igf",
+        "pituitary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E22.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperprolactinemia",
+      "hints": [
+        "prolactin",
+        "galactorrhea",
+        "cabergoline",
+        "pituitary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E22.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gastritis",
+      "hints": [
+        "epigastric",
+        "burning",
+        "acidity",
+        "pantoprazole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K29.70",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "duodenitis",
+      "hints": [
+        "epigastric",
+        "endoscopy",
+        "ulcer",
+        "ppi"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K29.80",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "peptic ulcer",
+      "hints": [
+        "epigastric",
+        "melena",
+        "endoscopy",
+        "pylori"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K27.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "esophagitis",
+      "hints": [
+        "heartburn",
+        "reflux",
+        "odynophagia",
+        "endoscopy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K20.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gastroesophageal reflux",
+      "hints": [
+        "heartburn",
+        "regurgitation",
+        "gerd",
+        "pantoprazole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K21.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hiatal hernia",
+      "hints": [
+        "reflux",
+        "esophagus",
+        "endoscopy",
+        "diaphragm"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K44.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "achalasia",
+      "hints": [
+        "dysphagia",
+        "esophagus",
+        "manometry",
+        "regurgitation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K22.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gastroparesis",
+      "hints": [
+        "delayed",
+        "emptying",
+        "bloating",
+        "diabetes"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K31.84",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dyspepsia",
+      "hints": [
+        "indigestion",
+        "bloating",
+        "epigastric",
+        "early"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hematemesis",
+      "hints": [
+        "vomiting",
+        "blood",
+        "melena",
+        "endoscopy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K92.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "melena",
+      "hints": [
+        "black",
+        "tarry",
+        "stool",
+        "bleeding"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K92.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hematochezia",
+      "hints": [
+        "bright",
+        "red",
+        "rectal",
+        "bleeding"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K92.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "celiac disease",
+      "hints": [
+        "gluten",
+        "malabsorption",
+        "diarrhea",
+        "ttg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K90.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "crohn disease",
+      "hints": [
+        "ileum",
+        "skip",
+        "lesions",
+        "diarrhea"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K50.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ulcerative colitis",
+      "hints": [
+        "colon",
+        "bloody",
+        "diarrhea",
+        "mesalamine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K51.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "irritable bowel",
+      "hints": [
+        "bloating",
+        "constipation",
+        "diarrhea",
+        "cramps"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K58.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "constipation",
+      "hints": [
+        "hard",
+        "stool",
+        "lactulose",
+        "bowel"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K59.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemorrhoids",
+      "hints": [
+        "rectal",
+        "bleeding",
+        "piles",
+        "prolapse"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K64.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anal fissure",
+      "hints": [
+        "painful",
+        "defecation",
+        "bleeding",
+        "stool"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K60.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "perianal abscess",
+      "hints": [
+        "pain",
+        "swelling",
+        "fever",
+        "drainage"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K61.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "fistula in ano",
+      "hints": [
+        "discharge",
+        "perianal",
+        "opening",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K60.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hepatitis",
+      "hints": [
+        "jaundice",
+        "bilirubin",
+        "alt",
+        "ast"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K75.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "fatty liver",
+      "hints": [
+        "steatosis",
+        "ultrasound",
+        "alt",
+        "liver"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K76.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "steatohepatitis",
+      "hints": [
+        "mash",
+        "nash",
+        "fibrosis",
+        "liver"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K75.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cirrhosis",
+      "hints": [
+        "ascites",
+        "varices",
+        "portal",
+        "liver"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K74.60",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "portal hypertension",
+      "hints": [
+        "varices",
+        "splenomegaly",
+        "ascites",
+        "cirrhosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K76.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "esophageal varices",
+      "hints": [
+        "hematemesis",
+        "banding",
+        "portal",
+        "cirrhosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I85.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ascites",
+      "hints": [
+        "abdominal",
+        "distension",
+        "shifting",
+        "dullness"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R18.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "spontaneous bacterial peritonitis",
+      "hints": [
+        "ascites",
+        "neutrophils",
+        "cefotaxime",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K65.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hepatic encephalopathy",
+      "hints": [
+        "asterixis",
+        "ammonia",
+        "lactulose",
+        "rifaximin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K72.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cholelithiasis",
+      "hints": [
+        "gallstones",
+        "biliary",
+        "colic",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K80.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "choledocholithiasis",
+      "hints": [
+        "cbd",
+        "jaundice",
+        "ercp",
+        "bilirubin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K80.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cholangitis",
+      "hints": [
+        "charcot",
+        "triad",
+        "jaundice",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K83.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "jaundice",
+      "hints": [
+        "icterus",
+        "bilirubin",
+        "sclera",
+        "urine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R17",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "inguinal hernia",
+      "hints": [
+        "groin",
+        "swelling",
+        "reducible",
+        "cough"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K40.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "umbilical hernia",
+      "hints": [
+        "umbilicus",
+        "swelling",
+        "defect",
+        "abdomen"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K42.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "incisional hernia",
+      "hints": [
+        "scar",
+        "abdomen",
+        "defect",
+        "surgery"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K43.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "helicobacter pylori",
+      "hints": [
+        "gastritis",
+        "ulcer",
+        "clarithromycin",
+        "biopsy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B96.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "paralytic ileus",
+      "hints": [
+        "bowel",
+        "sounds",
+        "absent",
+        "distension"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K56.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subacute intestinal obstruction",
+      "hints": [
+        "vomiting",
+        "obstipation",
+        "air",
+        "fluid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K56.60",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "upper respiratory infection",
+      "hints": [
+        "cough",
+        "rhinitis",
+        "throat",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J06.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "allergic rhinitis",
+      "hints": [
+        "sneezing",
+        "rhinorrhea",
+        "nasal",
+        "cetirizine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J30.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sinusitis",
+      "hints": [
+        "facial",
+        "pain",
+        "nasal",
+        "congestion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J32.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "laryngitis",
+      "hints": [
+        "hoarseness",
+        "voice",
+        "throat",
+        "cough"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J04.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bronchial asthma",
+      "hints": [
+        "wheeze",
+        "dyspnea",
+        "inhaler",
+        "salbutamol"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J45.909",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "status asthmaticus",
+      "hints": [
+        "wheeze",
+        "nebulization",
+        "hydrocortisone",
+        "hypoxia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J45.902",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chronic obstructive pulmonary",
+      "hints": [
+        "copd",
+        "smoking",
+        "spirometry",
+        "tiotropium"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J44.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bronchiolitis",
+      "hints": [
+        "wheeze",
+        "tachypnea",
+        "viral",
+        "crackles"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J21.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "community acquired pneumonia",
+      "hints": [
+        "fever",
+        "cough",
+        "consolidation",
+        "antibiotic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J18.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "aspiration pneumonia",
+      "hints": [
+        "dysphagia",
+        "cough",
+        "fever",
+        "lobe"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J69.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "empyema",
+      "hints": [
+        "pus",
+        "pleural",
+        "thoracentesis",
+        "drainage"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J86.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "obstructive sleep apnea",
+      "hints": [
+        "snoring",
+        "daytime",
+        "sleepiness",
+        "cpap"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G47.33",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "respiratory failure",
+      "hints": [
+        "hypoxemia",
+        "hypercapnia",
+        "oxygen",
+        "bipap"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J96.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "epistaxis",
+      "hints": [
+        "nasal",
+        "bleeding",
+        "packing",
+        "pressure"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R04.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "otitis media",
+      "hints": [
+        "earache",
+        "tympanic",
+        "membrane",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H66.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "otitis externa",
+      "hints": [
+        "ear",
+        "canal",
+        "tragus",
+        "drops"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H60.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vertigo",
+      "hints": [
+        "spinning",
+        "dizziness",
+        "betahistine",
+        "nystagmus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R42",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "labyrinthitis",
+      "hints": [
+        "vertigo",
+        "hearing",
+        "nystagmus",
+        "viral"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H83.09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tinnitus",
+      "hints": [
+        "ringing",
+        "ear",
+        "audiometry",
+        "hearing"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H93.19",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "deviated nasal septum",
+      "hints": [
+        "nasal",
+        "obstruction",
+        "septoplasty",
+        "snoring"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J34.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nasal polyps",
+      "hints": [
+        "anosmia",
+        "nasal",
+        "obstruction",
+        "steroid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J33.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "peritonsillar abscess",
+      "hints": [
+        "quinsy",
+        "trismus",
+        "uvula",
+        "drainage"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J36",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "urinary tract infection",
+      "hints": [
+        "dysuria",
+        "frequency",
+        "urine",
+        "culture"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N39.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cystitis",
+      "hints": [
+        "dysuria",
+        "suprapubic",
+        "urgency",
+        "urine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N30.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "urethritis",
+      "hints": [
+        "dysuria",
+        "discharge",
+        "urethral",
+        "doxycycline"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N34.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "prostatitis",
+      "hints": [
+        "perineal",
+        "fever",
+        "dysuria",
+        "prostate"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N41.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "benign prostatic hyperplasia",
+      "hints": [
+        "nocturia",
+        "stream",
+        "tamsulosin",
+        "prostate"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N40.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "acute kidney injury",
+      "hints": [
+        "creatinine",
+        "oliguria",
+        "urea",
+        "renal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N17.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chronic kidney disease",
+      "hints": [
+        "egfr",
+        "creatinine",
+        "proteinuria",
+        "dialysis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N18.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nephrotic syndrome",
+      "hints": [
+        "proteinuria",
+        "edema",
+        "hypoalbuminemia",
+        "lipid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N04.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "glomerulonephritis",
+      "hints": [
+        "hematuria",
+        "hypertension",
+        "casts",
+        "renal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N05.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ureteric colic",
+      "hints": [
+        "flank",
+        "pain",
+        "groin",
+        "calculus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N23",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hematuria",
+      "hints": [
+        "blood",
+        "urine",
+        "rbc",
+        "cystoscopy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R31.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "proteinuria",
+      "hints": [
+        "albumin",
+        "urine",
+        "dipstick",
+        "nephrotic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R80.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dysuria",
+      "hints": [
+        "burning",
+        "micturition",
+        "urine",
+        "uti"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R30.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "oliguria",
+      "hints": [
+        "urine",
+        "output",
+        "renal",
+        "catheter"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R34",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "polyuria",
+      "hints": [
+        "urine",
+        "thirst",
+        "diabetes",
+        "frequency"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R35.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nocturia",
+      "hints": [
+        "night",
+        "urine",
+        "prostate",
+        "frequency"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R35.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "urinary retention",
+      "hints": [
+        "bladder",
+        "catheter",
+        "suprapubic",
+        "prostate"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R33.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hydrocele",
+      "hints": [
+        "scrotal",
+        "swelling",
+        "transillumination",
+        "fluid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N43.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "varicocele",
+      "hints": [
+        "scrotum",
+        "pampiniform",
+        "doppler",
+        "pain"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I86.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "epididymo-orchitis",
+      "hints": [
+        "scrotal",
+        "pain",
+        "fever",
+        "antibiotic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N45.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "balanoposthitis",
+      "hints": [
+        "glans",
+        "foreskin",
+        "erythema",
+        "fungal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N47.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "phimosis",
+      "hints": [
+        "foreskin",
+        "retraction",
+        "circumcision",
+        "balanitis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N47.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "iron deficiency anemia",
+      "hints": [
+        "ferritin",
+        "microcytic",
+        "hemoglobin",
+        "iron"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D50.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "megaloblastic anemia",
+      "hints": [
+        "b12",
+        "folate",
+        "macrocytic",
+        "mcv"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D53.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemolytic anemia",
+      "hints": [
+        "reticulocyte",
+        "ldh",
+        "bilirubin",
+        "coombs"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D59.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "aplastic anemia",
+      "hints": [
+        "pancytopenia",
+        "bone",
+        "marrow",
+        "biopsy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D61.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sickle cell disease",
+      "hints": [
+        "vaso-occlusive",
+        "crisis",
+        "hydroxyurea",
+        "hemoglobin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D57.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "thalassemia trait",
+      "hints": [
+        "microcytic",
+        "electrophoresis",
+        "hba2",
+        "anemia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D56.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "thrombocytopenia",
+      "hints": [
+        "platelets",
+        "petechiae",
+        "dengue",
+        "bleeding"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D69.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "immune thrombocytopenic purpura",
+      "hints": [
+        "platelets",
+        "steroid",
+        "petechiae",
+        "bleeding"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D69.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "leukocytosis",
+      "hints": [
+        "wbc",
+        "neutrophils",
+        "infection",
+        "count"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D72.829",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "leukopenia",
+      "hints": [
+        "wbc",
+        "neutropenia",
+        "viral",
+        "count"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D72.819",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pancytopenia",
+      "hints": [
+        "anemia",
+        "leukopenia",
+        "thrombocytopenia",
+        "marrow"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D61.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "eosinophilia",
+      "hints": [
+        "allergy",
+        "parasitic",
+        "wbc",
+        "asthma"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D72.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "polycythemia",
+      "hints": [
+        "hemoglobin",
+        "hematocrit",
+        "jak2",
+        "phlebotomy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D45",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "deep vein thrombosis",
+      "hints": [
+        "calf",
+        "swelling",
+        "doppler",
+        "anticoagulation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I82.409",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "systemic lupus erythematosus",
+      "hints": [
+        "ana",
+        "malar",
+        "rash",
+        "arthritis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M32.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sjogren syndrome",
+      "hints": [
+        "dry",
+        "eyes",
+        "mouth",
+        "ssa"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M35.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "scleroderma",
+      "hints": [
+        "skin",
+        "tightening",
+        "raynaud",
+        "esophagus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M34.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vasculitis",
+      "hints": [
+        "purpura",
+        "anca",
+        "esr",
+        "biopsy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I77.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anaphylaxis",
+      "hints": [
+        "epinephrine",
+        "urticaria",
+        "stridor",
+        "hypotension"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T78.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "urticaria",
+      "hints": [
+        "wheals",
+        "itching",
+        "hives",
+        "antihistamine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L50.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "angioedema",
+      "hints": [
+        "lip",
+        "swelling",
+        "airway",
+        "allergy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T78.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pyrexia",
+      "hints": [
+        "fever",
+        "temperature",
+        "chills",
+        "paracetamol"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R50.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rigors",
+      "hints": [
+        "chills",
+        "fever",
+        "malaria",
+        "sepsis"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "diaphoresis",
+      "hints": [
+        "sweating",
+        "chest",
+        "pain",
+        "hypoglycemia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R61",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "malaise",
+      "hints": [
+        "fatigue",
+        "weakness",
+        "viral",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R53.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myalgia",
+      "hints": [
+        "muscle",
+        "ache",
+        "body",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M79.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "arthralgia",
+      "hints": [
+        "joint",
+        "pain",
+        "chikungunya",
+        "stiffness"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M25.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "orthopnea",
+      "hints": [
+        "pillows",
+        "lying",
+        "flat",
+        "breathless"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R06.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cyanosis",
+      "hints": [
+        "bluish",
+        "lips",
+        "hypoxia",
+        "spo2"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R23.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pallor",
+      "hints": [
+        "anemia",
+        "conjunctiva",
+        "hemoglobin",
+        "palms"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R23.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "icterus",
+      "hints": [
+        "sclera",
+        "jaundice",
+        "bilirubin",
+        "yellow"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R17",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "clubbing",
+      "hints": [
+        "nails",
+        "fingers",
+        "bronchiectasis",
+        "cyanotic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R68.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pedal edema",
+      "hints": [
+        "pitting",
+        "ankles",
+        "swelling",
+        "bilateral"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R60.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anasarca",
+      "hints": [
+        "generalized",
+        "edema",
+        "nephrotic",
+        "ascites"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R60.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dehydration",
+      "hints": [
+        "turgor",
+        "mucosa",
+        "thirst",
+        "fluids"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E86.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "orthostatic hypotension",
+      "hints": [
+        "standing",
+        "dizziness",
+        "drop",
+        "bp"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I95.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "syncope",
+      "hints": [
+        "fainting",
+        "loss",
+        "consciousness",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R55",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "presyncope",
+      "hints": [
+        "lightheaded",
+        "dizziness",
+        "near",
+        "faint"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R55",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "palpitations",
+      "hints": [
+        "heart",
+        "racing",
+        "ecg",
+        "thyroid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R00.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "crepitations",
+      "hints": [
+        "crackles",
+        "lungs",
+        "basal",
+        "auscultation"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "rhonchi",
+      "hints": [
+        "wheeze",
+        "airways",
+        "bronchitis",
+        "auscultation"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "wheezing",
+      "hints": [
+        "asthma",
+        "bronchospasm",
+        "expiratory",
+        "lungs"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R06.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "stridor",
+      "hints": [
+        "airway",
+        "inspiratory",
+        "laryngeal",
+        "obstruction"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R06.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemoptysis",
+      "hints": [
+        "coughing",
+        "blood",
+        "sputum",
+        "tuberculosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R04.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "odynophagia",
+      "hints": [
+        "painful",
+        "swallowing",
+        "esophagus",
+        "throat"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R13.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anorexia",
+      "hints": [
+        "appetite",
+        "loss",
+        "weight",
+        "nausea"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R63.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cachexia",
+      "hints": [
+        "weight",
+        "loss",
+        "wasting",
+        "chronic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R64",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pruritus",
+      "hints": [
+        "itching",
+        "skin",
+        "rash",
+        "antihistamine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L29.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "petechiae",
+      "hints": [
+        "platelets",
+        "purpura",
+        "non-blanching",
+        "dengue"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R23.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ecchymosis",
+      "hints": [
+        "bruising",
+        "coagulation",
+        "platelets",
+        "skin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R23.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "erythema",
+      "hints": [
+        "redness",
+        "skin",
+        "warmth",
+        "cellulitis"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "induration",
+      "hints": [
+        "firm",
+        "mantoux",
+        "skin",
+        "swelling"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "tenderness",
+      "hints": [
+        "palpation",
+        "rebound",
+        "guarding",
+        "abdomen"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "guarding",
+      "hints": [
+        "abdomen",
+        "peritonitis",
+        "palpation",
+        "rigidity"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R19.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "organomegaly",
+      "hints": [
+        "liver",
+        "spleen",
+        "abdomen",
+        "palpable"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R16.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "murphy sign",
+      "hints": [
+        "gallbladder",
+        "cholecystitis",
+        "right",
+        "quadrant"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "mcburney point",
+      "hints": [
+        "appendicitis",
+        "right",
+        "iliac",
+        "tenderness"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "jugular venous pressure",
+      "hints": [
+        "neck",
+        "jvp",
+        "raised",
+        "heart"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "capillary refill",
+      "hints": [
+        "perfusion",
+        "seconds",
+        "shock",
+        "extremities"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "psoriasis",
+      "hints": [
+        "plaques",
+        "silvery",
+        "scales",
+        "extensor"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L40.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "eczema",
+      "hints": [
+        "atopic",
+        "dermatitis",
+        "itchy",
+        "emollient"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L30.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "seborrheic dermatitis",
+      "hints": [
+        "dandruff",
+        "scalp",
+        "ketoconazole",
+        "flakes"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L21.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "contact dermatitis",
+      "hints": [
+        "rash",
+        "allergen",
+        "steroid",
+        "itchy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L25.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "acne vulgaris",
+      "hints": [
+        "comedones",
+        "pustules",
+        "face",
+        "adapalene"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L70.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vitiligo",
+      "hints": [
+        "depigmented",
+        "macules",
+        "melanocytes",
+        "skin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L80",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "alopecia areata",
+      "hints": [
+        "patchy",
+        "hair",
+        "loss",
+        "scalp"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L63.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "aphthous ulcer",
+      "hints": [
+        "mouth",
+        "oral",
+        "mucosa",
+        "painful"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K12.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "conjunctivitis",
+      "hints": [
+        "red",
+        "eye",
+        "discharge",
+        "moxifloxacin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H10.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "blepharitis",
+      "hints": [
+        "eyelid",
+        "crusting",
+        "margin",
+        "warm"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H01.009",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hordeolum",
+      "hints": [
+        "stye",
+        "eyelid",
+        "tender",
+        "swelling"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H00.019",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chalazion",
+      "hints": [
+        "eyelid",
+        "nodule",
+        "meibomian",
+        "painless"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H00.19",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cataract",
+      "hints": [
+        "lens",
+        "blurry",
+        "vision",
+        "phacoemulsification"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H26.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "glaucoma",
+      "hints": [
+        "intraocular",
+        "pressure",
+        "optic",
+        "timolol"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H40.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "complete blood count",
+      "hints": [
+        "hemoglobin",
+        "wbc",
+        "platelets",
+        "cbc"
+      ],
+      "entityType": "TEST",
+      "code": "58410-2",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "hemoglobin",
+      "hints": [
+        "anemia",
+        "blood",
+        "g/dl",
+        "hb"
+      ],
+      "entityType": "TEST",
+      "code": "718-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "hematocrit",
+      "hints": [
+        "pcv",
+        "packed",
+        "cell",
+        "volume"
+      ],
+      "entityType": "TEST",
+      "code": "4544-3",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "platelet count",
+      "hints": [
+        "thrombocytopenia",
+        "dengue",
+        "lakh",
+        "cbc"
+      ],
+      "entityType": "TEST",
+      "code": "777-3",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "leukocyte count",
+      "hints": [
+        "wbc",
+        "total",
+        "count",
+        "infection"
+      ],
+      "entityType": "TEST",
+      "code": "6690-2",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "neutrophil count",
+      "hints": [
+        "anc",
+        "infection",
+        "wbc",
+        "differential"
+      ],
+      "entityType": "TEST",
+      "code": "751-8",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "lymphocyte count",
+      "hints": [
+        "viral",
+        "differential",
+        "wbc",
+        "cbc"
+      ],
+      "entityType": "TEST",
+      "code": "731-0",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "reticulocyte count",
+      "hints": [
+        "anemia",
+        "marrow",
+        "hemolysis",
+        "percentage"
+      ],
+      "entityType": "TEST",
+      "code": "4679-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "peripheral smear",
+      "hints": [
+        "rbc",
+        "morphology",
+        "malaria",
+        "platelets"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "erythrocyte sedimentation rate",
+      "hints": [
+        "esr",
+        "inflammation",
+        "mm/hr",
+        "infection"
+      ],
+      "entityType": "TEST",
+      "code": "4537-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "c-reactive protein",
+      "hints": [
+        "crp",
+        "inflammation",
+        "infection",
+        "mg/l"
+      ],
+      "entityType": "TEST",
+      "code": "1988-5",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "procalcitonin",
+      "hints": [
+        "sepsis",
+        "bacterial",
+        "infection",
+        "antibiotic"
+      ],
+      "entityType": "TEST",
+      "code": "33959-8",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "fasting blood glucose",
+      "hints": [
+        "fbs",
+        "sugar",
+        "diabetes",
+        "mg/dl"
+      ],
+      "entityType": "TEST",
+      "code": "1558-6",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "postprandial glucose",
+      "hints": [
+        "ppbs",
+        "sugar",
+        "meal",
+        "diabetes"
+      ],
+      "entityType": "TEST",
+      "code": "1521-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "glycated hemoglobin",
+      "hints": [
+        "hba1c",
+        "diabetes",
+        "three",
+        "months"
+      ],
+      "entityType": "TEST",
+      "code": "4548-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "glucose tolerance test",
+      "hints": [
+        "ogtt",
+        "gestational",
+        "diabetes",
+        "glucose"
+      ],
+      "entityType": "TEST",
+      "code": "20436-2",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum creatinine",
+      "hints": [
+        "renal",
+        "kidney",
+        "egfr",
+        "rft"
+      ],
+      "entityType": "TEST",
+      "code": "2160-0",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "blood urea nitrogen",
+      "hints": [
+        "bun",
+        "urea",
+        "renal",
+        "rft"
+      ],
+      "entityType": "TEST",
+      "code": "3094-0",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum uric acid",
+      "hints": [
+        "gout",
+        "hyperuricemia",
+        "purine",
+        "joints"
+      ],
+      "entityType": "TEST",
+      "code": "3084-1",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum sodium",
+      "hints": [
+        "electrolytes",
+        "hyponatremia",
+        "meq/l",
+        "na"
+      ],
+      "entityType": "TEST",
+      "code": "2951-2",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum potassium",
+      "hints": [
+        "electrolytes",
+        "hyperkalemia",
+        "hypokalemia",
+        "meq/l"
+      ],
+      "entityType": "TEST",
+      "code": "2823-3",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum chloride",
+      "hints": [
+        "electrolytes",
+        "anion",
+        "gap",
+        "meq/l"
+      ],
+      "entityType": "TEST",
+      "code": "2075-0",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum calcium",
+      "hints": [
+        "bone",
+        "parathyroid",
+        "albumin",
+        "mg/dl"
+      ],
+      "entityType": "TEST",
+      "code": "17861-6",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum magnesium",
+      "hints": [
+        "electrolytes",
+        "arrhythmia",
+        "cramps",
+        "mg/dl"
+      ],
+      "entityType": "TEST",
+      "code": "19123-9",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum phosphorus",
+      "hints": [
+        "phosphate",
+        "renal",
+        "parathyroid",
+        "mg/dl"
+      ],
+      "entityType": "TEST",
+      "code": "2777-1",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "total bilirubin",
+      "hints": [
+        "jaundice",
+        "lft",
+        "liver",
+        "mg/dl"
+      ],
+      "entityType": "TEST",
+      "code": "1975-2",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "direct bilirubin",
+      "hints": [
+        "conjugated",
+        "jaundice",
+        "lft",
+        "obstructive"
+      ],
+      "entityType": "TEST",
+      "code": "1968-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "alanine aminotransferase",
+      "hints": [
+        "alt",
+        "sgpt",
+        "liver",
+        "lft"
+      ],
+      "entityType": "TEST",
+      "code": "1742-6",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "aspartate aminotransferase",
+      "hints": [
+        "ast",
+        "sgot",
+        "liver",
+        "lft"
+      ],
+      "entityType": "TEST",
+      "code": "1920-8",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "alkaline phosphatase",
+      "hints": [
+        "alp",
+        "cholestasis",
+        "bone",
+        "lft"
+      ],
+      "entityType": "TEST",
+      "code": "6768-6",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "gamma glutamyl transferase",
+      "hints": [
+        "ggt",
+        "biliary",
+        "alcohol",
+        "lft"
+      ],
+      "entityType": "TEST",
+      "code": "2324-2",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum albumin",
+      "hints": [
+        "liver",
+        "nutrition",
+        "edema",
+        "g/dl"
+      ],
+      "entityType": "TEST",
+      "code": "1751-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "prothrombin time",
+      "hints": [
+        "inr",
+        "coagulation",
+        "liver",
+        "warfarin"
+      ],
+      "entityType": "TEST",
+      "code": "5902-2",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "activated partial thromboplastin",
+      "hints": [
+        "aptt",
+        "heparin",
+        "coagulation",
+        "bleeding"
+      ],
+      "entityType": "TEST",
+      "code": "14979-9",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum ferritin",
+      "hints": [
+        "iron",
+        "stores",
+        "anemia",
+        "inflammation"
+      ],
+      "entityType": "TEST",
+      "code": "2276-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum iron",
+      "hints": [
+        "tibc",
+        "transferrin",
+        "anemia",
+        "ferritin"
+      ],
+      "entityType": "TEST",
+      "code": "2498-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "transferrin saturation",
+      "hints": [
+        "iron",
+        "anemia",
+        "ferritin",
+        "tibc"
+      ],
+      "entityType": "TEST",
+      "code": "2502-3",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "thyroid stimulating hormone",
+      "hints": [
+        "tsh",
+        "thyroid",
+        "hypothyroidism",
+        "miu/l"
+      ],
+      "entityType": "TEST",
+      "code": "3016-3",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "free thyroxine",
+      "hints": [
+        "ft4",
+        "thyroid",
+        "tsh",
+        "ng/dl"
+      ],
+      "entityType": "TEST",
+      "code": "3024-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "free triiodothyronine",
+      "hints": [
+        "ft3",
+        "thyroid",
+        "hyperthyroidism",
+        "pg/ml"
+      ],
+      "entityType": "TEST",
+      "code": "3051-0",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "lipid profile",
+      "hints": [
+        "cholesterol",
+        "triglycerides",
+        "hdl",
+        "ldl"
+      ],
+      "entityType": "TEST",
+      "code": "57698-3",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "total cholesterol",
+      "hints": [
+        "lipid",
+        "statin",
+        "mg/dl",
+        "cardiovascular"
+      ],
+      "entityType": "TEST",
+      "code": "2093-3",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "triglycerides",
+      "hints": [
+        "lipid",
+        "fasting",
+        "vldl",
+        "mg/dl"
+      ],
+      "entityType": "TEST",
+      "code": "2571-8",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum amylase",
+      "hints": [
+        "pancreatitis",
+        "epigastric",
+        "lipase",
+        "u/l"
+      ],
+      "entityType": "TEST",
+      "code": "1798-8",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum lipase",
+      "hints": [
+        "pancreatitis",
+        "abdomen",
+        "amylase",
+        "u/l"
+      ],
+      "entityType": "TEST",
+      "code": "3040-3",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "lactate dehydrogenase",
+      "hints": [
+        "ldh",
+        "hemolysis",
+        "lymphoma",
+        "effusion"
+      ],
+      "entityType": "TEST",
+      "code": "2532-0",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "creatine kinase",
+      "hints": [
+        "cpk",
+        "myopathy",
+        "rhabdomyolysis",
+        "statin"
+      ],
+      "entityType": "TEST",
+      "code": "2157-6",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "rheumatoid factor",
+      "hints": [
+        "arthritis",
+        "joints",
+        "anti-ccp",
+        "swelling"
+      ],
+      "entityType": "TEST",
+      "code": "11572-5",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "antinuclear antibody",
+      "hints": [
+        "ana",
+        "lupus",
+        "autoimmune",
+        "titer"
+      ],
+      "entityType": "TEST",
+      "code": "29959-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "urinalysis",
+      "hints": [
+        "urine",
+        "pus",
+        "cells",
+        "protein"
+      ],
+      "entityType": "TEST",
+      "code": "24356-8",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "urine culture",
+      "hints": [
+        "sensitivity",
+        "uti",
+        "colony",
+        "antibiotic"
+      ],
+      "entityType": "TEST",
+      "code": "630-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "blood culture",
+      "hints": [
+        "sepsis",
+        "bacteremia",
+        "sensitivity",
+        "fever"
+      ],
+      "entityType": "TEST",
+      "code": "600-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "sputum culture",
+      "hints": [
+        "pneumonia",
+        "sensitivity",
+        "bronchiectasis",
+        "afb"
+      ],
+      "entityType": "TEST",
+      "code": "624-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "stool routine",
+      "hints": [
+        "ova",
+        "cysts",
+        "occult",
+        "diarrhea"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "widal test",
+      "hints": [
+        "typhoid",
+        "enteric",
+        "salmonella",
+        "titer"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "dengue ns1 antigen",
+      "hints": [
+        "dengue",
+        "fever",
+        "platelets",
+        "igm"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "mantoux test",
+      "hints": [
+        "tuberculin",
+        "induration",
+        "tuberculosis",
+        "mm"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "esophagogastroduodenoscopy",
+      "hints": [
+        "endoscopy",
+        "gastritis",
+        "ulcer",
+        "varices"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "colonoscopy",
+      "hints": [
+        "polyp",
+        "colitis",
+        "bleeding",
+        "biopsy"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "spirometry",
+      "hints": [
+        "fev1",
+        "fvc",
+        "asthma",
+        "copd"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "arterial blood gas",
+      "hints": [
+        "abg",
+        "ph",
+        "pco2",
+        "po2"
+      ],
+      "entityType": "TEST",
+      "code": "24336-0",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum lactate",
+      "hints": [
+        "sepsis",
+        "acidosis",
+        "perfusion",
+        "shock"
+      ],
+      "entityType": "TEST",
+      "code": "2524-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum ammonia",
+      "hints": [
+        "hepatic",
+        "encephalopathy",
+        "cirrhosis",
+        "confusion"
+      ],
+      "entityType": "TEST",
+      "code": "16362-6",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum cortisol",
+      "hints": [
+        "adrenal",
+        "morning",
+        "cushing",
+        "addison"
+      ],
+      "entityType": "TEST",
+      "code": "2143-6",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "parathyroid hormone",
+      "hints": [
+        "pth",
+        "calcium",
+        "vitamin",
+        "renal"
+      ],
+      "entityType": "TEST",
+      "code": "2731-8",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "prostate specific antigen",
+      "hints": [
+        "psa",
+        "prostate",
+        "bph",
+        "ng/ml"
+      ],
+      "entityType": "TEST",
+      "code": "2857-1",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "blood grouping",
+      "hints": [
+        "abo",
+        "rh",
+        "typing",
+        "transfusion"
+      ],
+      "entityType": "TEST",
+      "code": "882-1",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "Clavulanate",
+      "hints": [
+        "amoxicillin",
+        "augmentin",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Cefixime",
+      "hints": [
+        "cephalosporin",
+        "typhoid",
+        "uti",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Ceftriaxone",
+      "hints": [
+        "iv",
+        "antibiotic",
+        "typhoid",
+        "pneumonia"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Cefuroxime",
+      "hints": [
+        "antibiotic",
+        "sinusitis",
+        "uti",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ciprofloxacin",
+      "hints": [
+        "fluoroquinolone",
+        "uti",
+        "gastroenteritis",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Levofloxacin",
+      "hints": [
+        "pneumonia",
+        "uti",
+        "antibiotic",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ofloxacin",
+      "hints": [
+        "diarrhea",
+        "uti",
+        "antibiotic",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Doxycycline",
+      "hints": [
+        "scrub",
+        "typhus",
+        "acne",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Nitrofurantoin",
+      "hints": [
+        "uti",
+        "cystitis",
+        "urine",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Cotrimoxazole",
+      "hints": [
+        "trimethoprim",
+        "sulfamethoxazole",
+        "uti",
+        "antibiotic"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Albendazole",
+      "hints": [
+        "deworming",
+        "helminth",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Ivermectin",
+      "hints": [
+        "scabies",
+        "parasitic",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Fluconazole",
+      "hints": [
+        "fungal",
+        "candidiasis",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Itraconazole",
+      "hints": [
+        "fungal",
+        "tinea",
+        "capsule",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Terbinafine",
+      "hints": [
+        "tinea",
+        "onychomycosis",
+        "fungal",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Acyclovir",
+      "hints": [
+        "herpes",
+        "zoster",
+        "antiviral",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Oseltamivir",
+      "hints": [
+        "influenza",
+        "antiviral",
+        "fever",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Omeprazole",
+      "hints": [
+        "acidity",
+        "gastritis",
+        "ppi",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Rabeprazole",
+      "hints": [
+        "reflux",
+        "gerd",
+        "acidity",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Esomeprazole",
+      "hints": [
+        "reflux",
+        "ulcer",
+        "acidity",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Domperidone",
+      "hints": [
+        "nausea",
+        "vomiting",
+        "gastroparesis",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Metoclopramide",
+      "hints": [
+        "nausea",
+        "vomiting",
+        "prokinetic",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Sucralfate",
+      "hints": [
+        "ulcer",
+        "gastritis",
+        "suspension",
+        "ml"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lactulose",
+      "hints": [
+        "constipation",
+        "hepatic",
+        "encephalopathy",
+        "syrup"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Rifaximin",
+      "hints": [
+        "hepatic",
+        "encephalopathy",
+        "diarrhea",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ursodeoxycholic acid",
+      "hints": [
+        "cholestasis",
+        "gallstones",
+        "liver",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dicyclomine",
+      "hints": [
+        "abdominal",
+        "cramps",
+        "spasm",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Drotaverine",
+      "hints": [
+        "colic",
+        "abdominal",
+        "spasm",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Loperamide",
+      "hints": [
+        "diarrhea",
+        "loose",
+        "stools",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Racecadotril",
+      "hints": [
+        "diarrhea",
+        "acute",
+        "stools",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Levocetirizine",
+      "hints": [
+        "allergy",
+        "rhinitis",
+        "urticaria",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fexofenadine",
+      "hints": [
+        "allergy",
+        "urticaria",
+        "non-sedating",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Montelukast",
+      "hints": [
+        "asthma",
+        "rhinitis",
+        "allergy",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Salbutamol",
+      "hints": [
+        "inhaler",
+        "nebulization",
+        "wheeze",
+        "asthma"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Budesonide",
+      "hints": [
+        "inhaler",
+        "nebulizer",
+        "asthma",
+        "copd"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Ipratropium",
+      "hints": [
+        "nebulization",
+        "copd",
+        "bronchodilator",
+        "inhaler"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Tiotropium",
+      "hints": [
+        "copd",
+        "inhaler",
+        "bronchodilator",
+        "mcg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Formoterol",
+      "hints": [
+        "asthma",
+        "copd",
+        "budesonide",
+        "inhaler"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Doxofylline",
+      "hints": [
+        "asthma",
+        "copd",
+        "bronchodilator",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ambroxol",
+      "hints": [
+        "mucolytic",
+        "sputum",
+        "cough",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Acetylcysteine",
+      "hints": [
+        "mucolytic",
+        "paracetamol",
+        "toxicity",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Dextromethorphan",
+      "hints": [
+        "dry",
+        "cough",
+        "syrup",
+        "suppressant"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ibuprofen",
+      "hints": [
+        "nsaid",
+        "pain",
+        "fever",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Diclofenac",
+      "hints": [
+        "pain",
+        "nsaid",
+        "arthritis",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Aceclofenac",
+      "hints": [
+        "pain",
+        "arthritis",
+        "inflammation",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Naproxen",
+      "hints": [
+        "migraine",
+        "gout",
+        "nsaid",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Etoricoxib",
+      "hints": [
+        "cox-2",
+        "arthritis",
+        "gout",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tramadol",
+      "hints": [
+        "analgesic",
+        "severe",
+        "pain",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Hydrocortisone",
+      "hints": [
+        "steroid",
+        "iv",
+        "anaphylaxis",
+        "asthma"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Dexamethasone",
+      "hints": [
+        "steroid",
+        "edema",
+        "inflammation",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Methylprednisolone",
+      "hints": [
+        "steroid",
+        "pulse",
+        "inflammation",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Deflazacort",
+      "hints": [
+        "steroid",
+        "inflammation",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glimepiride",
+      "hints": [
+        "diabetes",
+        "sulfonylurea",
+        "sugar",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Gliclazide",
+      "hints": [
+        "diabetes",
+        "sugar",
+        "tablet",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sitagliptin",
+      "hints": [
+        "dpp4",
+        "diabetes",
+        "sugar",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vildagliptin",
+      "hints": [
+        "dpp4",
+        "diabetes",
+        "metformin",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Teneligliptin",
+      "hints": [
+        "dpp4",
+        "diabetes",
+        "sugar",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Linagliptin",
+      "hints": [
+        "dpp4",
+        "renal",
+        "diabetes",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Empagliflozin",
+      "hints": [
+        "sglt2",
+        "diabetes",
+        "heart",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dapagliflozin",
+      "hints": [
+        "sglt2",
+        "diabetes",
+        "renal",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Voglibose",
+      "hints": [
+        "postprandial",
+        "diabetes",
+        "alpha-glucosidase",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pioglitazone",
+      "hints": [
+        "insulin",
+        "resistance",
+        "diabetes",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Insulin glargine",
+      "hints": [
+        "basal",
+        "diabetes",
+        "subcutaneous",
+        "units"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Insulin aspart",
+      "hints": [
+        "prandial",
+        "rapid",
+        "diabetes",
+        "units"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Levothyroxine",
+      "hints": [
+        "hypothyroidism",
+        "tsh",
+        "empty",
+        "stomach"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Carbimazole",
+      "hints": [
+        "hyperthyroidism",
+        "graves",
+        "thyroid",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Allopurinol",
+      "hints": [
+        "gout",
+        "uric",
+        "acid",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Febuxostat",
+      "hints": [
+        "gout",
+        "uric",
+        "acid",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Colchicine",
+      "hints": [
+        "gout",
+        "flare",
+        "acute",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cholecalciferol",
+      "hints": [
+        "vitamin",
+        "d3",
+        "calcium",
+        "iu"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Cyanocobalamin",
+      "hints": [
+        "vitamin",
+        "b12",
+        "neuropathy",
+        "mcg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Methylcobalamin",
+      "hints": [
+        "neuropathy",
+        "b12",
+        "nerve",
+        "mcg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Folic acid",
+      "hints": [
+        "anemia",
+        "pregnancy",
+        "folate",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Ferrous ascorbate",
+      "hints": [
+        "iron",
+        "anemia",
+        "hemoglobin",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Tamsulosin",
+      "hints": [
+        "prostate",
+        "bph",
+        "ureteric",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Silodosin",
+      "hints": [
+        "prostate",
+        "bph",
+        "urinary",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Betahistine",
+      "hints": [
+        "vertigo",
+        "meniere",
+        "dizziness",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Chloroquine",
+      "hints": [
+        "malaria",
+        "vivax",
+        "fever",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Primaquine",
+      "hints": [
+        "malaria",
+        "vivax",
+        "g6pd",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Artemether",
+      "hints": [
+        "falciparum",
+        "malaria",
+        "lumefantrine",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Hydroxychloroquine",
+      "hints": [
+        "lupus",
+        "arthritis",
+        "autoimmune",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Methotrexate",
+      "hints": [
+        "rheumatoid",
+        "arthritis",
+        "weekly",
+        "folic"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Sulfasalazine",
+      "hints": [
+        "arthritis",
+        "colitis",
+        "inflammatory",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Azathioprine",
+      "hints": [
+        "immunosuppressant",
+        "autoimmune",
+        "ibd",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Tranexamic acid",
+      "hints": [
+        "bleeding",
+        "antifibrinolytic",
+        "hemorrhage",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "oropharynx",
+      "hints": [
+        "throat",
+        "tonsils",
+        "uvula",
+        "erythema"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "nasopharynx",
+      "hints": [
+        "adenoids",
+        "postnasal",
+        "sinus",
+        "endoscopy"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "epigastrium",
+      "hints": [
+        "tenderness",
+        "gastritis",
+        "pancreatitis",
+        "abdomen"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "hypochondrium",
+      "hints": [
+        "right",
+        "liver",
+        "gallbladder",
+        "spleen"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "iliac fossa",
+      "hints": [
+        "right",
+        "appendix",
+        "sigmoid",
+        "tenderness"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "suprapubic",
+      "hints": [
+        "bladder",
+        "cystitis",
+        "tenderness",
+        "pelvis"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "costovertebral angle",
+      "hints": [
+        "flank",
+        "tenderness",
+        "pyelonephritis",
+        "renal"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "submandibular",
+      "hints": [
+        "lymph",
+        "nodes",
+        "salivary",
+        "gland"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "supraclavicular",
+      "hints": [
+        "lymph",
+        "node",
+        "virchow",
+        "palpable"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "inguinal",
+      "hints": [
+        "lymph",
+        "nodes",
+        "hernia",
+        "groin"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "axillary",
+      "hints": [
+        "lymph",
+        "nodes",
+        "temperature",
+        "breast"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "conjunctiva",
+      "hints": [
+        "pallor",
+        "icterus",
+        "injection",
+        "eye"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "tympanic membrane",
+      "hints": [
+        "otoscopy",
+        "ear",
+        "perforation",
+        "bulging"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "turbinates",
+      "hints": [
+        "nasal",
+        "hypertrophy",
+        "rhinitis",
+        "pale"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "parotid gland",
+      "hints": [
+        "swelling",
+        "mumps",
+        "calculus",
+        "jaw"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "thyroid cartilage",
+      "hints": [
+        "neck",
+        "swallowing",
+        "larynx",
+        "midline"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "thoracentesis",
+      "hints": [
+        "pleural",
+        "fluid",
+        "diagnostic",
+        "drainage"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "paracentesis",
+      "hints": [
+        "ascitic",
+        "fluid",
+        "saag",
+        "abdomen"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "hemodialysis",
+      "hints": [
+        "renal",
+        "failure",
+        "fistula",
+        "creatinine"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "peritoneal dialysis",
+      "hints": [
+        "ckd",
+        "renal",
+        "catheter",
+        "fluid"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "plasmapheresis",
+      "hints": [
+        "guillain",
+        "myasthenia",
+        "plasma",
+        "exchange"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "blood transfusion",
+      "hints": [
+        "packed",
+        "rbc",
+        "hemoglobin",
+        "crossmatch"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "nebulization",
+      "hints": [
+        "salbutamol",
+        "budesonide",
+        "wheeze",
+        "bronchospasm"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "oxygenation",
+      "hints": [
+        "spo2",
+        "nasal",
+        "cannula",
+        "hypoxia"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "venipuncture",
+      "hints": [
+        "blood",
+        "sample",
+        "iv",
+        "cannula"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "fundoscopy",
+      "hints": [
+        "optic",
+        "disc",
+        "retina",
+        "papilledema"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "otoscopy",
+      "hints": [
+        "ear",
+        "tympanic",
+        "canal",
+        "wax"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "rectal examination",
+      "hints": [
+        "prostate",
+        "melena",
+        "hemorrhoids",
+        "tone"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "immunization",
+      "hints": [
+        "vaccine",
+        "booster",
+        "tetanus",
+        "hepatitis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "pneumococcal vaccine",
+      "hints": [
+        "copd",
+        "elderly",
+        "spleen",
+        "immunization"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "influenza vaccine",
+      "hints": [
+        "seasonal",
+        "asthma",
+        "annual",
+        "immunization"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "hepatitis b vaccine",
+      "hints": [
+        "hbsag",
+        "titer",
+        "immunization",
+        "dose"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "rabies prophylaxis",
+      "hints": [
+        "dog",
+        "bite",
+        "immunoglobulin",
+        "vaccine"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "tetanus toxoid",
+      "hints": [
+        "wound",
+        "injury",
+        "booster",
+        "intramuscular"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "oral rehydration",
+      "hints": [
+        "ors",
+        "diarrhea",
+        "dehydration",
+        "electrolytes"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "intravenous fluids",
+      "hints": [
+        "ringer",
+        "lactate",
+        "saline",
+        "dehydration"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "hypovolemia",
+      "hints": [
+        "dehydration",
+        "tachycardia",
+        "hypotension",
+        "fluids"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E86.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypervolemia",
+      "hints": [
+        "fluid",
+        "overload",
+        "edema",
+        "furosemide"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E87.70",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "metabolic acidosis",
+      "hints": [
+        "bicarbonate",
+        "anion",
+        "gap",
+        "abg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E87.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "respiratory acidosis",
+      "hints": [
+        "hypercapnia",
+        "copd",
+        "pco2",
+        "abg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E87.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "metabolic alkalosis",
+      "hints": [
+        "vomiting",
+        "bicarbonate",
+        "hypokalemia",
+        "abg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E87.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "respiratory alkalosis",
+      "hints": [
+        "hyperventilation",
+        "anxiety",
+        "pco2",
+        "abg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E87.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypoalbuminemia",
+      "hints": [
+        "albumin",
+        "edema",
+        "cirrhosis",
+        "nephrotic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E88.09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperbilirubinemia",
+      "hints": [
+        "jaundice",
+        "bilirubin",
+        "liver",
+        "hemolysis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R17",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "transaminitis",
+      "hints": [
+        "ast",
+        "alt",
+        "liver",
+        "hepatitis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R74.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "azotemia",
+      "hints": [
+        "bun",
+        "creatinine",
+        "prerenal",
+        "renal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R79.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "uremia",
+      "hints": [
+        "renal",
+        "failure",
+        "encephalopathy",
+        "dialysis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N19",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "neutropenia",
+      "hints": [
+        "anc",
+        "fever",
+        "infection",
+        "wbc"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D70.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lymphocytosis",
+      "hints": [
+        "viral",
+        "cll",
+        "wbc",
+        "differential"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D72.820",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lymphopenia",
+      "hints": [
+        "viral",
+        "steroid",
+        "wbc",
+        "differential"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D72.810",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "thrombocytosis",
+      "hints": [
+        "platelets",
+        "reactive",
+        "iron",
+        "inflammation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D75.839",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "coagulopathy",
+      "hints": [
+        "inr",
+        "pt",
+        "bleeding",
+        "liver"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D68.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "splenectomy",
+      "hints": [
+        "spleen",
+        "vaccination",
+        "pneumococcal",
+        "trauma"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "cholecystectomy",
+      "hints": [
+        "gallbladder",
+        "laparoscopic",
+        "cholelithiasis",
+        "surgery"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "appendectomy",
+      "hints": [
+        "appendix",
+        "laparoscopic",
+        "appendicitis",
+        "surgery"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "thyroidectomy",
+      "hints": [
+        "thyroid",
+        "calcium",
+        "levothyroxine",
+        "goiter"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "hemochromatosis",
+      "hints": [
+        "iron",
+        "ferritin",
+        "cirrhosis",
+        "phlebotomy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E83.119",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "wilson disease",
+      "hints": [
+        "ceruloplasmin",
+        "copper",
+        "kayser",
+        "liver"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E83.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "porphyria",
+      "hints": [
+        "abdominal",
+        "pain",
+        "neuropathy",
+        "urine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E80.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "amyloidosis",
+      "hints": [
+        "protein",
+        "biopsy",
+        "nephrotic",
+        "cardiomyopathy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E85.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "polyarteritis nodosa",
+      "hints": [
+        "vasculitis",
+        "hepatitis",
+        "aneurysm",
+        "neuropathy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M30.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "temporal arteritis",
+      "hints": [
+        "giant",
+        "cell",
+        "esr",
+        "headache"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M31.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "polymyalgia rheumatica",
+      "hints": [
+        "shoulder",
+        "pelvic",
+        "esr",
+        "prednisolone"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M35.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "behcet disease",
+      "hints": [
+        "oral",
+        "genital",
+        "ulcers",
+        "uveitis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M35.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "familial hypercholesterolemia",
+      "hints": [
+        "xanthoma",
+        "ldl",
+        "statin",
+        "coronary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E78.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pheochromocytoma",
+      "hints": [
+        "catecholamines",
+        "hypertension",
+        "adrenal",
+        "metanephrines"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D35.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperaldosteronism",
+      "hints": [
+        "conn",
+        "hypertension",
+        "hypokalemia",
+        "aldosterone"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E26.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diabetes insipidus",
+      "hints": [
+        "polyuria",
+        "polydipsia",
+        "desmopressin",
+        "osmolality"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E23.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "panhypopituitarism",
+      "hints": [
+        "pituitary",
+        "cortisol",
+        "thyroid",
+        "hormone"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E23.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypopituitarism",
+      "hints": [
+        "pituitary",
+        "deficiency",
+        "hormone",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E23.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperparathyroid",
+      "hints": [
+        "calcium",
+        "pth",
+        "bone",
+        "stone"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E21.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "steatorrhea",
+      "hints": [
+        "fatty",
+        "stool",
+        "malabsorption",
+        "pancreatic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K90.49",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diverticulosis",
+      "hints": [
+        "colon",
+        "sigmoid",
+        "bleeding",
+        "fiber"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K57.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "angiodysplasia",
+      "hints": [
+        "colon",
+        "bleeding",
+        "anemia",
+        "endoscopy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K55.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ischemic colitis",
+      "hints": [
+        "abdominal",
+        "pain",
+        "bloody",
+        "diarrhea"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K55.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pseudomembranous colitis",
+      "hints": [
+        "clostridioides",
+        "difficile",
+        "diarrhea",
+        "vancomycin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A04.72",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "barrett esophagus",
+      "hints": [
+        "metaplasia",
+        "gerd",
+        "endoscopy",
+        "biopsy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K22.70",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mallory weiss tear",
+      "hints": [
+        "vomiting",
+        "hematemesis",
+        "esophagus",
+        "endoscopy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K22.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "zenker diverticulum",
+      "hints": [
+        "dysphagia",
+        "regurgitation",
+        "halitosis",
+        "pharynx"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K22.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "budd chiari syndrome",
+      "hints": [
+        "hepatic",
+        "vein",
+        "thrombosis",
+        "ascites"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I82.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "primary biliary cholangitis",
+      "hints": [
+        "antimitochondrial",
+        "alkaline",
+        "pruritus",
+        "ursodeoxycholic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K74.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "primary sclerosing cholangitis",
+      "hints": [
+        "beading",
+        "mrcp",
+        "colitis",
+        "cholestasis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K83.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "autoimmune hepatitis",
+      "hints": [
+        "ana",
+        "asma",
+        "igg",
+        "prednisolone"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K75.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gilbert syndrome",
+      "hints": [
+        "unconjugated",
+        "bilirubin",
+        "fasting",
+        "benign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E80.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "polycystic kidney",
+      "hints": [
+        "cysts",
+        "renal",
+        "hypertension",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q61.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "renal tubular acidosis",
+      "hints": [
+        "bicarbonate",
+        "hyperchloremic",
+        "potassium",
+        "urine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N25.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "interstitial nephritis",
+      "hints": [
+        "drug",
+        "eosinophils",
+        "creatinine",
+        "nsaid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rhabdomyolysis",
+      "hints": [
+        "cpk",
+        "myoglobinuria",
+        "dark",
+        "urine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M62.82",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myoglobinuria",
+      "hints": [
+        "dark",
+        "urine",
+        "cpk",
+        "renal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R82.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperosmolar hyperglycemic",
+      "hints": [
+        "glucose",
+        "dehydration",
+        "diabetes",
+        "insulin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E11.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lactic acidosis",
+      "hints": [
+        "lactate",
+        "sepsis",
+        "metformin",
+        "abg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E87.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sarcoidosis",
+      "hints": [
+        "granuloma",
+        "hilar",
+        "ace",
+        "calcium"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D86.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypersensitivity pneumonitis",
+      "hints": [
+        "exposure",
+        "bird",
+        "lungs",
+        "steroid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J67.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bronchopneumonia",
+      "hints": [
+        "patchy",
+        "infiltrates",
+        "cough",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J18.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pleurisy",
+      "hints": [
+        "pleuritic",
+        "chest",
+        "pain",
+        "inspiration"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R09.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "costochondritis",
+      "hints": [
+        "chest",
+        "wall",
+        "tenderness",
+        "palpation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M94.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "fibromyalgia",
+      "hints": [
+        "widespread",
+        "pain",
+        "tender",
+        "fatigue"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M79.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chronic fatigue",
+      "hints": [
+        "tiredness",
+        "sleep",
+        "malaise",
+        "post-exertional"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R53.82",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "erythema nodosum",
+      "hints": [
+        "shins",
+        "tender",
+        "nodules",
+        "sarcoidosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L52",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pyoderma gangrenosum",
+      "hints": [
+        "ulcer",
+        "colitis",
+        "violaceous",
+        "steroid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L88",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "stevens johnson syndrome",
+      "hints": [
+        "mucosal",
+        "blisters",
+        "drug",
+        "rash"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L51.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "erythema multiforme",
+      "hints": [
+        "target",
+        "lesions",
+        "herpes",
+        "rash"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L51.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pemphigus vulgaris",
+      "hints": [
+        "flaccid",
+        "bullae",
+        "oral",
+        "nikolsky"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L10.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bullous pemphigoid",
+      "hints": [
+        "tense",
+        "bullae",
+        "elderly",
+        "itchy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L12.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lichen planus",
+      "hints": [
+        "violaceous",
+        "papules",
+        "wickham",
+        "oral"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L43.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pityriasis rosea",
+      "hints": [
+        "herald",
+        "patch",
+        "christmas",
+        "rash"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L42",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "molluscum contagiosum",
+      "hints": [
+        "umbilicated",
+        "papules",
+        "viral",
+        "skin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B08.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "melasma",
+      "hints": [
+        "hyperpigmentation",
+        "cheeks",
+        "sunscreen",
+        "face"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L81.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rosacea",
+      "hints": [
+        "flushing",
+        "telangiectasia",
+        "face",
+        "metronidazole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L71.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hidradenitis suppurativa",
+      "hints": [
+        "axilla",
+        "groin",
+        "nodules",
+        "sinus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L73.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "xanthelasma",
+      "hints": [
+        "eyelid",
+        "cholesterol",
+        "yellow",
+        "lipid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H02.60",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gynecomastia",
+      "hints": [
+        "breast",
+        "male",
+        "spironolactone",
+        "tissue"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N62",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hirsutism",
+      "hints": [
+        "facial",
+        "hair",
+        "androgen",
+        "pcos"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L68.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "galactorrhea",
+      "hints": [
+        "prolactin",
+        "nipple",
+        "discharge",
+        "breast"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N64.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sialolithiasis",
+      "hints": [
+        "salivary",
+        "stone",
+        "submandibular",
+        "meal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K11.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "xerostomia",
+      "hints": [
+        "dry",
+        "mouth",
+        "saliva",
+        "sjogren"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R68.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "glossitis",
+      "hints": [
+        "tongue",
+        "sore",
+        "b12",
+        "iron"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K14.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "angular cheilitis",
+      "hints": [
+        "mouth",
+        "corners",
+        "iron",
+        "candida"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K13.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "stomatitis",
+      "hints": [
+        "oral",
+        "mucosa",
+        "ulcer",
+        "painful"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K12.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gingivitis",
+      "hints": [
+        "gums",
+        "bleeding",
+        "oral",
+        "hygiene"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K05.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "halitosis",
+      "hints": [
+        "bad",
+        "breath",
+        "oral",
+        "sinus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R19.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dysgeusia",
+      "hints": [
+        "taste",
+        "altered",
+        "metallic",
+        "zinc"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R43.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anosmia",
+      "hints": [
+        "smell",
+        "loss",
+        "nasal",
+        "polyps"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R43.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperhidrosis",
+      "hints": [
+        "excessive",
+        "sweating",
+        "palms",
+        "axilla"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R61",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "raynaud phenomenon",
+      "hints": [
+        "fingers",
+        "cold",
+        "vasospasm",
+        "nifedipine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I73.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "acrocyanosis",
+      "hints": [
+        "hands",
+        "feet",
+        "bluish",
+        "cold"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I73.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lymphedema",
+      "hints": [
+        "limb",
+        "swelling",
+        "non-pitting",
+        "filariasis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I89.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "thrombophlebitis",
+      "hints": [
+        "vein",
+        "cord",
+        "erythema",
+        "iv"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I80.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "varicose veins",
+      "hints": [
+        "legs",
+        "tortuous",
+        "compression",
+        "doppler"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I83.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "venous insufficiency",
+      "hints": [
+        "edema",
+        "stasis",
+        "ulcer",
+        "legs"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I87.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "peripheral arterial disease",
+      "hints": [
+        "claudication",
+        "abi",
+        "doppler",
+        "pulse"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I73.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "claudication",
+      "hints": [
+        "calf",
+        "walking",
+        "pain",
+        "arterial"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I73.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gangrene",
+      "hints": [
+        "necrosis",
+        "toe",
+        "foot",
+        "ischemia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I96",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "decubitus ulcer",
+      "hints": [
+        "pressure",
+        "sacral",
+        "heel",
+        "bedbound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L89.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "keloid",
+      "hints": [
+        "scar",
+        "hypertrophic",
+        "triamcinolone",
+        "skin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L91.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lipoma",
+      "hints": [
+        "subcutaneous",
+        "soft",
+        "mobile",
+        "benign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D17.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sebaceous cyst",
+      "hints": [
+        "epidermoid",
+        "punctum",
+        "swelling",
+        "excision"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L72.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "paronychia",
+      "hints": [
+        "nail",
+        "fold",
+        "pus",
+        "swelling"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L03.019",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ingrown toenail",
+      "hints": [
+        "hallux",
+        "nail",
+        "pain",
+        "infection"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L60.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "corneal ulcer",
+      "hints": [
+        "eye",
+        "pain",
+        "photophobia",
+        "fluorescein"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H16.009",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "episcleritis",
+      "hints": [
+        "eye",
+        "redness",
+        "mild",
+        "tenderness"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H15.109",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "uveitis",
+      "hints": [
+        "anterior",
+        "photophobia",
+        "eye",
+        "steroid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H20.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dry eye syndrome",
+      "hints": [
+        "tears",
+        "burning",
+        "lubricant",
+        "screen"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H04.129",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pterygium",
+      "hints": [
+        "conjunctiva",
+        "cornea",
+        "nasal",
+        "eye"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H11.009",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subconjunctival hemorrhage",
+      "hints": [
+        "bright",
+        "red",
+        "eye",
+        "painless"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H11.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sensorineural hearing loss",
+      "hints": [
+        "audiometry",
+        "cochlea",
+        "tinnitus",
+        "ear"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H90.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "conductive hearing loss",
+      "hints": [
+        "cerumen",
+        "otitis",
+        "tympanic",
+        "ear"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H90.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cerumen impaction",
+      "hints": [
+        "earwax",
+        "ear",
+        "syringing",
+        "hearing"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H61.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mastoiditis",
+      "hints": [
+        "postauricular",
+        "tenderness",
+        "fever",
+        "otitis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H70.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cholesteatoma",
+      "hints": [
+        "ear",
+        "discharge",
+        "erosion",
+        "mastoid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H71.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sleep deprivation",
+      "hints": [
+        "insomnia",
+        "fatigue",
+        "circadian",
+        "sleep"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Z72.820",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "insomnia",
+      "hints": [
+        "sleep",
+        "difficulty",
+        "melatonin",
+        "hygiene"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G47.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "generalized anxiety",
+      "hints": [
+        "worry",
+        "palpitations",
+        "escitalopram",
+        "sleep"
+      ],
+      "entityType": "PROBLEM",
+      "code": "F41.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "major depressive disorder",
+      "hints": [
+        "mood",
+        "anhedonia",
+        "sleep",
+        "ssri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "F32.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "panic attack",
+      "hints": [
+        "palpitations",
+        "dyspnea",
+        "chest",
+        "fear"
+      ],
+      "entityType": "PROBLEM",
+      "code": "F41.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypochondriasis",
+      "hints": [
+        "health",
+        "anxiety",
+        "reassurance",
+        "somatic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "F45.21",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "alcohol withdrawal",
+      "hints": [
+        "tremor",
+        "sweating",
+        "lorazepam",
+        "thiamine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "F10.239",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nicotine dependence",
+      "hints": [
+        "smoking",
+        "cessation",
+        "counseling",
+        "copd"
+      ],
+      "entityType": "PROBLEM",
+      "code": "F17.210",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "heat exhaustion",
+      "hints": [
+        "hydration",
+        "electrolytes",
+        "sweating",
+        "summer"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T67.5XXA",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "heat stroke",
+      "hints": [
+        "hyperthermia",
+        "encephalopathy",
+        "cooling",
+        "emergency"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T67.01XA",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypothermia",
+      "hints": [
+        "rewarming",
+        "temperature",
+        "bradycardia",
+        "shivering"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T68.XXXA",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "snakebite",
+      "hints": [
+        "antisnake",
+        "venom",
+        "coagulopathy",
+        "pt"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T63.001A",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "organophosphate poisoning",
+      "hints": [
+        "atropine",
+        "pralidoxime",
+        "miosis",
+        "secretions"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T60.0X1A",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bronchopulmonary dysplasia",
+      "hints": [
+        "neonatal",
+        "oxygen",
+        "preterm",
+        "lungs"
+      ],
+      "entityType": "PROBLEM",
+      "code": "P27.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "croup",
+      "hints": [
+        "barking",
+        "cough",
+        "stridor",
+        "dexamethasone"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J05.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "epiglottitis",
+      "hints": [
+        "stridor",
+        "drooling",
+        "thumb",
+        "airway"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J05.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "scarlet fever",
+      "hints": [
+        "sandpaper",
+        "rash",
+        "strawberry",
+        "streptococcal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A38.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "kawasaki disease",
+      "hints": [
+        "strawberry",
+        "tongue",
+        "coronary",
+        "ivig"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M30.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "henoch-schonlein purpura",
+      "hints": [
+        "palpable",
+        "purpura",
+        "arthralgia",
+        "abdominal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D69.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nephritic syndrome",
+      "hints": [
+        "hematuria",
+        "hypertension",
+        "casts",
+        "edema"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N05.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hydatidiform",
+      "hints": [
+        "molar",
+        "pregnancy",
+        "hcg",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "hypovitaminosis",
+      "hints": [
+        "vitamin",
+        "deficiency",
+        "nutrition",
+        "supplement"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E56.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "beriberi",
+      "hints": [
+        "thiamine",
+        "neuropathy",
+        "heart",
+        "deficiency"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E51.11",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pellagra",
+      "hints": [
+        "niacin",
+        "dermatitis",
+        "diarrhea",
+        "dementia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E52",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "scurvy",
+      "hints": [
+        "vitamin",
+        "gums",
+        "bleeding",
+        "ascorbic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E54",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rickets",
+      "hints": [
+        "vitamin",
+        "bowing",
+        "legs",
+        "alkaline"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E55.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "kwashiorkor",
+      "hints": [
+        "protein",
+        "edema",
+        "malnutrition",
+        "albumin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "marasmus",
+      "hints": [
+        "wasting",
+        "severe",
+        "malnutrition",
+        "weight"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E41",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sarcopenia",
+      "hints": [
+        "muscle",
+        "loss",
+        "elderly",
+        "frailty"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M62.84",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "osteoporotic fracture",
+      "hints": [
+        "fragility",
+        "dexa",
+        "calcium",
+        "spine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M80.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "frailty syndrome",
+      "hints": [
+        "elderly",
+        "weight",
+        "weakness",
+        "falls"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R54",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "presbycusis",
+      "hints": [
+        "age-related",
+        "hearing",
+        "loss",
+        "audiometry"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H91.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "presbyopia",
+      "hints": [
+        "near",
+        "vision",
+        "reading",
+        "glasses"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H52.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "macular degeneration",
+      "hints": [
+        "central",
+        "vision",
+        "retina",
+        "drusen"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H35.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diabetic maculopathy",
+      "hints": [
+        "exudates",
+        "retina",
+        "oct",
+        "vision"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E11.311",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypertensive retinopathy",
+      "hints": [
+        "arteriovenous",
+        "nipping",
+        "fundus",
+        "bp"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H35.039",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "central retinal artery",
+      "hints": [
+        "occlusion",
+        "cherry-red",
+        "vision",
+        "loss"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "retinal detachment",
+      "hints": [
+        "flashes",
+        "floaters",
+        "curtain",
+        "vision"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H33.009",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vitreous hemorrhage",
+      "hints": [
+        "floaters",
+        "diabetes",
+        "retina",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H43.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "allergic conjunctivitis",
+      "hints": [
+        "itching",
+        "watery",
+        "eyes",
+        "olopatadine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H10.45",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pterygium excision",
+      "hints": [
+        "conjunctiva",
+        "graft",
+        "cornea",
+        "eye"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "dacryocystitis",
+      "hints": [
+        "lacrimal",
+        "sac",
+        "epiphora",
+        "swelling"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H04.309",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nasolacrimal duct",
+      "hints": [
+        "obstruction",
+        "tearing",
+        "epiphora",
+        "probing"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "sialadenitis",
+      "hints": [
+        "salivary",
+        "parotid",
+        "pain",
+        "swelling"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K11.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "temporomandibular joint",
+      "hints": [
+        "tmj",
+        "clicking",
+        "jaw",
+        "pain"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "bruxism",
+      "hints": [
+        "teeth",
+        "grinding",
+        "jaw",
+        "pain"
+      ],
+      "entityType": "PROBLEM",
+      "code": "F45.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "periodontitis",
+      "hints": [
+        "gums",
+        "loose",
+        "teeth",
+        "pocket"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K05.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dental caries",
+      "hints": [
+        "toothache",
+        "cavity",
+        "molar",
+        "filling"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K02.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "impacted wisdom tooth",
+      "hints": [
+        "pericoronitis",
+        "molar",
+        "extraction",
+        "jaw"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K01.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "leukoplakia",
+      "hints": [
+        "oral",
+        "white",
+        "patch",
+        "biopsy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K13.21",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "submucous fibrosis",
+      "hints": [
+        "trismus",
+        "areca",
+        "oral",
+        "mucosa"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K13.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "erythroplakia",
+      "hints": [
+        "oral",
+        "red",
+        "patch",
+        "biopsy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K13.29",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anorectal malformation",
+      "hints": [
+        "imperforate",
+        "anus",
+        "neonatal",
+        "surgery"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q42.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pyloric stenosis",
+      "hints": [
+        "projectile",
+        "vomiting",
+        "olive",
+        "infant"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K31.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hirschsprung disease",
+      "hints": [
+        "aganglionic",
+        "megacolon",
+        "meconium",
+        "biopsy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q43.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mesenteric lymphadenitis",
+      "hints": [
+        "abdominal",
+        "pain",
+        "ultrasound",
+        "viral"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I88.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "peritonitis",
+      "hints": [
+        "rebound",
+        "rigidity",
+        "guarding",
+        "abdomen"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K65.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cholecystolithiasis",
+      "hints": [
+        "gallstones",
+        "biliary",
+        "colic",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K80.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sphincterotomy",
+      "hints": [
+        "ercp",
+        "papillotomy",
+        "biliary",
+        "cbd"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "endoscopic variceal ligation",
+      "hints": [
+        "banding",
+        "varices",
+        "cirrhosis",
+        "hematemesis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "sclerotherapy",
+      "hints": [
+        "varices",
+        "hemorrhoids",
+        "veins",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "polypectomy",
+      "hints": [
+        "colonoscopy",
+        "polyp",
+        "snare",
+        "biopsy"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "gastrostomy",
+      "hints": [
+        "peg",
+        "tube",
+        "feeding",
+        "dysphagia"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "tracheostomy",
+      "hints": [
+        "airway",
+        "stoma",
+        "ventilation",
+        "suction"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "thoracostomy",
+      "hints": [
+        "chest",
+        "tube",
+        "icd",
+        "pneumothorax"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "catheterization",
+      "hints": [
+        "foley",
+        "urine",
+        "retention",
+        "bladder"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "nephrostomy",
+      "hints": [
+        "percutaneous",
+        "pcn",
+        "hydronephrosis",
+        "renal"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "cystoscopy",
+      "hints": [
+        "bladder",
+        "hematuria",
+        "urethra",
+        "stent"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "lithotripsy",
+      "hints": [
+        "eswl",
+        "renal",
+        "calculus",
+        "stone"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "ureteroscopy",
+      "hints": [
+        "urs",
+        "calculus",
+        "ureter",
+        "laser"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "circumcision",
+      "hints": [
+        "phimosis",
+        "foreskin",
+        "paraphimosis",
+        "surgery"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "orchiectomy",
+      "hints": [
+        "testis",
+        "torsion",
+        "tumor",
+        "surgery"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "vasectomy",
+      "hints": [
+        "contraception",
+        "sterilization",
+        "spermatic",
+        "cord"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "hernioplasty",
+      "hints": [
+        "mesh",
+        "inguinal",
+        "hernia",
+        "repair"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "hemorrhoidectomy",
+      "hints": [
+        "piles",
+        "excision",
+        "stapler",
+        "anal"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "fistulectomy",
+      "hints": [
+        "fistula",
+        "perianal",
+        "seton",
+        "surgery"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "mastectomy",
+      "hints": [
+        "breast",
+        "carcinoma",
+        "axillary",
+        "surgery"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "lumpectomy",
+      "hints": [
+        "breast",
+        "excision",
+        "biopsy",
+        "mass"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "fine needle aspiration",
+      "hints": [
+        "fnac",
+        "cytology",
+        "thyroid",
+        "node"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "core needle biopsy",
+      "hints": [
+        "histopathology",
+        "mass",
+        "ultrasound",
+        "breast"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "excisional biopsy",
+      "hints": [
+        "lymph",
+        "node",
+        "histopathology",
+        "mass"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "bone marrow aspiration",
+      "hints": [
+        "pancytopenia",
+        "leukemia",
+        "trephine",
+        "biopsy"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "immunohistochemistry",
+      "hints": [
+        "ihc",
+        "biopsy",
+        "receptor",
+        "pathology"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "flow cytometry",
+      "hints": [
+        "leukemia",
+        "lymphoma",
+        "cd4",
+        "immunophenotyping"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "serum protein electrophoresis",
+      "hints": [
+        "myeloma",
+        "m-spike",
+        "globulin",
+        "spep"
+      ],
+      "entityType": "TEST",
+      "code": "24351-9",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "glycated albumin",
+      "hints": [
+        "diabetes",
+        "hemoglobinopathy",
+        "glycemic",
+        "serum"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "c-peptide",
+      "hints": [
+        "insulin",
+        "endogenous",
+        "diabetes",
+        "hypoglycemia"
+      ],
+      "entityType": "TEST",
+      "code": "1986-9",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "anti-tpo antibody",
+      "hints": [
+        "hashimoto",
+        "thyroid",
+        "autoimmune",
+        "tsh"
+      ],
+      "entityType": "TEST",
+      "code": "8099-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "anti-ccp antibody",
+      "hints": [
+        "rheumatoid",
+        "arthritis",
+        "joints",
+        "erosive"
+      ],
+      "entityType": "TEST",
+      "code": "32218-0",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "hla-b27",
+      "hints": [
+        "ankylosing",
+        "spondylitis",
+        "uveitis",
+        "arthritis"
+      ],
+      "entityType": "TEST",
+      "code": "13303-3",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "cea",
+      "hints": [
+        "carcinoembryonic",
+        "colon",
+        "tumor",
+        "marker"
+      ],
+      "entityType": "TEST",
+      "code": "2039-6",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "ca-125",
+      "hints": [
+        "ovarian",
+        "ascites",
+        "pelvic",
+        "marker"
+      ],
+      "entityType": "TEST",
+      "code": "10334-1",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "alpha fetoprotein",
+      "hints": [
+        "afp",
+        "hepatocellular",
+        "germ",
+        "cell"
+      ],
+      "entityType": "TEST",
+      "code": "1834-1",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "hbsag",
+      "hints": [
+        "hepatitis",
+        "surface",
+        "antigen",
+        "serology"
+      ],
+      "entityType": "TEST",
+      "code": "5196-1",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "anti-hcv",
+      "hints": [
+        "hepatitis",
+        "antibody",
+        "rna",
+        "serology"
+      ],
+      "entityType": "TEST",
+      "code": "16128-1",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "vdrl",
+      "hints": [
+        "syphilis",
+        "rpr",
+        "screening",
+        "serology"
+      ],
+      "entityType": "TEST",
+      "code": "5292-8",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "elisa",
+      "hints": [
+        "antibody",
+        "antigen",
+        "serology",
+        "assay"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "rt-pcr",
+      "hints": [
+        "viral",
+        "rna",
+        "swab",
+        "molecular"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "cbnaat",
+      "hints": [
+        "genexpert",
+        "tuberculosis",
+        "rifampicin",
+        "sputum"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "truenat",
+      "hints": [
+        "tuberculosis",
+        "pcr",
+        "sputum",
+        "molecular"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "serum procalcitonin",
+      "hints": [
+        "sepsis",
+        "bacterial",
+        "infection",
+        "antibiotic"
+      ],
+      "entityType": "TEST",
+      "code": "33959-8",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum lipase level",
+      "hints": [
+        "pancreatitis",
+        "epigastric",
+        "abdomen",
+        "enzyme"
+      ],
+      "entityType": "TEST",
+      "code": "3040-3",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum folate",
+      "hints": [
+        "megaloblastic",
+        "anemia",
+        "macrocytic",
+        "b12"
+      ],
+      "entityType": "TEST",
+      "code": "2284-8",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "reticulocyte index",
+      "hints": [
+        "anemia",
+        "marrow",
+        "response",
+        "hemolysis"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "direct coombs test",
+      "hints": [
+        "hemolytic",
+        "anemia",
+        "autoimmune",
+        "dat"
+      ],
+      "entityType": "TEST",
+      "code": "1007-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "indirect coombs test",
+      "hints": [
+        "ict",
+        "rh",
+        "isoimmunization",
+        "pregnancy"
+      ],
+      "entityType": "TEST",
+      "code": "890-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "g6pd deficiency",
+      "hints": [
+        "hemolysis",
+        "primaquine",
+        "nitrofurantoin",
+        "jaundice"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D55.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hereditary spherocytosis",
+      "hints": [
+        "splenomegaly",
+        "osmotic",
+        "fragility",
+        "hemolysis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D58.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "paroxysmal nocturnal hemoglobinuria",
+      "hints": [
+        "pnh",
+        "thrombosis",
+        "hemolysis",
+        "flow"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D59.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "disseminated intravascular coagulation",
+      "hints": [
+        "dic",
+        "d-dimer",
+        "fibrinogen",
+        "platelets"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D65",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "thrombotic thrombocytopenic purpura",
+      "hints": [
+        "ttp",
+        "schistocytes",
+        "adamts13",
+        "plasmapheresis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M31.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemolytic uremic syndrome",
+      "hints": [
+        "hus",
+        "thrombocytopenia",
+        "renal",
+        "schistocytes"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D59.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "von willebrand disease",
+      "hints": [
+        "bleeding",
+        "mucocutaneous",
+        "factor",
+        "aptt"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D68.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemophilia a",
+      "hints": [
+        "factor",
+        "viii",
+        "hemarthrosis",
+        "aptt"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D66",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hodgkin lymphoma",
+      "hints": [
+        "reed-sternberg",
+        "lymphadenopathy",
+        "b",
+        "symptoms"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C81.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "non-hodgkin lymphoma",
+      "hints": [
+        "lymphadenopathy",
+        "ldh",
+        "biopsy",
+        "staging"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C85.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chronic myeloid leukemia",
+      "hints": [
+        "cml",
+        "bcr-abl",
+        "splenomegaly",
+        "imatinib"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C92.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chronic lymphocytic leukemia",
+      "hints": [
+        "cll",
+        "lymphocytosis",
+        "smudge",
+        "cells"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C91.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "acute myeloid leukemia",
+      "hints": [
+        "aml",
+        "auer",
+        "rods",
+        "blasts"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C92.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "polycythemia vera",
+      "hints": [
+        "jak2",
+        "erythropoietin",
+        "hematocrit",
+        "pruritus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D45",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "essential thrombocythemia",
+      "hints": [
+        "platelets",
+        "jak2",
+        "calr",
+        "aspirin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D47.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myelofibrosis",
+      "hints": [
+        "teardrop",
+        "cells",
+        "splenomegaly",
+        "jak2"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D47.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "granulomatosis with polyangiitis",
+      "hints": [
+        "c-anca",
+        "sinusitis",
+        "hemoptysis",
+        "renal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M31.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "eosinophilic granulomatosis",
+      "hints": [
+        "churg-strauss",
+        "asthma",
+        "p-anca",
+        "eosinophilia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M30.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mixed connective tissue",
+      "hints": [
+        "mctd",
+        "u1-rnp",
+        "raynaud",
+        "arthritis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M35.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "antiphospholipid",
+      "hints": [
+        "thrombosis",
+        "lupus",
+        "anticoagulant",
+        "cardiolipin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D68.61",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "familial mediterranean fever",
+      "hints": [
+        "serositis",
+        "colchicine",
+        "periodic",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E85.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "angiotensin converting enzyme",
+      "hints": [
+        "ace",
+        "sarcoidosis",
+        "serum",
+        "level"
+      ],
+      "entityType": "TEST",
+      "code": "2742-5",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "galactomannan",
+      "hints": [
+        "aspergillosis",
+        "fungal",
+        "serum",
+        "bal"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "beta-d-glucan",
+      "hints": [
+        "invasive",
+        "fungal",
+        "candidiasis",
+        "pcp"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "cryptococcal antigen",
+      "hints": [
+        "crag",
+        "csf",
+        "meningitis",
+        "fungal"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "quantiferon",
+      "hints": [
+        "interferon",
+        "gamma",
+        "latent",
+        "tuberculosis"
+      ],
+      "entityType": "TEST",
+      "code": "71774-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "hepatitis a igm",
+      "hints": [
+        "acute",
+        "jaundice",
+        "hav",
+        "serology"
+      ],
+      "entityType": "TEST",
+      "code": "22314-9",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "hepatitis e igm",
+      "hints": [
+        "acute",
+        "jaundice",
+        "hev",
+        "pregnancy"
+      ],
+      "entityType": "TEST",
+      "code": "22327-1",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "typhidot igm",
+      "hints": [
+        "typhoid",
+        "enteric",
+        "fever",
+        "salmonella"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "weil-felix test",
+      "hints": [
+        "rickettsial",
+        "scrub",
+        "typhus",
+        "ox-k"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "leishmania rk39",
+      "hints": [
+        "kala",
+        "azar",
+        "splenomegaly",
+        "antigen"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "spot urine protein",
+      "hints": [
+        "creatinine",
+        "ratio",
+        "upcr",
+        "proteinuria"
+      ],
+      "entityType": "TEST",
+      "code": "2890-2",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "urine microalbumin",
+      "hints": [
+        "acr",
+        "diabetic",
+        "nephropathy",
+        "screening"
+      ],
+      "entityType": "TEST",
+      "code": "14959-1",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "fractional excretion of sodium",
+      "hints": [
+        "fena",
+        "prerenal",
+        "aki",
+        "urine"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "corrected calcium",
+      "hints": [
+        "albumin",
+        "serum",
+        "calcium",
+        "mg/dl"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "anion gap",
+      "hints": [
+        "metabolic",
+        "acidosis",
+        "bicarbonate",
+        "electrolytes"
+      ],
+      "entityType": "MEASUREMENT",
+      "code": "33037-3",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "serum osmolality",
+      "hints": [
+        "hyponatremia",
+        "siadh",
+        "mosm/kg",
+        "sodium"
+      ],
+      "entityType": "TEST",
+      "code": "2692-2",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "reticulocyte hemoglobin",
+      "hints": [
+        "iron",
+        "deficiency",
+        "anemia",
+        "chr"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "erythropoietin",
+      "hints": [
+        "anemia",
+        "ckd",
+        "darbepoetin",
+        "hormone"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "filgrastim",
+      "hints": [
+        "g-csf",
+        "neutropenia",
+        "subcutaneous",
+        "wbc"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "eltrombopag",
+      "hints": [
+        "thrombopoietin",
+        "itp",
+        "platelets",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "desmopressin",
+      "hints": [
+        "diabetes",
+        "insipidus",
+        "enuresis",
+        "vwf"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "octreotide",
+      "hints": [
+        "variceal",
+        "bleeding",
+        "acromegaly",
+        "infusion"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "terlipressin",
+      "hints": [
+        "variceal",
+        "bleeding",
+        "hepatorenal",
+        "iv"
+      ],
+      "entityType": "TREATMENT"
+    }
+  ]
+}

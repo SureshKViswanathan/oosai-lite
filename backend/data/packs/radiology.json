@@ -1,0 +1,7454 @@
+{
+  "packKey": "radiology",
+  "displayName": "Radiology",
+  "enabled": 1,
+  "source": "builtin",
+  "description": "Curated Thoracic, Abdominal, Neuro, MSK, Breast, Pelvic & Vascular Radiology Lexicon with RadLex/ICD-10 Metadata & Whisper Split Corrections",
+  "promptTerms": [
+    "pleural effusion",
+    "pneumothorax",
+    "atelectasis",
+    "cardiomegaly",
+    "costophrenic",
+    "mediastinal",
+    "perihilar",
+    "paratracheal",
+    "bronchiectasis",
+    "interstitial",
+    "emphysema",
+    "hepatomegaly",
+    "splenomegaly",
+    "cholelithiasis",
+    "hydronephrosis",
+    "retroperitoneal",
+    "subarachnoid",
+    "subdural",
+    "lymphadenopathy",
+    "osteophyte",
+    "spondylosis",
+    "metastasis",
+    "subcarinal",
+    "pneumoperitoneum",
+    "leukoaraiosis"
+  ],
+  "exactRules": [
+    {
+      "from": "plural effusion",
+      "to": "pleural effusion",
+      "entityType": "PROBLEM",
+      "code": "J90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "plural effusions",
+      "to": "pleural effusions",
+      "entityType": "PROBLEM",
+      "code": "J90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "new mo thorax",
+      "to": "pneumothorax",
+      "entityType": "PROBLEM",
+      "code": "J93.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "pneumo thorax",
+      "to": "pneumothorax",
+      "entityType": "PROBLEM",
+      "code": "J93.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "new mothorax",
+      "to": "pneumothorax",
+      "entityType": "PROBLEM",
+      "code": "J93.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hydro pneumothorax",
+      "to": "hydropneumothorax",
+      "entityType": "PROBLEM",
+      "code": "J94.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "at electasis",
+      "to": "atelectasis",
+      "entityType": "PROBLEM",
+      "code": "J98.11",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "atelectaces",
+      "to": "atelectasis",
+      "entityType": "PROBLEM",
+      "code": "J98.11",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "cardio megaly",
+      "to": "cardiomegaly",
+      "entityType": "PROBLEM",
+      "code": "I51.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "cardio megali",
+      "to": "cardiomegaly",
+      "entityType": "PROBLEM",
+      "code": "I51.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "costo phrenic",
+      "to": "costophrenic",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "cost of phrenic",
+      "to": "costophrenic",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "media stinal",
+      "to": "mediastinal",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "media spinal",
+      "to": "mediastinal",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "peri hilar",
+      "to": "perihilar",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "para tracheal",
+      "to": "paratracheal",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "bronchi ectasis",
+      "to": "bronchiectasis",
+      "entityType": "PROBLEM",
+      "code": "J47.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "empha sema",
+      "to": "emphysema",
+      "entityType": "PROBLEM",
+      "code": "J43.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "new monia",
+      "to": "pneumonia",
+      "entityType": "PROBLEM",
+      "code": "J18.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "inter stitial",
+      "to": "interstitial",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "hepato megaly",
+      "to": "hepatomegaly",
+      "entityType": "PROBLEM",
+      "code": "R16.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "spleno megaly",
+      "to": "splenomegaly",
+      "entityType": "PROBLEM",
+      "code": "R16.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "chole lithiasis",
+      "to": "cholelithiasis",
+      "entityType": "PROBLEM",
+      "code": "K80.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hydro nephrosis",
+      "to": "hydronephrosis",
+      "entityType": "PROBLEM",
+      "code": "N13.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "retro peritoneal",
+      "to": "retroperitoneal",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "sub arachnoid",
+      "to": "subarachnoid",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "sub dural",
+      "to": "subdural",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "lymph adenopathy",
+      "to": "lymphadenopathy",
+      "entityType": "PROBLEM",
+      "code": "R59.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "calci fication",
+      "to": "calcification",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "osteo fight",
+      "to": "osteophyte",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "osteo fights",
+      "to": "osteophytes",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "spondy losis",
+      "to": "spondylosis",
+      "entityType": "PROBLEM",
+      "code": "M47.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "meta stasis",
+      "to": "metastasis",
+      "entityType": "PROBLEM",
+      "code": "C79.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "meta stases",
+      "to": "metastases",
+      "entityType": "PROBLEM",
+      "code": "C79.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "centri lobular",
+      "to": "centrilobular",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "hepato steatosis",
+      "to": "hepatosteatosis",
+      "entityType": "PROBLEM",
+      "code": "K76.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "pneumo peritoneum",
+      "to": "pneumoperitoneum",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "pneumo mediastinum",
+      "to": "pneumomediastinum",
+      "entityType": "PROBLEM",
+      "code": "J98.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hemo thorax",
+      "to": "hemothorax",
+      "entityType": "PROBLEM",
+      "code": "J94.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "chylo thorax",
+      "to": "chylothorax",
+      "entityType": "PROBLEM",
+      "code": "J94.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "pyo thorax",
+      "to": "pyothorax",
+      "entityType": "PROBLEM",
+      "code": "J86.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "broncho gram",
+      "to": "bronchogram",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "air broncho gram",
+      "to": "air bronchogram",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "hemi thorax",
+      "to": "hemithorax",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "sub pulmonic",
+      "to": "subpulmonic",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "cardio phrenic",
+      "to": "cardiophrenic",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "aorto pulmonary",
+      "to": "aortopulmonary",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "retro sternal",
+      "to": "retrosternal",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "sub pleural",
+      "to": "subpleural",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "para septal",
+      "to": "paraseptal",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "pan lobular",
+      "to": "panlobular",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "pneumo bilia",
+      "to": "pneumobilia",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "choledocho lithiasis",
+      "to": "choledocholithiasis",
+      "entityType": "PROBLEM",
+      "code": "K80.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "adeno myomatosis",
+      "to": "adenomyomatosis",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "intussus ception",
+      "to": "intussusception",
+      "entityType": "PROBLEM",
+      "code": "K56.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "pneumatosis intestin alis",
+      "to": "pneumatosis intestinalis",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "hydro ureter",
+      "to": "hydroureter",
+      "entityType": "PROBLEM",
+      "code": "N13.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "pelvi calyceal",
+      "to": "pelvicalyceal",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "angio myolipoma",
+      "to": "angiomyolipoma",
+      "entityType": "PROBLEM",
+      "code": "D30.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "myelo lipoma",
+      "to": "myelolipoma",
+      "entityType": "PROBLEM",
+      "code": "D35.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hemo peritoneum",
+      "to": "hemoperitoneum",
+      "entityType": "PROBLEM",
+      "code": "K66.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "encephalo malacia",
+      "to": "encephalomalacia",
+      "entityType": "PROBLEM",
+      "code": "G93.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "leuko araiosis",
+      "to": "leukoaraiosis",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "ventriculo megaly",
+      "to": "ventriculomegaly",
+      "entityType": "PROBLEM",
+      "code": "G91.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hydro cephalus",
+      "to": "hydrocephalus",
+      "entityType": "PROBLEM",
+      "code": "G91.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "porence phalic",
+      "to": "porencephalic",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "cranio pharyngioma",
+      "to": "craniopharyngioma",
+      "entityType": "PROBLEM",
+      "code": "D44.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "oligo dendroglioma",
+      "to": "oligodendroglioma",
+      "entityType": "PROBLEM",
+      "code": "C71.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "cerebello pontine",
+      "to": "cerebellopontine",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "spondy lolisthesis",
+      "to": "spondylolisthesis",
+      "entityType": "PROBLEM",
+      "code": "M43.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "antero listhesis",
+      "to": "anterolisthesis",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "retro listhesis",
+      "to": "retrolisthesis",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "spondy lolysis",
+      "to": "spondylolysis",
+      "entityType": "PROBLEM",
+      "code": "M43.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "synde smophyte",
+      "to": "syndesmophyte",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "sacro iliitis",
+      "to": "sacroiliitis",
+      "entityType": "PROBLEM",
+      "code": "M46.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "osteo chondroma",
+      "to": "osteochondroma",
+      "entityType": "PROBLEM",
+      "code": "D16.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "en chondroma",
+      "to": "enchondroma",
+      "entityType": "PROBLEM",
+      "code": "D16.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "osteo sarcoma",
+      "to": "osteosarcoma",
+      "entityType": "PROBLEM",
+      "code": "C41.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "chondro sarcoma",
+      "to": "chondrosarcoma",
+      "entityType": "PROBLEM",
+      "code": "C41.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "micro calcifications",
+      "to": "microcalcifications",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "macro calcifications",
+      "to": "macrocalcifications",
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "hypo echoic",
+      "to": "hypoechoic",
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "hyper echoic",
+      "to": "hyperechoic",
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "an echoic",
+      "to": "anechoic",
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "iso echoic",
+      "to": "isoechoic",
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "hyper intense",
+      "to": "hyperintense",
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "hypo intense",
+      "to": "hypointense",
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "iso intense",
+      "to": "isointense",
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "pseudo aneurysm",
+      "to": "pseudoaneurysm",
+      "entityType": "PROBLEM",
+      "code": "I72.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "pie rads",
+      "to": "PI-RADS",
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "bi rads",
+      "to": "BI-RADS",
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "ti rads",
+      "to": "TI-RADS",
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "lie rads",
+      "to": "LI-RADS",
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "echogeni city",
+      "to": "echogenicity",
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "cholan gio graphy",
+      "to": "cholangiography",
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "fluoro scopy",
+      "to": "fluoroscopy",
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "mammo graphy",
+      "to": "mammography",
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "ultra sonography",
+      "to": "ultrasonography",
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "densito metry",
+      "to": "densitometry",
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "angio myo lipoma",
+      "to": "angiomyolipoma",
+      "entityType": "PROBLEM",
+      "code": "D30.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "syringo myelia",
+      "to": "syringomyelia",
+      "entityType": "PROBLEM",
+      "code": "G95.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "myelo malacia",
+      "to": "myelomalacia",
+      "entityType": "PROBLEM",
+      "code": "G95.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "lepto meningeal",
+      "to": "leptomeningeal",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "from": "pachy meningeal",
+      "to": "pachymeningeal",
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    }
+  ],
+  "canonicalTerms": [
+    {
+      "term": "pleural",
+      "hints": [
+        "effusion",
+        "effusions",
+        "lungs",
+        "lung",
+        "thorax",
+        "chest",
+        "bilateral",
+        "costophrenic",
+        "hemithorax",
+        "thickening",
+        "space",
+        "fluid",
+        "basal",
+        "base"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pneumothorax",
+      "hints": [
+        "chest",
+        "lungs",
+        "lung",
+        "pleural",
+        "apical",
+        "tension",
+        "air",
+        "hemithorax"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J93.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hydropneumothorax",
+      "hints": [
+        "chest",
+        "lung",
+        "pleural",
+        "fluid",
+        "air",
+        "level"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J94.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "atelectasis",
+      "hints": [
+        "lobe",
+        "basal",
+        "lung",
+        "subsegmental",
+        "linear",
+        "bibasilar",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J98.11",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cardiomegaly",
+      "hints": [
+        "heart",
+        "cardiac",
+        "silhouette",
+        "cardiothoracic",
+        "chest",
+        "mediastinal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I51.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "costophrenic",
+      "hints": [
+        "angle",
+        "angles",
+        "blunting",
+        "sharp",
+        "clear",
+        "pleural",
+        "effusion"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "mediastinal",
+      "hints": [
+        "shift",
+        "widening",
+        "contour",
+        "nodes",
+        "lymphadenopathy",
+        "chest"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "perihilar",
+      "hints": [
+        "congestion",
+        "infiltrates",
+        "opacities",
+        "haziness",
+        "lungs"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "paratracheal",
+      "hints": [
+        "stripe",
+        "nodes",
+        "lymphadenopathy",
+        "mediastinal",
+        "right"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "subcarinal",
+      "hints": [
+        "lymph",
+        "node",
+        "nodes",
+        "mediastinal",
+        "lymphadenopathy",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "bronchiectasis",
+      "hints": [
+        "airways",
+        "bronchial",
+        "lungs",
+        "ct",
+        "cylindrical",
+        "cystic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J47.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "emphysema",
+      "hints": [
+        "centrilobular",
+        "paraseptal",
+        "lungs",
+        "hyperinflation",
+        "bullae"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J43.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "centrilobular",
+      "hints": [
+        "emphysema",
+        "nodules",
+        "pulmonary",
+        "lungs",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pneumonia",
+      "hints": [
+        "consolidation",
+        "infiltrate",
+        "lobe",
+        "lungs",
+        "air",
+        "bronchogram"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J18.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "interstitial",
+      "hints": [
+        "markings",
+        "thickening",
+        "fibrosis",
+        "lungs",
+        "pulmonary",
+        "reticular"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hepatomegaly",
+      "hints": [
+        "liver",
+        "abdomen",
+        "ultrasound",
+        "ct",
+        "steatosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R16.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hepatosteatosis",
+      "hints": [
+        "liver",
+        "fatty",
+        "echogenicity",
+        "ultrasound",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K76.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "splenomegaly",
+      "hints": [
+        "spleen",
+        "abdomen",
+        "ultrasound",
+        "ct",
+        "enlarged"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R16.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cholelithiasis",
+      "hints": [
+        "gallbladder",
+        "calculi",
+        "stones",
+        "shadowing",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K80.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hydronephrosis",
+      "hints": [
+        "kidney",
+        "renal",
+        "pelvicalyceal",
+        "ureter",
+        "ultrasound",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N13.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nephrolithiasis",
+      "hints": [
+        "kidney",
+        "renal",
+        "calculus",
+        "stone",
+        "ct",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N20.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "retroperitoneal",
+      "hints": [
+        "lymphadenopathy",
+        "hemorrhage",
+        "mass",
+        "abdomen",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pneumoperitoneum",
+      "hints": [
+        "free",
+        "air",
+        "diaphragm",
+        "perforation",
+        "abdomen"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "subarachnoid",
+      "hints": [
+        "hemorrhage",
+        "cisterns",
+        "sulci",
+        "brain",
+        "ct",
+        "mri"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "subdural",
+      "hints": [
+        "hematoma",
+        "hemorrhage",
+        "collection",
+        "brain",
+        "ct",
+        "mri"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "calcification",
+      "hints": [
+        "aortic",
+        "coronary",
+        "granuloma",
+        "dense",
+        "punctate"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "osteophyte",
+      "hints": [
+        "degenerative",
+        "spine",
+        "vertebral",
+        "joint",
+        "marginal"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "spondylosis",
+      "hints": [
+        "cervical",
+        "lumbar",
+        "spine",
+        "degenerative",
+        "disc"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M47.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "spondylolisthesis",
+      "hints": [
+        "lumbar",
+        "spine",
+        "vertebral",
+        "anterolisthesis",
+        "grade"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M43.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "metastasis",
+      "hints": [
+        "lesions",
+        "malignant",
+        "hepatic",
+        "pulmonary",
+        "osseous"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C79.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemangioma",
+      "hints": [
+        "liver",
+        "hepatic",
+        "vertebral",
+        "enhancing",
+        "benign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D18.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hydrocephalus",
+      "hints": [
+        "ventricles",
+        "ventriculomegaly",
+        "brain",
+        "ct",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G91.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diverticulitis",
+      "hints": [
+        "colon",
+        "sigmoid",
+        "wall",
+        "fat",
+        "stranding",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K57.92",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "appendicitis",
+      "hints": [
+        "appendix",
+        "right",
+        "iliac",
+        "fossa",
+        "ct",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K35.80",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ileum",
+      "hints": [
+        "bowel",
+        "terminal",
+        "small",
+        "intestine",
+        "loop"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "ilium",
+      "hints": [
+        "pelvic",
+        "bone",
+        "iliac",
+        "wing",
+        "crest",
+        "fracture"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pleural effusion",
+      "hints": [
+        "costophrenic",
+        "bilateral",
+        "unilateral",
+        "blunting",
+        "thorax"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "loculated effusion",
+      "hints": [
+        "pleural",
+        "septated",
+        "empyema",
+        "ultrasound",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subpulmonic effusion",
+      "hints": [
+        "hemidiaphragm",
+        "lateral",
+        "decubitus",
+        "pleural"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pleural thickening",
+      "hints": [
+        "apical",
+        "calcified",
+        "plaque",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pleural plaque",
+      "hints": [
+        "calcified",
+        "asbestos",
+        "diaphragmatic",
+        "parietal"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hemothorax",
+      "hints": [
+        "trauma",
+        "pleural",
+        "hyperdense",
+        "effusion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J94.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chylothorax",
+      "hints": [
+        "thoracic",
+        "duct",
+        "pleural",
+        "effusion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J94.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pyothorax",
+      "hints": [
+        "empyema",
+        "pleural",
+        "enhancement",
+        "split"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J86.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tension pneumothorax",
+      "hints": [
+        "mediastinal",
+        "shift",
+        "diaphragm",
+        "depression"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J93.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pneumomediastinum",
+      "hints": [
+        "mediastinal",
+        "air",
+        "subcutaneous",
+        "emphysema"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J98.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pneumopericardium",
+      "hints": [
+        "pericardial",
+        "air",
+        "heart",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "subcutaneous emphysema",
+      "hints": [
+        "chest",
+        "wall",
+        "neck",
+        "air"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T79.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "consolidation",
+      "hints": [
+        "air",
+        "bronchogram",
+        "lobe",
+        "pneumonia"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "ground-glass opacity",
+      "hints": [
+        "ggo",
+        "pulmonary",
+        "ct",
+        "bilateral"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "air bronchogram",
+      "hints": [
+        "consolidation",
+        "alveolar",
+        "lobe",
+        "pneumonia"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "tree-in-bud",
+      "hints": [
+        "centrilobular",
+        "nodules",
+        "bronchiolitis",
+        "tuberculosis"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "crazy paving",
+      "hints": [
+        "septal",
+        "thickening",
+        "ground-glass",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "honeycombing",
+      "hints": [
+        "subpleural",
+        "fibrosis",
+        "uip",
+        "basal"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "traction bronchiectasis",
+      "hints": [
+        "fibrosis",
+        "interstitial",
+        "reticular",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J47.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "reticular markings",
+      "hints": [
+        "interstitial",
+        "lungs",
+        "basal",
+        "fibrosis"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "septal thickening",
+      "hints": [
+        "interlobular",
+        "edema",
+        "kerley",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "paraseptal emphysema",
+      "hints": [
+        "subpleural",
+        "bullae",
+        "apical",
+        "lung"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J43.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "panlobular emphysema",
+      "hints": [
+        "basal",
+        "hyperlucency",
+        "alpha",
+        "antitrypsin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J43.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pulmonary bulla",
+      "hints": [
+        "emphysema",
+        "thin-walled",
+        "air",
+        "space"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J43.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pneumatocele",
+      "hints": [
+        "thin-walled",
+        "cyst",
+        "lung",
+        "pneumonia"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "cavitation",
+      "hints": [
+        "thick-walled",
+        "tuberculosis",
+        "abscess",
+        "apical"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "aspergilloma",
+      "hints": [
+        "mycetoma",
+        "fungal",
+        "ball",
+        "cavity"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B44.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tuberculoma",
+      "hints": [
+        "granuloma",
+        "calcified",
+        "apical",
+        "nodule"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "ghon focus",
+      "hints": [
+        "calcified",
+        "granuloma",
+        "tuberculosis",
+        "lung"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "ranke complex",
+      "hints": [
+        "calcified",
+        "hilar",
+        "node",
+        "granuloma"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "miliary nodules",
+      "hints": [
+        "random",
+        "micronodules",
+        "tuberculosis",
+        "lungs"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pulmonary hamartoma",
+      "hints": [
+        "popcorn",
+        "calcification",
+        "fat",
+        "benign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D14.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pulmonary nodule",
+      "hints": [
+        "solitary",
+        "spiculated",
+        "calcified",
+        "fleischner"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R91.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "spiculated mass",
+      "hints": [
+        "malignant",
+        "carcinoma",
+        "lung",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "bronchogenic carcinoma",
+      "hints": [
+        "hilar",
+        "mass",
+        "spiculated",
+        "mediastinal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C34.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pancoast tumor",
+      "hints": [
+        "superior",
+        "sulcus",
+        "apical",
+        "rib"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C34.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mesothelioma",
+      "hints": [
+        "pleural",
+        "rind",
+        "calcified",
+        "asbestos"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C45.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pulmonary edema",
+      "hints": [
+        "kerley",
+        "perihilar",
+        "batwing",
+        "effusion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J81.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "kerley lines",
+      "hints": [
+        "septal",
+        "edema",
+        "pulmonary",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pulmonary embolism",
+      "hints": [
+        "ctpa",
+        "filling",
+        "defect",
+        "thrombus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I26.99",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "saddle embolus",
+      "hints": [
+        "pulmonary",
+        "artery",
+        "bifurcation",
+        "ctpa"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I26.99",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hampton hump",
+      "hints": [
+        "wedge",
+        "infarct",
+        "pleural",
+        "embolism"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "westermark sign",
+      "hints": [
+        "oligemia",
+        "focal",
+        "pulmonary",
+        "embolism"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pulmonary infarct",
+      "hints": [
+        "wedge-shaped",
+        "peripheral",
+        "embolism",
+        "consolidation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I26.99",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pulmonary hypertension",
+      "hints": [
+        "main",
+        "artery",
+        "dilated",
+        "rv"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I27.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subsegmental atelectasis",
+      "hints": [
+        "linear",
+        "band",
+        "bibasilar",
+        "lung"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J98.11",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lobar collapse",
+      "hints": [
+        "volume",
+        "loss",
+        "fissure",
+        "shift"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J98.11",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "golden s sign",
+      "hints": [
+        "right",
+        "upper",
+        "lobe",
+        "collapse"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "luftsichel sign",
+      "hints": [
+        "left",
+        "upper",
+        "lobe",
+        "collapse"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "silhouette sign",
+      "hints": [
+        "border",
+        "obscured",
+        "heart",
+        "diaphragm"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "cardiothoracic ratio",
+      "hints": [
+        "cardiomegaly",
+        "heart",
+        "chest",
+        "pa"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "mediastinal widening",
+      "hints": [
+        "aortic",
+        "dissection",
+        "lymphadenopathy",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "mediastinal shift",
+      "hints": [
+        "trachea",
+        "pneumothorax",
+        "effusion",
+        "collapse"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "tracheal deviation",
+      "hints": [
+        "mediastinal",
+        "goiter",
+        "pneumothorax",
+        "shift"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "aortopulmonary window",
+      "hints": [
+        "lymph",
+        "node",
+        "mediastinum",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pretracheal",
+      "hints": [
+        "retrocaval",
+        "lymph",
+        "nodes",
+        "mediastinum"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "prevascular",
+      "hints": [
+        "anterior",
+        "mediastinum",
+        "thymoma",
+        "nodes"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "retrosternal",
+      "hints": [
+        "thyroid",
+        "goiter",
+        "anterior",
+        "mediastinum"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "thymoma",
+      "hints": [
+        "anterior",
+        "mediastinum",
+        "mass",
+        "myasthenia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D38.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hiatus hernia",
+      "hints": [
+        "retrocardiac",
+        "air-fluid",
+        "level",
+        "stomach"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K44.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "eventration",
+      "hints": [
+        "hemidiaphragm",
+        "elevated",
+        "diaphragm",
+        "smooth"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hemidiaphragm",
+      "hints": [
+        "elevated",
+        "dome",
+        "right",
+        "left"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hemithorax",
+      "hints": [
+        "opacification",
+        "effusion",
+        "pneumothorax",
+        "volume"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "cardiophrenic",
+      "hints": [
+        "angle",
+        "fat",
+        "pad",
+        "lymph"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "lingula",
+      "hints": [
+        "left",
+        "lung",
+        "lobe",
+        "consolidation"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "azygos fissure",
+      "hints": [
+        "accessory",
+        "lobe",
+        "right",
+        "apex"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "major fissure",
+      "hints": [
+        "oblique",
+        "interlobar",
+        "fluid",
+        "thickening"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "minor fissure",
+      "hints": [
+        "horizontal",
+        "right",
+        "lobe",
+        "thickening"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "carina",
+      "hints": [
+        "trachea",
+        "bifurcation",
+        "subcarinal",
+        "angle"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "bronchioloalveolar",
+      "hints": [
+        "adenocarcinoma",
+        "ground-glass",
+        "consolidation",
+        "lung"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "broncholithiasis",
+      "hints": [
+        "calcified",
+        "node",
+        "bronchus",
+        "obstruction"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "mucoid impaction",
+      "hints": [
+        "finger-in-glove",
+        "bronchiectasis",
+        "abpa",
+        "airway"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "mosaic attenuation",
+      "hints": [
+        "air",
+        "trapping",
+        "expiratory",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "silicosis",
+      "hints": [
+        "eggshell",
+        "calcification",
+        "upper",
+        "nodules"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J62.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hepatosplenomegaly",
+      "hints": [
+        "liver",
+        "spleen",
+        "enlarged",
+        "abdomen"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R16.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "caudate hypertrophy",
+      "hints": [
+        "cirrhosis",
+        "liver",
+        "lobe",
+        "portal"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hepatic steatosis",
+      "hints": [
+        "fatty",
+        "liver",
+        "attenuation",
+        "echogenic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K76.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hepatic hemangioma",
+      "hints": [
+        "peripheral",
+        "nodular",
+        "enhancement",
+        "liver"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D18.03",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "focal nodular hyperplasia",
+      "hints": [
+        "central",
+        "scar",
+        "arterial",
+        "liver"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D13.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hepatocellular carcinoma",
+      "hints": [
+        "washout",
+        "arterial",
+        "cirrhosis",
+        "li-rads"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C22.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hepatic cyst",
+      "hints": [
+        "simple",
+        "anechoic",
+        "liver",
+        "benign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K76.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hydatid cyst",
+      "hints": [
+        "echinococcal",
+        "daughter",
+        "calcified",
+        "liver"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B67.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "liver abscess",
+      "hints": [
+        "rim-enhancing",
+        "amoebic",
+        "pyogenic",
+        "fluid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K75.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "portal vein thrombosis",
+      "hints": [
+        "filling",
+        "defect",
+        "cavernous",
+        "cirrhosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "splenule",
+      "hints": [
+        "accessory",
+        "spleen",
+        "hilum",
+        "benign"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "splenic infarct",
+      "hints": [
+        "wedge-shaped",
+        "hypodense",
+        "spleen",
+        "non-enhancing"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D73.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gallbladder sludge",
+      "hints": [
+        "echogenic",
+        "biliary",
+        "dependent",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "gallbladder polyp",
+      "hints": [
+        "non-shadowing",
+        "wall",
+        "ultrasound",
+        "mm"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K82.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "adenomyomatosis",
+      "hints": [
+        "rokitansky",
+        "aschoff",
+        "comet-tail",
+        "gallbladder"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K82.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "porcelain gallbladder",
+      "hints": [
+        "wall",
+        "calcification",
+        "carcinoma",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K82.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pericholecystic fluid",
+      "hints": [
+        "cholecystitis",
+        "gallbladder",
+        "wall",
+        "edema"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pneumobilia",
+      "hints": [
+        "biliary",
+        "tree",
+        "air",
+        "central"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "common bile duct",
+      "hints": [
+        "cbd",
+        "dilatation",
+        "calculus",
+        "mrcp"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "intrahepatic biliary",
+      "hints": [
+        "radicles",
+        "dilatation",
+        "obstruction",
+        "cholestasis"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "klatskin tumor",
+      "hints": [
+        "hilar",
+        "cholangiocarcinoma",
+        "biliary",
+        "mrcp"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C24.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pancreatic pseudocyst",
+      "hints": [
+        "fluid",
+        "collection",
+        "pancreatitis",
+        "walled"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K86.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pancreatic duct",
+      "hints": [
+        "wirsung",
+        "dilated",
+        "beaded",
+        "mrcp"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pancreatic divisum",
+      "hints": [
+        "dorsal",
+        "ventral",
+        "duct",
+        "mrcp"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q45.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chronic pancreatitis",
+      "hints": [
+        "calcifications",
+        "atrophy",
+        "duct",
+        "dilatation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K86.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pancreatic adenocarcinoma",
+      "hints": [
+        "head",
+        "hypodense",
+        "double",
+        "duct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C25.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "appendicolith",
+      "hints": [
+        "calcified",
+        "fecalith",
+        "appendix",
+        "appendicitis"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "intussusception",
+      "hints": [
+        "target",
+        "sign",
+        "bowel",
+        "telescoping"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K56.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sigmoid volvulus",
+      "hints": [
+        "coffee",
+        "bean",
+        "twisting",
+        "obstruction"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K56.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bowel obstruction",
+      "hints": [
+        "dilated",
+        "loops",
+        "transition",
+        "air-fluid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K56.60",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "transition point",
+      "hints": [
+        "obstruction",
+        "small",
+        "bowel",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pneumatosis intestinalis",
+      "hints": [
+        "bowel",
+        "wall",
+        "gas",
+        "ischemia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K63.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mesenteric ischemia",
+      "hints": [
+        "bowel",
+        "sma",
+        "thrombus",
+        "pneumatosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K55.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mesenteric adenitis",
+      "hints": [
+        "lymph",
+        "nodes",
+        "right",
+        "iliac"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I88.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "epiploic appendagitis",
+      "hints": [
+        "ovoid",
+        "fat",
+        "hyperattenuating",
+        "ring"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "omental caking",
+      "hints": [
+        "peritoneal",
+        "carcinomatosis",
+        "ascites",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hemoperitoneum",
+      "hints": [
+        "free",
+        "blood",
+        "high",
+        "attenuation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K66.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rigler sign",
+      "hints": [
+        "double",
+        "wall",
+        "pneumoperitoneum",
+        "bowel"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hydroureter",
+      "hints": [
+        "dilated",
+        "ureter",
+        "calculus",
+        "hydronephrosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N13.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pelvicalyceal",
+      "hints": [
+        "system",
+        "dilatation",
+        "hydronephrosis",
+        "renal"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "vesicoureteral junction",
+      "hints": [
+        "vuj",
+        "calculus",
+        "hydronephrosis",
+        "ureter"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pelviureteric junction",
+      "hints": [
+        "puj",
+        "obstruction",
+        "hydronephrosis",
+        "renal"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "staghorn calculus",
+      "hints": [
+        "renal",
+        "pelvis",
+        "calyces",
+        "branched"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N20.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "renal cortical cyst",
+      "hints": [
+        "bosniak",
+        "simple",
+        "anechoic",
+        "kidney"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N28.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "angiomyolipoma",
+      "hints": [
+        "fat",
+        "renal",
+        "cortex",
+        "benign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D30.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "renal cell carcinoma",
+      "hints": [
+        "enhancing",
+        "mass",
+        "kidney",
+        "vein"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C64.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "oncocytoma",
+      "hints": [
+        "central",
+        "stellate",
+        "scar",
+        "renal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D30.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "perinephric stranding",
+      "hints": [
+        "fat",
+        "pyelonephritis",
+        "obstruction",
+        "kidney"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "horseshoe kidney",
+      "hints": [
+        "isthmus",
+        "fused",
+        "lower",
+        "poles"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q63.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "adrenal adenoma",
+      "hints": [
+        "lipid-rich",
+        "hounsfield",
+        "washout",
+        "benign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D35.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myelolipoma",
+      "hints": [
+        "adrenal",
+        "macroscopic",
+        "fat",
+        "benign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D35.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "urinary bladder diverticulum",
+      "hints": [
+        "outpouching",
+        "trabeculation",
+        "bph",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N32.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "prostatomegaly",
+      "hints": [
+        "enlarged",
+        "prostate",
+        "median",
+        "lobe"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N40.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subarachnoid hemorrhage",
+      "hints": [
+        "cisterns",
+        "sulci",
+        "hyperdense",
+        "aneurysm"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I60.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subdural hematoma",
+      "hints": [
+        "crescentic",
+        "suture",
+        "midline",
+        "shift"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I62.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "epidural hematoma",
+      "hints": [
+        "biconvex",
+        "lentiform",
+        "suture",
+        "fracture"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I62.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "intraparenchymal hemorrhage",
+      "hints": [
+        "hematoma",
+        "basal",
+        "ganglia",
+        "edema"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I61.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "intraventricular hemorrhage",
+      "hints": [
+        "ventricles",
+        "blood",
+        "hydrocephalus",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I61.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "encephalomalacia",
+      "hints": [
+        "gliosis",
+        "volume",
+        "loss",
+        "chronic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G93.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gliosis",
+      "hints": [
+        "flair",
+        "hyperintense",
+        "chronic",
+        "ischemic"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "leukoaraiosis",
+      "hints": [
+        "periventricular",
+        "white",
+        "matter",
+        "small"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "microangiopathy",
+      "hints": [
+        "small",
+        "vessel",
+        "white",
+        "matter"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "lacunar infarct",
+      "hints": [
+        "basal",
+        "ganglia",
+        "internal",
+        "capsule"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I63.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "territorial infarct",
+      "hints": [
+        "mca",
+        "aca",
+        "pca",
+        "diffusion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I63.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diffusion restriction",
+      "hints": [
+        "dwi",
+        "adc",
+        "acute",
+        "infarct"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "cytotoxic edema",
+      "hints": [
+        "gray-white",
+        "loss",
+        "acute",
+        "infarct"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "vasogenic edema",
+      "hints": [
+        "finger-like",
+        "white",
+        "matter",
+        "mass"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "midline shift",
+      "hints": [
+        "septum",
+        "pellucidum",
+        "mass",
+        "effect"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "uncal herniation",
+      "hints": [
+        "transtentorial",
+        "temporal",
+        "midbrain",
+        "effacement"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G93.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tonsillar herniation",
+      "hints": [
+        "foramen",
+        "magnum",
+        "cerebellar",
+        "chiari"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G93.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subfalcine herniation",
+      "hints": [
+        "cingulate",
+        "falx",
+        "midline",
+        "shift"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G93.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ventriculomegaly",
+      "hints": [
+        "lateral",
+        "ventricles",
+        "evans",
+        "hydrocephalus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G91.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "aqueductal stenosis",
+      "hints": [
+        "triventricular",
+        "hydrocephalus",
+        "fourth",
+        "ventricle"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q03.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chiari malformation",
+      "hints": [
+        "cerebellar",
+        "tonsils",
+        "foramen",
+        "syrinx"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q07.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "arachnoid cyst",
+      "hints": [
+        "csf",
+        "extra-axial",
+        "temporal",
+        "benign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G93.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "porencephalic cyst",
+      "hints": [
+        "csf",
+        "communicating",
+        "ventricle",
+        "encephalomalacia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q04.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cavernoma",
+      "hints": [
+        "popcorn",
+        "hemosiderin",
+        "blooming",
+        "swi"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D18.02",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "arteriovenous malformation",
+      "hints": [
+        "nidus",
+        "flow",
+        "voids",
+        "draining"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q28.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dural venous sinus",
+      "hints": [
+        "thrombosis",
+        "empty",
+        "delta",
+        "mrv"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "schwannoma",
+      "hints": [
+        "cerebellopontine",
+        "internal",
+        "auditory",
+        "enhancing"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D33.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pituitary macroadenoma",
+      "hints": [
+        "sella",
+        "optic",
+        "chiasm",
+        "suprasellar"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D35.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "craniopharyngioma",
+      "hints": [
+        "suprasellar",
+        "calcification",
+        "cystic",
+        "sella"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D44.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ependymoma",
+      "hints": [
+        "fourth",
+        "ventricle",
+        "plastic",
+        "tumor"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C71.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "medulloblastoma",
+      "hints": [
+        "cerebellar",
+        "vermis",
+        "diffusion",
+        "drop"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C71.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "oligodendroglioma",
+      "hints": [
+        "frontal",
+        "calcification",
+        "cortical",
+        "tumor"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C71.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cerebellopontine angle",
+      "hints": [
+        "schwannoma",
+        "meningioma",
+        "epidermoid",
+        "iac"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "basal ganglia",
+      "hints": [
+        "caudate",
+        "putamen",
+        "globus",
+        "infarct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "corpus callosum",
+      "hints": [
+        "splenium",
+        "genu",
+        "butterfly",
+        "glioma"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "centrum semiovale",
+      "hints": [
+        "white",
+        "matter",
+        "lacunar",
+        "hyperintensities"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "corona radiata",
+      "hints": [
+        "white",
+        "matter",
+        "infarct",
+        "hyperintensities"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "internal capsule",
+      "hints": [
+        "posterior",
+        "limb",
+        "lacunar",
+        "infarct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "circle of willis",
+      "hints": [
+        "aneurysm",
+        "mra",
+        "stenosis",
+        "intracranial"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "empty sella",
+      "hints": [
+        "pituitary",
+        "flattened",
+        "csf",
+        "intracranial"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E23.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dural tail",
+      "hints": [
+        "meningioma",
+        "extra-axial",
+        "enhancing",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "anterolisthesis",
+      "hints": [
+        "spondylolisthesis",
+        "lumbar",
+        "meyerding",
+        "pars"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M43.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "retrolisthesis",
+      "hints": [
+        "posterior",
+        "displacement",
+        "vertebra",
+        "degenerative"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M43.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "spondylolysis",
+      "hints": [
+        "pars",
+        "interarticularis",
+        "scottie",
+        "defect"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M43.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pars interarticularis",
+      "hints": [
+        "spondylolysis",
+        "fracture",
+        "lumbar",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "disc desiccation",
+      "hints": [
+        "t2",
+        "hypointense",
+        "degenerative",
+        "lumbar"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M51.36",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "disc bulge",
+      "hints": [
+        "diffuse",
+        "thecal",
+        "sac",
+        "indentation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M51.26",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "disc protrusion",
+      "hints": [
+        "focal",
+        "herniation",
+        "nerve",
+        "root"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M51.26",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "disc extrusion",
+      "hints": [
+        "herniation",
+        "migrated",
+        "canal",
+        "stenosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M51.26",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "disc sequestration",
+      "hints": [
+        "free",
+        "fragment",
+        "epidural",
+        "spine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M51.26",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "annular fissure",
+      "hints": [
+        "high",
+        "intensity",
+        "zone",
+        "disc"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M51.86",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "modic changes",
+      "hints": [
+        "endplate",
+        "marrow",
+        "degenerative",
+        "spine"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "schmorl node",
+      "hints": [
+        "endplate",
+        "herniation",
+        "vertebral",
+        "body"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M51.46",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "spinal canal stenosis",
+      "hints": [
+        "central",
+        "thecal",
+        "sac",
+        "compression"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M48.06",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "neural foraminal narrowing",
+      "hints": [
+        "exiting",
+        "nerve",
+        "root",
+        "osteophyte"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M48.06",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ligamentum flavum",
+      "hints": [
+        "hypertrophy",
+        "canal",
+        "stenosis",
+        "posterior"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "facet arthropathy",
+      "hints": [
+        "hypertrophy",
+        "joint",
+        "degenerative",
+        "lumbar"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M47.816",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "syndesmophyte",
+      "hints": [
+        "ankylosing",
+        "spondylitis",
+        "bridging",
+        "bamboo"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "sacroiliitis",
+      "hints": [
+        "sacroiliac",
+        "bone",
+        "marrow",
+        "erosions"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M46.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "avascular necrosis",
+      "hints": [
+        "femoral",
+        "head",
+        "crescent",
+        "double"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M87.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bone marrow edema",
+      "hints": [
+        "stir",
+        "hyperintense",
+        "stress",
+        "contusion"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "osteochondroma",
+      "hints": [
+        "exostosis",
+        "cartilage",
+        "cap",
+        "pedunculated"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D16.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "enchondroma",
+      "hints": [
+        "rings",
+        "arcs",
+        "chondroid",
+        "medullary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D16.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "osteoid osteoma",
+      "hints": [
+        "nidus",
+        "reactive",
+        "sclerosis",
+        "night"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D16.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "giant cell tumor",
+      "hints": [
+        "epiphyseal",
+        "soap",
+        "bubble",
+        "subchondral"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D48.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "osteosarcoma",
+      "hints": [
+        "sunburst",
+        "periosteal",
+        "codman",
+        "metaphysis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C41.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chondrosarcoma",
+      "hints": [
+        "endosteal",
+        "scalloping",
+        "chondroid",
+        "calcification"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C41.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "periosteal reaction",
+      "hints": [
+        "onion",
+        "skin",
+        "sunburst",
+        "aggressive"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "insufficiency fracture",
+      "hints": [
+        "sacral",
+        "osteoporosis",
+        "honda",
+        "sign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M80.08",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bankart lesion",
+      "hints": [
+        "anteroinferior",
+        "glenoid",
+        "labrum",
+        "dislocation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S43.006",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hill-sachs lesion",
+      "hints": [
+        "posterolateral",
+        "humeral",
+        "head",
+        "impaction"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "bucket-handle tear",
+      "hints": [
+        "double",
+        "pcl",
+        "meniscus",
+        "flipped"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S83.209",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "baker cyst",
+      "hints": [
+        "popliteal",
+        "semimembranosus",
+        "gastrocnemius",
+        "knee"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M71.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "septic arthritis",
+      "hints": [
+        "joint",
+        "effusion",
+        "synovial",
+        "enhancement"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M00.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "brodie abscess",
+      "hints": [
+        "penumbra",
+        "sign",
+        "osteomyelitis",
+        "subacute"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M86.8X9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sequestrum",
+      "hints": [
+        "necrotic",
+        "bone",
+        "osteomyelitis",
+        "involucrum"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "involucrum",
+      "hints": [
+        "new",
+        "bone",
+        "periosteal",
+        "osteomyelitis"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "microcalcifications",
+      "hints": [
+        "pleomorphic",
+        "clustered",
+        "mammogram",
+        "bi-rads"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "macrocalcifications",
+      "hints": [
+        "coarse",
+        "popcorn",
+        "benign",
+        "mammogram"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "architectural distortion",
+      "hints": [
+        "mammogram",
+        "spiculated",
+        "tomosynthesis",
+        "bi-rads"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "breast parenchyma",
+      "hints": [
+        "fibroglandular",
+        "dense",
+        "mammogram",
+        "scattered"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "duct ectasia",
+      "hints": [
+        "subareolar",
+        "breast",
+        "ultrasound",
+        "benign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N60.49",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "phyllodes tumor",
+      "hints": [
+        "leaf-like",
+        "breast",
+        "rapid",
+        "mass"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D48.60",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "thyroid nodule",
+      "hints": [
+        "ti-rads",
+        "hypoechoic",
+        "punctate",
+        "fnac"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E04.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "colloid cyst",
+      "hints": [
+        "comet-tail",
+        "thyroid",
+        "anechoic",
+        "benign"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hypoechoic",
+      "hints": [
+        "nodule",
+        "lesion",
+        "ultrasound",
+        "echogenicity"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hyperechoic",
+      "hints": [
+        "steatosis",
+        "hemangioma",
+        "ultrasound",
+        "echogenic"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "anechoic",
+      "hints": [
+        "cyst",
+        "fluid",
+        "posterior",
+        "enhancement"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "isoechoic",
+      "hints": [
+        "parenchyma",
+        "nodule",
+        "ultrasound",
+        "echogenicity"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "acoustic shadowing",
+      "hints": [
+        "calculus",
+        "stone",
+        "posterior",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "posterior enhancement",
+      "hints": [
+        "cystic",
+        "anechoic",
+        "through",
+        "transmission"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hyperintense",
+      "hints": [
+        "t2",
+        "flair",
+        "dwi",
+        "mri"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hypointense",
+      "hints": [
+        "t1",
+        "t2",
+        "signal",
+        "mri"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "isointense",
+      "hints": [
+        "cortex",
+        "parenchyma",
+        "signal",
+        "mri"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "contrast enhancement",
+      "hints": [
+        "gadolinium",
+        "iodinated",
+        "arterial",
+        "venous"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "rim enhancement",
+      "hints": [
+        "abscess",
+        "necrotic",
+        "metastasis",
+        "ring"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "arterial phase",
+      "hints": [
+        "hyperenhancement",
+        "washout",
+        "multiphasic",
+        "ct"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "portal venous phase",
+      "hints": [
+        "liver",
+        "parenchyma",
+        "washout",
+        "ct"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "resistive index",
+      "hints": [
+        "doppler",
+        "renal",
+        "artery",
+        "waveform"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pulsatility index",
+      "hints": [
+        "doppler",
+        "umbilical",
+        "uterine",
+        "artery"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pseudoaneurysm",
+      "hints": [
+        "yin-yang",
+        "doppler",
+        "neck",
+        "femoral"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I72.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "aortic dissection",
+      "hints": [
+        "intimal",
+        "flap",
+        "true",
+        "lumen"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I71.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "intimal flap",
+      "hints": [
+        "dissection",
+        "aorta",
+        "false",
+        "lumen"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "intramural hematoma",
+      "hints": [
+        "aortic",
+        "wall",
+        "crescentic",
+        "hyperdense"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I71.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "abdominal aortic aneurysm",
+      "hints": [
+        "aaa",
+        "infrarenal",
+        "mural",
+        "thrombus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I71.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "carotid stenosis",
+      "hints": [
+        "internal",
+        "doppler",
+        "peak",
+        "velocity"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I65.29",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subclavian steal",
+      "hints": [
+        "retrograde",
+        "vertebral",
+        "artery",
+        "doppler"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G45.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nutcracker syndrome",
+      "hints": [
+        "renal",
+        "vein",
+        "compression",
+        "sma"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I87.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "may-thurner syndrome",
+      "hints": [
+        "iliac",
+        "vein",
+        "compression",
+        "dvt"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I87.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "computed tomography",
+      "hints": [
+        "ct",
+        "contrast",
+        "axial",
+        "coronal"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "magnetic resonance",
+      "hints": [
+        "mri",
+        "t1",
+        "t2",
+        "flair"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "ultrasonography",
+      "hints": [
+        "usg",
+        "probe",
+        "doppler",
+        "echogenicity"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "mammography",
+      "hints": [
+        "cc",
+        "mlo",
+        "microcalcifications",
+        "bi-rads"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "fluoroscopy",
+      "hints": [
+        "barium",
+        "swallow",
+        "enema",
+        "real-time"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "cholangiography",
+      "hints": [
+        "mrcp",
+        "biliary",
+        "duct",
+        "stricture"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "angiography",
+      "hints": [
+        "cta",
+        "mra",
+        "vessel",
+        "aneurysm"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "venography",
+      "hints": [
+        "mrv",
+        "ctv",
+        "sinus",
+        "thrombosis"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "densitometry",
+      "hints": [
+        "dexa",
+        "t-score",
+        "osteoporosis",
+        "bmd"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "positron emission",
+      "hints": [
+        "pet-ct",
+        "fdg",
+        "avid",
+        "suv"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hounsfield units",
+      "hints": [
+        "attenuation",
+        "ct",
+        "fat",
+        "calcification"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "parenchyma",
+      "hints": [
+        "renal",
+        "hepatic",
+        "pulmonary",
+        "brain"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "echogenicity",
+      "hints": [
+        "increased",
+        "hepatic",
+        "renal",
+        "ultrasound"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "heterogeneous",
+      "hints": [
+        "echotexture",
+        "enhancement",
+        "lesion",
+        "mass"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "homogeneous",
+      "hints": [
+        "attenuation",
+        "echotexture",
+        "enhancement",
+        "parenchyma"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "loculated",
+      "hints": [
+        "effusion",
+        "collection",
+        "septations",
+        "fluid"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "septated",
+      "hints": [
+        "cyst",
+        "collection",
+        "ovarian",
+        "bosniak"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "circumscribed",
+      "hints": [
+        "margins",
+        "benign",
+        "nodule",
+        "mass"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "spiculated",
+      "hints": [
+        "margins",
+        "malignant",
+        "nodule",
+        "breast"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "lobulated",
+      "hints": [
+        "contour",
+        "margins",
+        "mass",
+        "nodule"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "ill-defined",
+      "hints": [
+        "margins",
+        "infiltrative",
+        "lesion",
+        "opacity"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "well-defined",
+      "hints": [
+        "margins",
+        "circumscribed",
+        "cyst",
+        "lesion"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "expansile",
+      "hints": [
+        "lytic",
+        "bone",
+        "lesion",
+        "cortical"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "sclerotic",
+      "hints": [
+        "bone",
+        "metastasis",
+        "osteophyte",
+        "margin"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "osteolytic",
+      "hints": [
+        "bone",
+        "lesion",
+        "myeloma",
+        "metastasis"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "osteoblastic",
+      "hints": [
+        "sclerotic",
+        "prostate",
+        "metastasis",
+        "bone"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "trabecular",
+      "hints": [
+        "bone",
+        "pattern",
+        "osteoporosis",
+        "fracture"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "periosteum",
+      "hints": [
+        "reaction",
+        "elevation",
+        "fracture",
+        "bone"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "subchondral",
+      "hints": [
+        "cyst",
+        "sclerosis",
+        "osteoarthritis",
+        "joint"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "synovitis",
+      "hints": [
+        "joint",
+        "enhancement",
+        "effusion",
+        "arthritis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M65.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tenosynovitis",
+      "hints": [
+        "tendon",
+        "sheath",
+        "fluid",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M65.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "foraminal",
+      "hints": [
+        "stenosis",
+        "nerve",
+        "root",
+        "spine"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "thecal sac",
+      "hints": [
+        "indentation",
+        "compression",
+        "disc",
+        "lumbar"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "cauda equina",
+      "hints": [
+        "nerve",
+        "roots",
+        "compression",
+        "lumbar"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "conus medullaris",
+      "hints": [
+        "spinal",
+        "cord",
+        "termination",
+        "l1"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "syringomyelia",
+      "hints": [
+        "syrinx",
+        "spinal",
+        "cord",
+        "chiari"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G95.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myelomalacia",
+      "hints": [
+        "cord",
+        "t2",
+        "hyperintensity",
+        "compression"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G95.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "leptomeningeal",
+      "hints": [
+        "enhancement",
+        "meningitis",
+        "carcinomatosis",
+        "sulci"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pachymeningeal",
+      "hints": [
+        "dural",
+        "thickening",
+        "enhancement",
+        "hypotension"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "periventricular",
+      "hints": [
+        "white",
+        "matter",
+        "lesions",
+        "dawson"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "juxtacortical",
+      "hints": [
+        "u-fibers",
+        "white",
+        "matter",
+        "demyelinating"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "infratentorial",
+      "hints": [
+        "brainstem",
+        "cerebellum",
+        "posterior",
+        "fossa"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "supratentorial",
+      "hints": [
+        "cerebral",
+        "hemispheres",
+        "ventricles",
+        "brain"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pineal gland",
+      "hints": [
+        "calcification",
+        "cyst",
+        "midline",
+        "brain"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "choroid plexus",
+      "hints": [
+        "calcification",
+        "trigone",
+        "ventricle",
+        "cyst"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "maxillary sinus",
+      "hints": [
+        "mucosal",
+        "thickening",
+        "retention",
+        "cyst"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "ethmoid air cells",
+      "hints": [
+        "sinusitis",
+        "opacification",
+        "cribriform",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "sphenoid sinus",
+      "hints": [
+        "opacification",
+        "air-fluid",
+        "sella",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "frontal sinus",
+      "hints": [
+        "mucocele",
+        "opacification",
+        "osteoma",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "ostiomeatal complex",
+      "hints": [
+        "patent",
+        "obstructed",
+        "sinusitis",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "mastoid air cells",
+      "hints": [
+        "opacification",
+        "sclerosis",
+        "mastoiditis",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "cochlea",
+      "hints": [
+        "inner",
+        "ear",
+        "temporal",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "semicircular canals",
+      "hints": [
+        "dehiscence",
+        "temporal",
+        "vestibular",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "nasal turbinates",
+      "hints": [
+        "hypertrophy",
+        "concha",
+        "bullosa",
+        "septum"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "concha bullosa",
+      "hints": [
+        "pneumatized",
+        "middle",
+        "turbinate",
+        "sinus"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "lymphangioma",
+      "hints": [
+        "cystic",
+        "hygroma",
+        "multilocular",
+        "neck"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D18.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "branchial cleft cyst",
+      "hints": [
+        "neck",
+        "sternocleidomastoid",
+        "lateral",
+        "cystic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q18.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "thyroglossal duct cyst",
+      "hints": [
+        "midline",
+        "neck",
+        "hyoid",
+        "cystic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q89.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ranula",
+      "hints": [
+        "sublingual",
+        "floor",
+        "mouth",
+        "cystic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K11.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pleomorphic adenoma",
+      "hints": [
+        "parotid",
+        "salivary",
+        "t2",
+        "bright"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D11.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "warthin tumor",
+      "hints": [
+        "parotid",
+        "tail",
+        "bilateral",
+        "smoker"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D11.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bronchopleural fistula",
+      "hints": [
+        "air",
+        "leak",
+        "hydropneumothorax",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J86.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pulmonary sequestration",
+      "hints": [
+        "systemic",
+        "arterial",
+        "lower",
+        "lobe"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q33.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "scimitar syndrome",
+      "hints": [
+        "anomalous",
+        "pulmonary",
+        "venous",
+        "return"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q26.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diaphragmatic hernia",
+      "hints": [
+        "bochdalek",
+        "morgagni",
+        "bowel",
+        "thorax"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K44.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "aortic calcification",
+      "hints": [
+        "atherosclerotic",
+        "knuckle",
+        "arch",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "coronary calcification",
+      "hints": [
+        "agatston",
+        "atherosclerosis",
+        "lad",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "splenic cyst",
+      "hints": [
+        "anechoic",
+        "simple",
+        "spleen",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D73.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hepatic adenoma",
+      "hints": [
+        "contraceptive",
+        "hemorrhage",
+        "liver",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D13.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cholangiocarcinoma",
+      "hints": [
+        "intrahepatic",
+        "capsular",
+        "retraction",
+        "biliary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C22.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "caroli disease",
+      "hints": [
+        "central",
+        "dot",
+        "sign",
+        "biliary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q44.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "choledochal cyst",
+      "hints": [
+        "fusiform",
+        "biliary",
+        "todani",
+        "mrcp"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q44.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "annular pancreas",
+      "hints": [
+        "duodenum",
+        "obstruction",
+        "ring",
+        "pancreas"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q45.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "groove pancreatitis",
+      "hints": [
+        "pancreaticoduodenal",
+        "cysts",
+        "duodenal",
+        "wall"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K85.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gastrointestinal stromal tumor",
+      "hints": [
+        "gist",
+        "exophytic",
+        "stomach",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C49.A0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "meckel diverticulum",
+      "hints": [
+        "ileum",
+        "blind",
+        "pouch",
+        "diverticulitis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q43.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mucocele of appendix",
+      "hints": [
+        "dilated",
+        "appendix",
+        "calcification",
+        "pseudomyxoma"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K38.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pseudomyxoma peritonei",
+      "hints": [
+        "scalloping",
+        "liver",
+        "mucinous",
+        "ascites"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C78.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "retroperitoneal fibrosis",
+      "hints": [
+        "aorta",
+        "ureters",
+        "medial",
+        "deviation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K68.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ureterocele",
+      "hints": [
+        "cobra",
+        "head",
+        "bladder",
+        "duplex"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N28.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "medullary sponge kidney",
+      "hints": [
+        "nephrocalcinosis",
+        "papillary",
+        "paint",
+        "brush"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q61.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "emphysematous pyelonephritis",
+      "hints": [
+        "gas",
+        "renal",
+        "parenchyma",
+        "diabetes"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "xanthogranulomatous pyelonephritis",
+      "hints": [
+        "bear",
+        "paw",
+        "staghorn",
+        "kidney"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N11.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "testicular torsion",
+      "hints": [
+        "absent",
+        "doppler",
+        "flow",
+        "whirlpool"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N44.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "testicular microlithiasis",
+      "hints": [
+        "punctate",
+        "echogenic",
+        "foci",
+        "scrotum"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N50.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pelvic congestion",
+      "hints": [
+        "dilated",
+        "ovarian",
+        "veins",
+        "doppler"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N94.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bartholin cyst",
+      "hints": [
+        "posterolateral",
+        "vaginal",
+        "fluid",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N75.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nabothian cyst",
+      "hints": [
+        "cervical",
+        "benign",
+        "anechoic",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N88.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hydrocele of canal",
+      "hints": [
+        "nuck",
+        "inguinal",
+        "cystic",
+        "groin"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hounsfield",
+      "hints": [
+        "units",
+        "attenuation",
+        "ct",
+        "density"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "attenuation",
+      "hints": [
+        "hypoattenuating",
+        "hyperattenuating",
+        "ct",
+        "parenchyma"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hypodense",
+      "hints": [
+        "lesion",
+        "infarct",
+        "cyst",
+        "ct"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hyperdense",
+      "hints": [
+        "hemorrhage",
+        "calcification",
+        "calculus",
+        "ct"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "isodense",
+      "hints": [
+        "subdural",
+        "parenchyma",
+        "lesion",
+        "ct"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hypoattenuating",
+      "hints": [
+        "liver",
+        "lesion",
+        "renal",
+        "ct"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hyperattenuating",
+      "hints": [
+        "hemorrhage",
+        "thrombus",
+        "ct",
+        "density"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "isoattenuating",
+      "hints": [
+        "pancreatic",
+        "mass",
+        "parenchyma",
+        "ct"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "blooming artifact",
+      "hints": [
+        "swi",
+        "gre",
+        "hemosiderin",
+        "calcification"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "susceptibility weighted",
+      "hints": [
+        "swi",
+        "microbleeds",
+        "cavernoma",
+        "mri"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "diffusion weighted",
+      "hints": [
+        "dwi",
+        "adc",
+        "restriction",
+        "infarct"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "apparent diffusion",
+      "hints": [
+        "adc",
+        "map",
+        "restriction",
+        "mri"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "fluid attenuated",
+      "hints": [
+        "flair",
+        "t2",
+        "sulci",
+        "periventricular"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "short tau inversion",
+      "hints": [
+        "stir",
+        "bone",
+        "marrow",
+        "edema"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "gradient echo",
+      "hints": [
+        "gre",
+        "hemorrhage",
+        "susceptibility",
+        "mri"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "time of flight",
+      "hints": [
+        "tof",
+        "mra",
+        "circle",
+        "willis"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "magnetic resonance spectroscopy",
+      "hints": [
+        "mrs",
+        "choline",
+        "naa",
+        "lactate"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "perfusion weighted",
+      "hints": [
+        "pwi",
+        "cbv",
+        "cbf",
+        "penumbra"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "tractography",
+      "hints": [
+        "dti",
+        "corticospinal",
+        "fibers",
+        "mri"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "barium swallow",
+      "hints": [
+        "esophagus",
+        "achalasia",
+        "stricture",
+        "dysphagia"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "barium meal",
+      "hints": [
+        "stomach",
+        "duodenum",
+        "ulcer",
+        "fluoroscopy"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "barium enema",
+      "hints": [
+        "colon",
+        "apple-core",
+        "intussusception",
+        "fluoroscopy"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "intravenous urogram",
+      "hints": [
+        "ivu",
+        "hydronephrosis",
+        "calyces",
+        "ureter"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "micturating cystourethrogram",
+      "hints": [
+        "mcug",
+        "reflux",
+        "bladder",
+        "urethra"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "retrograde urethrogram",
+      "hints": [
+        "rgu",
+        "stricture",
+        "urethra",
+        "contrast"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "fistulogram",
+      "hints": [
+        "sinus",
+        "tract",
+        "contrast",
+        "perianal"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "sialogram",
+      "hints": [
+        "parotid",
+        "submandibular",
+        "duct",
+        "calculus"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "myelogram",
+      "hints": [
+        "thecal",
+        "sac",
+        "nerve",
+        "root"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "digital subtraction angiography",
+      "hints": [
+        "dsa",
+        "aneurysm",
+        "avm",
+        "embolization"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "transarterial chemoembolization",
+      "hints": [
+        "tace",
+        "hepatocellular",
+        "carcinoma",
+        "liver"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "radiofrequency ablation",
+      "hints": [
+        "rfa",
+        "osteoid",
+        "osteoma",
+        "liver"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "percutaneous drainage",
+      "hints": [
+        "pigtail",
+        "abscess",
+        "collection",
+        "ultrasound"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "transthoracic needle",
+      "hints": [
+        "biopsy",
+        "lung",
+        "nodule",
+        "ct-guided"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "elastography",
+      "hints": [
+        "fibroscan",
+        "liver",
+        "stiffness",
+        "kpa"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "shear wave",
+      "hints": [
+        "elastography",
+        "liver",
+        "fibrosis",
+        "ultrasound"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "contrast-enhanced ultrasound",
+      "hints": [
+        "ceus",
+        "microbubbles",
+        "washout",
+        "liver"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "transrectal ultrasound",
+      "hints": [
+        "trus",
+        "prostate",
+        "biopsy",
+        "seminal"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "transvaginal ultrasound",
+      "hints": [
+        "tvs",
+        "endometrium",
+        "ovary",
+        "adnexa"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "transcranial doppler",
+      "hints": [
+        "tcd",
+        "vasospasm",
+        "mca",
+        "velocity"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "orbitomeatal line",
+      "hints": [
+        "ct",
+        "brain",
+        "axial",
+        "plane"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "petrous temporal",
+      "hints": [
+        "bone",
+        "mastoid",
+        "iac",
+        "ct"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "cribriform plate",
+      "hints": [
+        "ethmoid",
+        "csf",
+        "rhinorrhea",
+        "fracture"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "sella turcica",
+      "hints": [
+        "pituitary",
+        "sphenoid",
+        "clinoid",
+        "mri"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "cavernous sinus",
+      "hints": [
+        "thrombosis",
+        "internal",
+        "carotid",
+        "cranial"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "meckel cave",
+      "hints": [
+        "trigeminal",
+        "nerve",
+        "csf",
+        "mri"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "internal auditory canal",
+      "hints": [
+        "iac",
+        "schwannoma",
+        "vestibulocochlear",
+        "mri"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "foramen magnum",
+      "hints": [
+        "tonsillar",
+        "herniation",
+        "chiari",
+        "brainstem"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "jugular foramen",
+      "hints": [
+        "glomus",
+        "schwannoma",
+        "skull",
+        "base"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "atlantoaxial",
+      "hints": [
+        "subluxation",
+        "odontoid",
+        "dens",
+        "cervical"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "odontoid process",
+      "hints": [
+        "dens",
+        "fracture",
+        "c2",
+        "axis"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "uncovertebral joint",
+      "hints": [
+        "luschka",
+        "hypertrophy",
+        "foraminal",
+        "cervical"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "posterior longitudinal ligament",
+      "hints": [
+        "opll",
+        "ossification",
+        "cervical",
+        "stenosis"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "filum terminale",
+      "hints": [
+        "tethered",
+        "cord",
+        "lipoma",
+        "lumbar"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "epidural lipomatosis",
+      "hints": [
+        "fat",
+        "thecal",
+        "sac",
+        "steroid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G95.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tarlov cyst",
+      "hints": [
+        "perineural",
+        "sacral",
+        "csf",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G96.19",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemangioblastoma",
+      "hints": [
+        "cerebellar",
+        "mural",
+        "nodule",
+        "cyst"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D33.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pilocytic astrocytoma",
+      "hints": [
+        "cerebellar",
+        "cystic",
+        "mural",
+        "pediatric"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C71.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "epidermoid cyst",
+      "hints": [
+        "diffusion",
+        "restriction",
+        "cerebellopontine",
+        "csf"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D33.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "colloid cyst third",
+      "hints": [
+        "foramen",
+        "monro",
+        "hydrocephalus",
+        "hyperdense"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G93.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pineocytoma",
+      "hints": [
+        "pineal",
+        "mass",
+        "hydrocephalus",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D44.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chordoma",
+      "hints": [
+        "clivus",
+        "sacrum",
+        "midline",
+        "lytic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C41.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chondrosarcoma skull",
+      "hints": [
+        "petroclival",
+        "off-midline",
+        "calcification",
+        "t2"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C41.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dandy-walker",
+      "hints": [
+        "vermis",
+        "hypoplasia",
+        "posterior",
+        "fossa"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q03.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lissencephaly",
+      "hints": [
+        "agyria",
+        "pachygyria",
+        "cortex",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q04.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "schizencephaly",
+      "hints": [
+        "cleft",
+        "gray",
+        "matter",
+        "ventricle"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q04.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "polymicrogyria",
+      "hints": [
+        "cortical",
+        "dysplasia",
+        "seizures",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q04.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "heterotopia",
+      "hints": [
+        "gray",
+        "matter",
+        "periventricular",
+        "nodular"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q04.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tuberous sclerosis",
+      "hints": [
+        "subependymal",
+        "nodules",
+        "tubers",
+        "angiomyolipoma"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q85.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sturge-weber",
+      "hints": [
+        "leptomeningeal",
+        "angiomatosis",
+        "tram-track",
+        "calcification"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q85.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "von hippel-lindau",
+      "hints": [
+        "hemangioblastoma",
+        "pancreatic",
+        "renal",
+        "cysts"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q85.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "neurofibromatosis",
+      "hints": [
+        "optic",
+        "glioma",
+        "schwannoma",
+        "sphenoid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q85.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mesial temporal sclerosis",
+      "hints": [
+        "hippocampal",
+        "atrophy",
+        "flair",
+        "epilepsy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G93.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "corpus callosum agenesis",
+      "hints": [
+        "colpocephaly",
+        "racing",
+        "car",
+        "ventricles"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q04.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "holoprosencephaly",
+      "hints": [
+        "monoventricle",
+        "fused",
+        "thalami",
+        "midline"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q04.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "periventricular leukomalacia",
+      "hints": [
+        "pvl",
+        "preterm",
+        "white",
+        "matter"
+      ],
+      "entityType": "PROBLEM",
+      "code": "P91.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypoxic-ischemic encephalopathy",
+      "hints": [
+        "hie",
+        "basal",
+        "ganglia",
+        "diffusion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "P91.60",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "osmotic demyelination",
+      "hints": [
+        "central",
+        "pontine",
+        "myelinolysis",
+        "hyponatremia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G37.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "reversible encephalopathy",
+      "hints": [
+        "pres",
+        "parieto-occipital",
+        "hypertension",
+        "edema"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I67.83",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subacute sclerosing",
+      "hints": [
+        "panencephalitis",
+        "sspe",
+        "white",
+        "matter"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A81.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "creutzfeldt-jakob",
+      "hints": [
+        "cortical",
+        "ribboning",
+        "pulvinar",
+        "dwi"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A81.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "moya moya",
+      "hints": [
+        "supraclinoid",
+        "ica",
+        "ivy",
+        "sign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I67.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "arteriovenous fistula",
+      "hints": [
+        "dural",
+        "avf",
+        "venous",
+        "hypertension"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I67.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "saccular aneurysm",
+      "hints": [
+        "berry",
+        "circle",
+        "willis",
+        "subarachnoid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I67.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "fusiform aneurysm",
+      "hints": [
+        "basilar",
+        "dolichoectasia",
+        "thrombus",
+        "mra"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I67.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vertebrobasilar dolichoectasia",
+      "hints": [
+        "ectatic",
+        "basilar",
+        "brainstem",
+        "compression"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I67.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "carotid-cavernous fistula",
+      "hints": [
+        "proptosis",
+        "superior",
+        "ophthalmic",
+        "vein"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I77.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "thyroid orbitopathy",
+      "hints": [
+        "extraocular",
+        "muscles",
+        "tendon",
+        "sparing"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E05.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "orbital pseudotumor",
+      "hints": [
+        "idiopathic",
+        "orbital",
+        "inflammation",
+        "tendon"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H05.119",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "retinoblastoma",
+      "hints": [
+        "leukocoria",
+        "calcification",
+        "globe",
+        "pediatric"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C69.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nasopharyngeal angiofibroma",
+      "hints": [
+        "juvenile",
+        "sphenopalatine",
+        "epistaxis",
+        "adolescent"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D10.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "antral choanal polyp",
+      "hints": [
+        "maxillary",
+        "sinus",
+        "choana",
+        "nasal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J33.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "allergic fungal sinusitis",
+      "hints": [
+        "hyperdense",
+        "expansion",
+        "sinus",
+        "double"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B49",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "inverted papilloma",
+      "hints": [
+        "cerebriform",
+        "maxillary",
+        "sinus",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D14.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "paraganglioma",
+      "hints": [
+        "glomus",
+        "salt",
+        "pepper",
+        "carotid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D44.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "carotid body tumor",
+      "hints": [
+        "splaying",
+        "bifurcation",
+        "hypervascular",
+        "neck"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D44.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cystic hygroma",
+      "hints": [
+        "lymphatic",
+        "malformation",
+        "posterior",
+        "triangle"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D18.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "laryngocele",
+      "hints": [
+        "saccular",
+        "air-filled",
+        "thyrohyoid",
+        "neck"
+      ],
+      "entityType": "PROBLEM",
+      "code": "J38.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "zenker",
+      "hints": [
+        "esophageal",
+        "diverticulum",
+        "cricopharyngeus",
+        "barium"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K22.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "boerhaave syndrome",
+      "hints": [
+        "esophageal",
+        "perforation",
+        "pneumomediastinum",
+        "pleural"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K22.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gastric volvulus",
+      "hints": [
+        "organoaxial",
+        "mesenteroaxial",
+        "stomach",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K31.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bezoar",
+      "hints": [
+        "trichobezoar",
+        "phytobezoar",
+        "stomach",
+        "mottled"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T18.2XXA",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "linitis plastica",
+      "hints": [
+        "leather",
+        "bottle",
+        "stomach",
+        "gastric"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C16.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gallstone ileus",
+      "hints": [
+        "rigler",
+        "triad",
+        "pneumobilia",
+        "ectopic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K56.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mirizzi syndrome",
+      "hints": [
+        "cystic",
+        "duct",
+        "stone",
+        "common"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K83.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bouveret syndrome",
+      "hints": [
+        "gastric",
+        "outlet",
+        "obstruction",
+        "gallstone"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K56.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mucinous cystadenoma",
+      "hints": [
+        "pancreas",
+        "macrocystic",
+        "body",
+        "tail"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D13.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "serous cystadenoma",
+      "hints": [
+        "microcystic",
+        "honeycomb",
+        "central",
+        "scar"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D13.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "intraductal papillary mucinous",
+      "hints": [
+        "ipmn",
+        "pancreatic",
+        "duct",
+        "mrcp"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D13.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "insulinoma",
+      "hints": [
+        "hypervascular",
+        "pancreas",
+        "hypoglycemia",
+        "arterial"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D13.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mesenteric panniculitis",
+      "hints": [
+        "misty",
+        "mesentery",
+        "fat",
+        "halo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K65.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sclerosing mesenteritis",
+      "hints": [
+        "retractile",
+        "mesentery",
+        "calcification",
+        "desmoplastic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K65.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "omental infarction",
+      "hints": [
+        "right",
+        "upper",
+        "quadrant",
+        "fat"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K55.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "toxic megacolon",
+      "hints": [
+        "colonic",
+        "dilatation",
+        "ulcerative",
+        "colitis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K59.31",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cecal volvulus",
+      "hints": [
+        "right",
+        "lower",
+        "quadrant",
+        "kidney"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K56.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rectal carcinoma",
+      "hints": [
+        "mesorectal",
+        "fascia",
+        "crm",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "perianal fistula",
+      "hints": [
+        "intersphincteric",
+        "transsphincteric",
+        "parks",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K60.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ischiorectal abscess",
+      "hints": [
+        "perianal",
+        "rim-enhancing",
+        "fluid",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "K61.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "renal papillary necrosis",
+      "hints": [
+        "ring",
+        "shadow",
+        "calyces",
+        "ivu"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N17.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "renal artery stenosis",
+      "hints": [
+        "tardus",
+        "parvus",
+        "doppler",
+        "hypertension"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I70.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "renal vein thrombosis",
+      "hints": [
+        "nephrotic",
+        "filling",
+        "defect",
+        "doppler"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I82.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "renal infarct",
+      "hints": [
+        "cortical",
+        "rim",
+        "sign",
+        "wedge"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N28.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ureteropelvic junction",
+      "hints": [
+        "upj",
+        "hydronephrosis",
+        "diuretic",
+        "renogram"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "duplex collecting system",
+      "hints": [
+        "weigert-meyer",
+        "upper",
+        "moiety",
+        "ureterocele"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q62.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "transitional cell carcinoma",
+      "hints": [
+        "urothelial",
+        "filling",
+        "defect",
+        "hematuria"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C67.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "seminoma",
+      "hints": [
+        "testicular",
+        "homogeneous",
+        "hypoechoic",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C62.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "epididymal cyst",
+      "hints": [
+        "spermatocele",
+        "head",
+        "anechoic",
+        "scrotum"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N50.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pyocele",
+      "hints": [
+        "septated",
+        "scrotal",
+        "epididymitis",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N45.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "fournier gangrene",
+      "hints": [
+        "subcutaneous",
+        "gas",
+        "perineum",
+        "emergency"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N49.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "osteopoikilosis",
+      "hints": [
+        "bone",
+        "islands",
+        "periarticular",
+        "benign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q78.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "melorheostosis",
+      "hints": [
+        "dripping",
+        "candle",
+        "wax",
+        "hyperostosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M85.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "paget disease of bone",
+      "hints": [
+        "cotton",
+        "wool",
+        "blade",
+        "grass"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M88.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "fibrous dysplasia",
+      "hints": [
+        "ground-glass",
+        "shepherd",
+        "crook",
+        "bone"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M85.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "non-ossifying fibroma",
+      "hints": [
+        "cortically",
+        "based",
+        "eccentric",
+        "bubbly"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M89.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "aneurysmal bone cyst",
+      "hints": [
+        "fluid-fluid",
+        "levels",
+        "expansile",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M85.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "unicameral bone cyst",
+      "hints": [
+        "fallen",
+        "fragment",
+        "sign",
+        "humerus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M85.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ewing sarcoma",
+      "hints": [
+        "onion",
+        "skin",
+        "diaphysis",
+        "pediatric"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C41.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "multiple myeloma",
+      "hints": [
+        "punched-out",
+        "lytic",
+        "raindrop",
+        "skull"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C90.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "plasmacytoma",
+      "hints": [
+        "solitary",
+        "mini-brain",
+        "vertebral",
+        "lytic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C90.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "brown tumor",
+      "hints": [
+        "hyperparathyroidism",
+        "osteitis",
+        "fibrosa",
+        "lytic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E21.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rugger jersey spine",
+      "hints": [
+        "renal",
+        "osteodystrophy",
+        "endplate",
+        "sclerosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N25.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bamboo spine",
+      "hints": [
+        "ankylosing",
+        "spondylitis",
+        "syndesmophytes",
+        "fusion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M45.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "romanous lesion",
+      "hints": [
+        "shiny",
+        "corner",
+        "ankylosing",
+        "spondylitis"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "andersson lesion",
+      "hints": [
+        "discovertebral",
+        "ankylosing",
+        "spondylitis",
+        "pseudoarthrosis"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "spondylodiscitis",
+      "hints": [
+        "endplate",
+        "erosion",
+        "disc",
+        "abscess"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M46.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pott spine",
+      "hints": [
+        "tuberculous",
+        "spondylitis",
+        "paraspinal",
+        "gibbus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A18.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "paraspinal abscess",
+      "hints": [
+        "psoas",
+        "rim-enhancing",
+        "spondylodiscitis",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M46.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "segond fracture",
+      "hints": [
+        "lateral",
+        "tibial",
+        "plateau",
+        "acl"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S82.109",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pellegrini-stieda",
+      "hints": [
+        "medial",
+        "collateral",
+        "calcification",
+        "femoral"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M76.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cyclops lesion",
+      "hints": [
+        "arthrofibrosis",
+        "acl",
+        "graft",
+        "extension"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M23.8X9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hoffa fat pad",
+      "hints": [
+        "infrapatellar",
+        "impingement",
+        "edema",
+        "knee"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "bipartite patella",
+      "hints": [
+        "superolateral",
+        "synchondrosis",
+        "variant",
+        "knee"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q74.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tarsal coalition",
+      "hints": [
+        "calcaneonavicular",
+        "talocalcaneal",
+        "anteater",
+        "flatfoot"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q66.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "os trigonum",
+      "hints": [
+        "posterior",
+        "ankle",
+        "impingement",
+        "talus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q74.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "morton neuroma",
+      "hints": [
+        "intermetatarsal",
+        "mulder",
+        "click",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G57.60",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "slap tear",
+      "hints": [
+        "superior",
+        "labrum",
+        "biceps",
+        "anchor"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S43.439",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "parsonage-turner",
+      "hints": [
+        "brachial",
+        "neuritis",
+        "denervation",
+        "edema"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G54.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "quadrilateral space",
+      "hints": [
+        "axillary",
+        "nerve",
+        "teres",
+        "minor"
+      ],
+      "entityType": "ANATOMY",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "tfcc tear",
+      "hints": [
+        "triangular",
+        "fibrocartilage",
+        "ulnar",
+        "wrist"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S63.309",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "stener lesion",
+      "hints": [
+        "ulnar",
+        "collateral",
+        "thumb",
+        "skier"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S63.439",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "de quervain",
+      "hints": [
+        "first",
+        "extensor",
+        "compartment",
+        "finkelstein"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M65.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "saline infusion sonography",
+      "hints": [
+        "sis",
+        "endometrial",
+        "polyp",
+        "uterus"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "sonohysterography",
+      "hints": [
+        "uterine",
+        "cavity",
+        "polyp",
+        "synechiae"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "multiparametric mri",
+      "hints": [
+        "prostate",
+        "pi-rads",
+        "dwi",
+        "dce"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "magnetic resonance cholangiopancreatography",
+      "hints": [
+        "mrcp",
+        "biliary",
+        "cbd",
+        "pancreatic"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "magnetic resonance enterography",
+      "hints": [
+        "mre",
+        "crohn",
+        "ileum",
+        "stricture"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "computed tomography enterography",
+      "hints": [
+        "cte",
+        "small",
+        "bowel",
+        "crohn"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "ct pulmonary angiogram",
+      "hints": [
+        "ctpa",
+        "pulmonary",
+        "embolism",
+        "filling"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "high resolution ct",
+      "hints": [
+        "hrct",
+        "chest",
+        "interstitial",
+        "bronchiectasis"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "coronary ct angiography",
+      "hints": [
+        "ccta",
+        "coronary",
+        "calcium",
+        "stenosis"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "triple phase ct",
+      "hints": [
+        "liver",
+        "arterial",
+        "venous",
+        "washout"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "kub radiograph",
+      "hints": [
+        "calculus",
+        "bowel",
+        "gas",
+        "renal"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "erect chest radiograph",
+      "hints": [
+        "pneumoperitoneum",
+        "air",
+        "diaphragm",
+        "xray"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "lateral decubitus",
+      "hints": [
+        "layering",
+        "pleural",
+        "effusion",
+        "chest"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "orthopantomogram",
+      "hints": [
+        "opg",
+        "mandible",
+        "dental",
+        "tmj"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "pelvimetry",
+      "hints": [
+        "pelvis",
+        "obstetric",
+        "diameters",
+        "mri"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "ventilation-perfusion scan",
+      "hints": [
+        "v/q",
+        "mismatch",
+        "pulmonary",
+        "embolism"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hepatobiliary iminodiacetic",
+      "hints": [
+        "hida",
+        "scan",
+        "cholecystitis",
+        "cystic"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "meckel scan",
+      "hints": [
+        "technetium",
+        "pertechnetate",
+        "ectopic",
+        "gastric"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "sestamibi scan",
+      "hints": [
+        "parathyroid",
+        "adenoma",
+        "myocardial",
+        "nuclear"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "bone scintigraphy",
+      "hints": [
+        "technetium",
+        "metastasis",
+        "superscan",
+        "nuclear"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "dtpa renogram",
+      "hints": [
+        "gfr",
+        "obstruction",
+        "hydronephrosis",
+        "lasix"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "dmsa scan",
+      "hints": [
+        "renal",
+        "cortical",
+        "scarring",
+        "pyelonephritis"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "radioiodine uptake",
+      "hints": [
+        "raiu",
+        "thyroid",
+        "graves",
+        "thyroiditis"
+      ],
+      "entityType": "TEST",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "fdg-avid",
+      "hints": [
+        "pet-ct",
+        "suv",
+        "hypermetabolic",
+        "malignancy"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "standardized uptake value",
+      "hints": [
+        "suv",
+        "max",
+        "pet-ct",
+        "hypermetabolic"
+      ],
+      "entityType": "MEASUREMENT",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "halo sign",
+      "hints": [
+        "angioinvasive",
+        "aspergillosis",
+        "ground-glass",
+        "nodule"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "reverse halo sign",
+      "hints": [
+        "atoll",
+        "organizing",
+        "pneumonia",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "galaxy sign",
+      "hints": [
+        "sarcoidosis",
+        "coalescent",
+        "nodules",
+        "lung"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "signet ring sign",
+      "hints": [
+        "bronchiectasis",
+        "bronchus",
+        "artery",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "tram-track sign",
+      "hints": [
+        "bronchiectasis",
+        "bronchial",
+        "wall",
+        "thickening"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "monod sign",
+      "hints": [
+        "aspergilloma",
+        "air",
+        "crescent",
+        "cavity"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "split pleura sign",
+      "hints": [
+        "empyema",
+        "thickened",
+        "pleura",
+        "enhancement"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "deep sulcus sign",
+      "hints": [
+        "supine",
+        "pneumothorax",
+        "costophrenic",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "continuous diaphragm sign",
+      "hints": [
+        "pneumomediastinum",
+        "air",
+        "heart",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "spinnaker sail sign",
+      "hints": [
+        "pneumomediastinum",
+        "thymus",
+        "neonatal",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "water bottle heart",
+      "hints": [
+        "pericardial",
+        "effusion",
+        "cardiomegaly",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "figure of three sign",
+      "hints": [
+        "coarctation",
+        "aorta",
+        "rib",
+        "notching"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "egg on a string",
+      "hints": [
+        "transposition",
+        "great",
+        "arteries",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "scimitar sign",
+      "hints": [
+        "pulmonary",
+        "venous",
+        "return",
+        "chest"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "comb sign",
+      "hints": [
+        "vasa",
+        "recta",
+        "crohn",
+        "mesentery"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "string sign",
+      "hints": [
+        "kantor",
+        "terminal",
+        "ileum",
+        "crohn"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "lead pipe colon",
+      "hints": [
+        "ulcerative",
+        "colitis",
+        "loss",
+        "haustra"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "apple-core lesion",
+      "hints": [
+        "colorectal",
+        "carcinoma",
+        "annular",
+        "barium"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "double bubble sign",
+      "hints": [
+        "duodenal",
+        "atresia",
+        "annular",
+        "pancreas"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "whirlpool sign",
+      "hints": [
+        "midgut",
+        "volvulus",
+        "torsion",
+        "doppler"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "starry sky liver",
+      "hints": [
+        "acute",
+        "hepatitis",
+        "periportal",
+        "echogenicity"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "wes sign",
+      "hints": [
+        "wall-echo-shadow",
+        "gallbladder",
+        "cholelithiasis",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "mercedes-benz sign",
+      "hints": [
+        "gallstone",
+        "nitrogen",
+        "gas",
+        "fissures"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "double duct sign",
+      "hints": [
+        "pancreatic",
+        "head",
+        "mass",
+        "cholangiocarcinoma"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "drooping lily sign",
+      "hints": [
+        "duplex",
+        "kidney",
+        "upper",
+        "moiety"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "rim nephrogram",
+      "hints": [
+        "renal",
+        "artery",
+        "occlusion",
+        "cortical"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "empty delta sign",
+      "hints": [
+        "superior",
+        "sagittal",
+        "sinus",
+        "thrombosis"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "cord sign",
+      "hints": [
+        "hyperdense",
+        "cortical",
+        "vein",
+        "thrombosis"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hyperdense mca sign",
+      "hints": [
+        "acute",
+        "ischemic",
+        "stroke",
+        "thrombus"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "insular ribbon sign",
+      "hints": [
+        "mca",
+        "infarct",
+        "early",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "ivy sign",
+      "hints": [
+        "moyamoya",
+        "leptomeningeal",
+        "collaterals",
+        "flair"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "molar tooth sign",
+      "hints": [
+        "joubert",
+        "syndrome",
+        "cerebellar",
+        "vermis"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "eye of the tiger",
+      "hints": [
+        "pantothenate",
+        "kinase",
+        "globus",
+        "pallidus"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hot cross bun sign",
+      "hints": [
+        "multiple",
+        "system",
+        "atrophy",
+        "pons"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    },
+    {
+      "term": "hummingbird sign",
+      "hints": [
+        "progressive",
+        "supranuclear",
+        "palsy",
+        "midbrain"
+      ],
+      "entityType": "PROBLEM",
+      "codeSystem": "RadLex"
+    }
+  ]
+}

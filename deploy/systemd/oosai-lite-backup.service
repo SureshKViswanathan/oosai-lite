@@ -1,0 +1,21 @@
+[Unit]
+Description=OOSAI-Lite Daily Online SQLite Backup & Audit Chain Verification
+After=oosai-lite.service
+
+[Service]
+Type=oneshot
+User=oosai
+Group=oosai
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=OOSAI_NODE_BIN=/usr/bin/node
+ExecStart=/opt/oosai-lite/deploy/backup-sqlite.sh --app-dir /opt/oosai-lite --env /etc/oosai-lite/oosai-lite.env --out-dir /var/backups/oosai-lite
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/opt/oosai-lite /etc/oosai-lite
+ReadWritePaths=/var/lib/oosai-lite /var/backups/oosai-lite
+UMask=0027
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=oosai-lite-backup

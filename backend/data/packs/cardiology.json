@@ -1,0 +1,3908 @@
+{
+  "packKey": "cardiology",
+  "displayName": "Cardiology",
+  "enabled": 1,
+  "source": "builtin",
+  "description": "Curated Cardiology, Electrophysiology, Coronary Artery Disease, Valvular Heart Disease, Heart Failure & Cardiac Pharmacology Pack",
+  "promptTerms": [
+    "echocardiogram",
+    "electrocardiogram",
+    "atrial fibrillation",
+    "myocardial infarction",
+    "pericardial effusion",
+    "mitral stenosis",
+    "aortic stenosis",
+    "ejection fraction",
+    "clopidogrel",
+    "atorvastatin",
+    "telmisartan",
+    "metoprolol",
+    "rosuvastatin",
+    "troponin",
+    "tachycardia",
+    "bradycardia",
+    "arrhythmia",
+    "ischemia",
+    "cardiomyopathy",
+    "ticagrelor",
+    "apixaban",
+    "rivaroxaban"
+  ],
+  "exactRules": [
+    {
+      "from": "atrial fib",
+      "to": "atrial fibrillation",
+      "entityType": "PROBLEM",
+      "code": "I48.91",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "myo cardial",
+      "to": "myocardial",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "echo cardiogram",
+      "to": "echocardiogram",
+      "entityType": "TEST"
+    },
+    {
+      "from": "electro cardiogram",
+      "to": "electrocardiogram",
+      "entityType": "TEST",
+      "code": "11524-6",
+      "codeSystem": "LOINC"
+    },
+    {
+      "from": "peri cardial",
+      "to": "pericardial",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "angio graphy",
+      "to": "angiography",
+      "entityType": "TEST"
+    },
+    {
+      "from": "angio plasty",
+      "to": "angioplasty",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "clopido grel",
+      "to": "Clopidogrel",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "atorva statin",
+      "to": "Atorvastatin",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "telmi sartan",
+      "to": "Telmisartan",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "rosuva statin",
+      "to": "Rosuvastatin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "cardio myopathy",
+      "to": "cardiomyopathy",
+      "entityType": "PROBLEM",
+      "code": "I42.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "endo carditis",
+      "to": "endocarditis",
+      "entityType": "PROBLEM",
+      "code": "I33.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "peri carditis",
+      "to": "pericarditis",
+      "entityType": "PROBLEM",
+      "code": "I30.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "myo carditis",
+      "to": "myocarditis",
+      "entityType": "PROBLEM",
+      "code": "I40.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "athero sclerosis",
+      "to": "atherosclerosis",
+      "entityType": "PROBLEM",
+      "code": "I70.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "regurgi tation",
+      "to": "regurgitation",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "fibril lation",
+      "to": "fibrillation",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "ejection frac tion",
+      "to": "ejection fraction",
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "from": "hypo kinesia",
+      "to": "hypokinesia",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "a kinesia",
+      "to": "akinesia",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "dys kinesia",
+      "to": "dyskinesia",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "tampon ade",
+      "to": "tamponade",
+      "entityType": "PROBLEM",
+      "code": "I31.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "thrombo lysis",
+      "to": "thrombolysis",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "cardio version",
+      "to": "cardioversion",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "defibri llator",
+      "to": "defibrillator",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "pace maker",
+      "to": "pacemaker",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "meto prolol",
+      "to": "Metoprolol",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "biso prolol",
+      "to": "Bisoprolol",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "carve dilol",
+      "to": "Carvedilol",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "nebi volol",
+      "to": "Nebivolol",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "iva bradine",
+      "to": "Ivabradine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "amio darone",
+      "to": "Amiodarone",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "furo semide",
+      "to": "Furosemide",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "tor semide",
+      "to": "Torsemide",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "spirono lactone",
+      "to": "Spironolactone",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "eple renone",
+      "to": "Eplerenone",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "sacu bitril",
+      "to": "Sacubitril",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "val sartan",
+      "to": "Valsartan",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "olme sartan",
+      "to": "Olmesartan",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "lo sartan",
+      "to": "Losartan",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "rami pril",
+      "to": "Ramipril",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "ena lapril",
+      "to": "Enalapril",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "tica grelor",
+      "to": "Ticagrelor",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "prasu grel",
+      "to": "Prasugrel",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "apixa ban",
+      "to": "Apixaban",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "rivaroxa ban",
+      "to": "Rivaroxaban",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "dabi gatran",
+      "to": "Dabigatran",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "enoxa parin",
+      "to": "Enoxaparin",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "nitro glycerin",
+      "to": "Nitroglycerin",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "iso sorbide",
+      "to": "Isosorbide",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "rano lazine",
+      "to": "Ranolazine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "trimeta zidine",
+      "to": "Trimetazidine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "eze timibe",
+      "to": "Ezetimibe",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "feno fibrate",
+      "to": "Fenofibrate",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "eco sprin",
+      "to": "Ecosprin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "tropo nin",
+      "to": "Troponin",
+      "entityType": "TEST",
+      "code": "10839-9",
+      "codeSystem": "LOINC"
+    },
+    {
+      "from": "arrhyth mia",
+      "to": "arrhythmia",
+      "entityType": "PROBLEM",
+      "code": "I49.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "electro physiology",
+      "to": "electrophysiology",
+      "entityType": "TEST"
+    },
+    {
+      "from": "trans thoracic",
+      "to": "transthoracic",
+      "entityType": "TEST"
+    },
+    {
+      "from": "trans esophageal",
+      "to": "transesophageal",
+      "entityType": "TEST"
+    },
+    {
+      "from": "supra ventricular",
+      "to": "supraventricular",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "ven tricular",
+      "to": "ventricular",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "pericardio centesis",
+      "to": "pericardiocentesis",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "coro nary",
+      "to": "coronary",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "endo thelial",
+      "to": "endothelial",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "valvulo plasty",
+      "to": "valvuloplasty",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "athero ma",
+      "to": "atheroma",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "peri ndopril",
+      "to": "Perindopril",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "cilni dipine",
+      "to": "Cilnidipine",
+      "entityType": "TREATMENT"
+    }
+  ],
+  "canonicalTerms": [
+    {
+      "term": "echocardiogram",
+      "hints": [
+        "valve",
+        "ventricle",
+        "ejection",
+        "fraction",
+        "echo",
+        "chamber"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "electrocardiogram",
+      "hints": [
+        "ecg",
+        "rhythm",
+        "sinus",
+        "st",
+        "segment",
+        "wave"
+      ],
+      "entityType": "TEST",
+      "code": "11524-6",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "pericardial",
+      "hints": [
+        "effusion",
+        "tamponade",
+        "sac",
+        "heart",
+        "echo"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "myocardial",
+      "hints": [
+        "infarction",
+        "ischemia",
+        "wall",
+        "motion",
+        "troponin"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "arrhythmia",
+      "hints": [
+        "rhythm",
+        "ecg",
+        "palpitations",
+        "atrial",
+        "ventricular"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "fibrillation",
+      "hints": [
+        "atrial",
+        "ventricular",
+        "rhythm",
+        "irregular",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I48.91",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "regurgitation",
+      "hints": [
+        "mitral",
+        "tricuspid",
+        "aortic",
+        "valve",
+        "echo"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "angiography",
+      "hints": [
+        "coronary",
+        "artery",
+        "vessel",
+        "stenosis",
+        "stent"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "angioplasty",
+      "hints": [
+        "coronary",
+        "stent",
+        "pci",
+        "artery"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "cardiomyopathy",
+      "hints": [
+        "dilated",
+        "hypertrophic",
+        "ventricular",
+        "ejection",
+        "heart"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I42.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "endocarditis",
+      "hints": [
+        "valve",
+        "vegetation",
+        "echo",
+        "fever",
+        "murmur"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I33.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "atherosclerosis",
+      "hints": [
+        "plaque",
+        "coronary",
+        "aorta",
+        "lipid",
+        "calcification"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I70.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "Clopidogrel",
+      "hints": [
+        "antiplatelet",
+        "aspirin",
+        "stent",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Atorvastatin",
+      "hints": [
+        "lipid",
+        "cholesterol",
+        "statin",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Rosuvastatin",
+      "hints": [
+        "lipid",
+        "cholesterol",
+        "statin",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Telmisartan",
+      "hints": [
+        "hypertension",
+        "blood",
+        "pressure",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Metoprolol",
+      "hints": [
+        "beta",
+        "blocker",
+        "rate",
+        "hypertension",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Ecosprin",
+      "hints": [
+        "aspirin",
+        "antiplatelet",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Troponin",
+      "hints": [
+        "chest",
+        "pain",
+        "infarction",
+        "ischemia",
+        "cardiac"
+      ],
+      "entityType": "TEST",
+      "code": "10839-9",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "atrial fibrillation",
+      "hints": [
+        "irregular",
+        "anticoagulation",
+        "apixaban",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I48.91",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "atrial flutter",
+      "hints": [
+        "sawtooth",
+        "ablation",
+        "tachycardia",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I48.92",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "supraventricular tachycardia",
+      "hints": [
+        "svt",
+        "adenosine",
+        "narrow",
+        "palpitations"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I47.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ventricular tachycardia",
+      "hints": [
+        "wide",
+        "complex",
+        "amiodarone",
+        "cardioversion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I47.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ventricular fibrillation",
+      "hints": [
+        "defibrillation",
+        "arrest",
+        "cpr",
+        "shockable"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "torsades de pointes",
+      "hints": [
+        "polymorphic",
+        "qt",
+        "magnesium",
+        "arrhythmia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I47.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sinus tachycardia",
+      "hints": [
+        "pulse",
+        "fever",
+        "anemia",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R00.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sinus bradycardia",
+      "hints": [
+        "pulse",
+        "beta",
+        "blocker",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R00.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sick sinus syndrome",
+      "hints": [
+        "pause",
+        "bradycardia",
+        "pacemaker",
+        "syncope"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "complete heart block",
+      "hints": [
+        "av",
+        "dissociation",
+        "pacemaker",
+        "bradycardia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I44.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bundle branch block",
+      "hints": [
+        "lbbb",
+        "rbbb",
+        "qrs",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I44.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "brugada syndrome",
+      "hints": [
+        "coved",
+        "st",
+        "elevation",
+        "syncope"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "wolff-parkinson-white",
+      "hints": [
+        "delta",
+        "wave",
+        "preexcitation",
+        "ablation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I45.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "qt prolongation",
+      "hints": [
+        "qtc",
+        "torsades",
+        "amiodarone",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I45.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "premature ventricular contractions",
+      "hints": [
+        "pvc",
+        "ectopic",
+        "holter",
+        "palpitations"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "premature atrial contractions",
+      "hints": [
+        "pac",
+        "ectopic",
+        "palpitations",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bigeminy",
+      "hints": [
+        "pvc",
+        "rhythm",
+        "ecg",
+        "ectopic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pacemaker",
+      "hints": [
+        "bradycardia",
+        "lead",
+        "dual",
+        "chamber"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "defibrillator",
+      "hints": [
+        "icd",
+        "ventricular",
+        "tachycardia",
+        "implantable"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "cardioversion",
+      "hints": [
+        "synchronized",
+        "atrial",
+        "fibrillation",
+        "shock"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "catheter ablation",
+      "hints": [
+        "radiofrequency",
+        "pulmonary",
+        "vein",
+        "arrhythmia"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "myocardial infarction",
+      "hints": [
+        "stemi",
+        "troponin",
+        "angina",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I21.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "unstable angina",
+      "hints": [
+        "chest",
+        "pain",
+        "acs",
+        "troponin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I20.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "stable angina",
+      "hints": [
+        "exertional",
+        "chest",
+        "pain",
+        "nitrates"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I20.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "prinzmetal angina",
+      "hints": [
+        "vasospastic",
+        "st",
+        "elevation",
+        "calcium"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I20.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "coronary artery disease",
+      "hints": [
+        "cad",
+        "angiography",
+        "stent",
+        "ischemia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I25.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ischemic heart disease",
+      "hints": [
+        "ihd",
+        "angina",
+        "ecospirin",
+        "statin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I25.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myocardial ischemia",
+      "hints": [
+        "st",
+        "depression",
+        "t-wave",
+        "angina"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I25.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "left anterior descending",
+      "hints": [
+        "lad",
+        "proximal",
+        "stenosis",
+        "angiography"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "left circumflex",
+      "hints": [
+        "lcx",
+        "obtuse",
+        "marginal",
+        "coronary"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "right coronary artery",
+      "hints": [
+        "rca",
+        "inferior",
+        "pda",
+        "coronary"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "left main coronary",
+      "hints": [
+        "lmca",
+        "bifurcation",
+        "cabg",
+        "stenosis"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "posterior descending artery",
+      "hints": [
+        "pda",
+        "dominance",
+        "coronary",
+        "angiography"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "in-stent restenosis",
+      "hints": [
+        "isr",
+        "angioplasty",
+        "stent",
+        "angiography"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T82.855",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "stent thrombosis",
+      "hints": [
+        "dual",
+        "antiplatelet",
+        "acute",
+        "occlusion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T82.867",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "percutaneous coronary intervention",
+      "hints": [
+        "pci",
+        "stent",
+        "radial",
+        "angioplasty"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "coronary artery bypass",
+      "hints": [
+        "cabg",
+        "lima",
+        "graft",
+        "triple"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "thrombolysis",
+      "hints": [
+        "tenecteplase",
+        "streptokinase",
+        "stemi",
+        "lysis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "wall motion abnormality",
+      "hints": [
+        "rwma",
+        "hypokinesia",
+        "akinesia",
+        "echo"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "hypokinesia",
+      "hints": [
+        "anterior",
+        "wall",
+        "echo",
+        "ischemia"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "akinesia",
+      "hints": [
+        "infarct",
+        "wall",
+        "scar",
+        "echo"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "dyskinesia",
+      "hints": [
+        "aneurysm",
+        "apical",
+        "wall",
+        "echo"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "ventricular aneurysm",
+      "hints": [
+        "apical",
+        "thrombus",
+        "infarct",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I25.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mitral stenosis",
+      "hints": [
+        "rheumatic",
+        "diastolic",
+        "murmur",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I05.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mitral regurgitation",
+      "hints": [
+        "pansystolic",
+        "murmur",
+        "prolapse",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I34.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mitral valve prolapse",
+      "hints": [
+        "mvp",
+        "click",
+        "murmur",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I34.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "aortic stenosis",
+      "hints": [
+        "ejection",
+        "systolic",
+        "syncope",
+        "calcific"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I35.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "aortic regurgitation",
+      "hints": [
+        "early",
+        "diastolic",
+        "murmur",
+        "bounding"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I35.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bicuspid aortic valve",
+      "hints": [
+        "congenital",
+        "stenosis",
+        "aortopathy",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q23.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tricuspid regurgitation",
+      "hints": [
+        "rvsp",
+        "pulmonary",
+        "hypertension",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I36.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pulmonary stenosis",
+      "hints": [
+        "right",
+        "ventricular",
+        "valve",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I37.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rheumatic heart disease",
+      "hints": [
+        "rhd",
+        "mitral",
+        "stenosis",
+        "penicillin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I09.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dilated cardiomyopathy",
+      "hints": [
+        "dcm",
+        "ejection",
+        "fraction",
+        "heart"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I42.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypertrophic cardiomyopathy",
+      "hints": [
+        "hcm",
+        "septal",
+        "thickness",
+        "lvot"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I42.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "restrictive cardiomyopathy",
+      "hints": [
+        "diastolic",
+        "biatrial",
+        "enlargement",
+        "amyloidosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I42.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "takotsubo cardiomyopathy",
+      "hints": [
+        "apical",
+        "ballooning",
+        "stress",
+        "troponin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I51.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pericardial effusion",
+      "hints": [
+        "tamponade",
+        "echo",
+        "circumferential",
+        "pericardium"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I31.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cardiac tamponade",
+      "hints": [
+        "beck",
+        "triad",
+        "pulsus",
+        "pericardiocentesis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I31.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "constrictive pericarditis",
+      "hints": [
+        "calcification",
+        "knock",
+        "septal",
+        "bounce"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I31.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pericarditis",
+      "hints": [
+        "pleuritic",
+        "pr",
+        "depression",
+        "colchicine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I30.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myocarditis",
+      "hints": [
+        "troponin",
+        "viral",
+        "mri",
+        "ventricular"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I40.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "congestive heart failure",
+      "hints": [
+        "chf",
+        "orthopnea",
+        "edema",
+        "furosemide"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I50.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "systolic dysfunction",
+      "hints": [
+        "hfref",
+        "ejection",
+        "fraction",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I50.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diastolic dysfunction",
+      "hints": [
+        "hfpef",
+        "grade",
+        "relaxation",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I50.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "atrial septal defect",
+      "hints": [
+        "asd",
+        "ostium",
+        "secundum",
+        "shunt"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q21.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ventricular septal defect",
+      "hints": [
+        "vsd",
+        "holosystolic",
+        "shunt",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q21.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "patent ductus arteriosus",
+      "hints": [
+        "pda",
+        "continuous",
+        "machinery",
+        "murmur"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q25.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "coarctation of aorta",
+      "hints": [
+        "radiofemoral",
+        "delay",
+        "hypertension",
+        "notching"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q25.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tetralogy of fallot",
+      "hints": [
+        "cyanotic",
+        "boot-shaped",
+        "overriding",
+        "aorta"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q21.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "eisenmenger syndrome",
+      "hints": [
+        "pulmonary",
+        "hypertension",
+        "reversal",
+        "shunt"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I27.83",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cor pulmonale",
+      "hints": [
+        "right",
+        "ventricular",
+        "copd",
+        "pulmonary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I27.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypertensive urgency",
+      "hints": [
+        "bp",
+        "systolic",
+        "diastolic",
+        "oral"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I16.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypertensive emergency",
+      "hints": [
+        "end-organ",
+        "papilledema",
+        "nitroglycerin",
+        "iv"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I16.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "left ventricular hypertrophy",
+      "hints": [
+        "lvh",
+        "strain",
+        "hypertension",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I51.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "right ventricular hypertrophy",
+      "hints": [
+        "rvh",
+        "pulmonary",
+        "hypertension",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I51.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "left atrial enlargement",
+      "hints": [
+        "lae",
+        "mitral",
+        "stenosis",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I51.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ejection fraction",
+      "hints": [
+        "lvef",
+        "percent",
+        "echo",
+        "systolic"
+      ],
+      "entityType": "MEASUREMENT",
+      "code": "10230-1",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "transesophageal echocardiogram",
+      "hints": [
+        "tee",
+        "thrombus",
+        "vegetation",
+        "appendage"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "treadmill test",
+      "hints": [
+        "tmt",
+        "bruce",
+        "protocol",
+        "ischemia"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "dobutamine stress",
+      "hints": [
+        "echocardiogram",
+        "viability",
+        "ischemia",
+        "wall"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "holter monitoring",
+      "hints": [
+        "ambulatory",
+        "ecg",
+        "arrhythmia",
+        "hours"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "ambulatory blood pressure",
+      "hints": [
+        "abpm",
+        "dipping",
+        "hypertension",
+        "monitoring"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "coronary angiography",
+      "hints": [
+        "cag",
+        "radial",
+        "stenosis",
+        "vessels"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "fractional flow reserve",
+      "hints": [
+        "ffr",
+        "ischemia",
+        "stenosis",
+        "angiography"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "intravascular ultrasound",
+      "hints": [
+        "ivus",
+        "plaque",
+        "stent",
+        "lumen"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "pericardiocentesis",
+      "hints": [
+        "tamponade",
+        "effusion",
+        "drainage",
+        "echo"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "nt-probnp",
+      "hints": [
+        "heart",
+        "failure",
+        "dyspnea",
+        "pg/ml"
+      ],
+      "entityType": "TEST",
+      "code": "33762-6",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "troponin i",
+      "hints": [
+        "ischemia",
+        "infarction",
+        "chest",
+        "pain"
+      ],
+      "entityType": "TEST",
+      "code": "10839-9",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "troponin t",
+      "hints": [
+        "high",
+        "sensitivity",
+        "infarction",
+        "cardiac"
+      ],
+      "entityType": "TEST",
+      "code": "6598-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "creatine kinase mb",
+      "hints": [
+        "ck-mb",
+        "myocardial",
+        "infarction",
+        "cardiac"
+      ],
+      "entityType": "TEST",
+      "code": "13969-1",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "d-dimer",
+      "hints": [
+        "embolism",
+        "thrombosis",
+        "dissection",
+        "ng/ml"
+      ],
+      "entityType": "TEST",
+      "code": "48065-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "homocysteine",
+      "hints": [
+        "thrombosis",
+        "vascular",
+        "folate",
+        "b12"
+      ],
+      "entityType": "TEST",
+      "code": "13965-9",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "lipoprotein a",
+      "hints": [
+        "risk",
+        "coronary",
+        "atherosclerosis",
+        "lipid"
+      ],
+      "entityType": "TEST",
+      "code": "10835-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "apolipoprotein b",
+      "hints": [
+        "ldl",
+        "atherogenic",
+        "lipid",
+        "statin"
+      ],
+      "entityType": "TEST",
+      "code": "1884-6",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "pulsus paradoxus",
+      "hints": [
+        "tamponade",
+        "inspiration",
+        "systolic",
+        "drop"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "third heart sound",
+      "hints": [
+        "s3",
+        "gallop",
+        "heart",
+        "failure"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "fourth heart sound",
+      "hints": [
+        "s4",
+        "stiff",
+        "ventricle",
+        "hypertension"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "pansystolic murmur",
+      "hints": [
+        "mitral",
+        "regurgitation",
+        "vsd",
+        "apex"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "ejection systolic murmur",
+      "hints": [
+        "aortic",
+        "stenosis",
+        "carotid",
+        "radiation"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "mid-diastolic murmur",
+      "hints": [
+        "mitral",
+        "stenosis",
+        "rumble",
+        "apex"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "Aspirin",
+      "hints": [
+        "antiplatelet",
+        "ecosprin",
+        "mg",
+        "coronary"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Ticagrelor",
+      "hints": [
+        "antiplatelet",
+        "acs",
+        "stent",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Prasugrel",
+      "hints": [
+        "antiplatelet",
+        "pci",
+        "stent",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ezetimibe",
+      "hints": [
+        "ldl",
+        "cholesterol",
+        "statin",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fenofibrate",
+      "hints": [
+        "triglycerides",
+        "lipid",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Olmesartan",
+      "hints": [
+        "arb",
+        "hypertension",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Losartan",
+      "hints": [
+        "arb",
+        "hypertension",
+        "proteinuria",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Valsartan",
+      "hints": [
+        "sacubitril",
+        "heart",
+        "failure",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sacubitril",
+      "hints": [
+        "arni",
+        "valsartan",
+        "hfref",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ramipril",
+      "hints": [
+        "ace",
+        "inhibitor",
+        "hypertension",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Enalapril",
+      "hints": [
+        "ace",
+        "inhibitor",
+        "heart",
+        "failure"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Perindopril",
+      "hints": [
+        "ace",
+        "inhibitor",
+        "hypertension",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Bisoprolol",
+      "hints": [
+        "beta",
+        "blocker",
+        "heart",
+        "failure"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Carvedilol",
+      "hints": [
+        "beta",
+        "blocker",
+        "hfref",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nebivolol",
+      "hints": [
+        "beta",
+        "blocker",
+        "hypertension",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ivabradine",
+      "hints": [
+        "sinus",
+        "rate",
+        "hfref",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Amiodarone",
+      "hints": [
+        "arrhythmia",
+        "fibrillation",
+        "thyroid",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Digoxin",
+      "hints": [
+        "fibrillation",
+        "heart",
+        "failure",
+        "mcg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Furosemide",
+      "hints": [
+        "loop",
+        "diuretic",
+        "edema",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Torsemide",
+      "hints": [
+        "loop",
+        "diuretic",
+        "edema",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Spironolactone",
+      "hints": [
+        "mra",
+        "potassium",
+        "heart",
+        "failure"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Eplerenone",
+      "hints": [
+        "mra",
+        "heart",
+        "failure",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Chlorthalidone",
+      "hints": [
+        "thiazide",
+        "hypertension",
+        "diuretic",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Indapamide",
+      "hints": [
+        "thiazide",
+        "hypertension",
+        "diuretic",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cilnidipine",
+      "hints": [
+        "calcium",
+        "channel",
+        "hypertension",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nifedipine",
+      "hints": [
+        "calcium",
+        "channel",
+        "hypertension",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Diltiazem",
+      "hints": [
+        "rate",
+        "control",
+        "angina",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Verapamil",
+      "hints": [
+        "svt",
+        "rate",
+        "angina",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Prazosin",
+      "hints": [
+        "alpha",
+        "blocker",
+        "hypertension",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Apixaban",
+      "hints": [
+        "anticoagulant",
+        "fibrillation",
+        "dvt",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rivaroxaban",
+      "hints": [
+        "anticoagulant",
+        "embolism",
+        "fibrillation",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dabigatran",
+      "hints": [
+        "anticoagulant",
+        "thrombin",
+        "fibrillation",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Warfarin",
+      "hints": [
+        "inr",
+        "anticoagulant",
+        "valve",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Acenocoumarol",
+      "hints": [
+        "acitrom",
+        "inr",
+        "anticoagulant",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Enoxaparin",
+      "hints": [
+        "lmwh",
+        "subcutaneous",
+        "acs",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Fondaparinux",
+      "hints": [
+        "anticoagulant",
+        "acs",
+        "subcutaneous",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nitroglycerin",
+      "hints": [
+        "sublingual",
+        "angina",
+        "chest",
+        "pain"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Isosorbide dinitrate",
+      "hints": [
+        "angina",
+        "nitrate",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Isosorbide mononitrate",
+      "hints": [
+        "angina",
+        "nitrate",
+        "sr",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nicorandil",
+      "hints": [
+        "angina",
+        "potassium",
+        "channel",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ranolazine",
+      "hints": [
+        "chronic",
+        "angina",
+        "er",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Trimetazidine",
+      "hints": [
+        "angina",
+        "anti-ischemic",
+        "mr",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tenecteplase",
+      "hints": [
+        "thrombolytic",
+        "stemi",
+        "bolus",
+        "iv"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Streptokinase",
+      "hints": [
+        "thrombolytic",
+        "stemi",
+        "infusion",
+        "iv"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Alteplase",
+      "hints": [
+        "thrombolytic",
+        "embolism",
+        "stroke",
+        "iv"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Adenosine",
+      "hints": [
+        "svt",
+        "rapid",
+        "bolus",
+        "iv"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Noradrenaline",
+      "hints": [
+        "vasopressor",
+        "shock",
+        "hypotension",
+        "infusion"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Atropine",
+      "hints": [
+        "bradycardia",
+        "iv",
+        "cholinergic",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "electrophysiology",
+      "hints": [
+        "eps",
+        "ablation",
+        "arrhythmia",
+        "catheter"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "transthoracic echocardiogram",
+      "hints": [
+        "tte",
+        "lvef",
+        "valves",
+        "echo"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "st-elevation myocardial infarction",
+      "hints": [
+        "stemi",
+        "troponin",
+        "primary",
+        "pci"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I21.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "non-st-elevation myocardial infarction",
+      "hints": [
+        "nstemi",
+        "troponin",
+        "heparin",
+        "angiography"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I21.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anterior wall mi",
+      "hints": [
+        "awmi",
+        "lad",
+        "v1",
+        "v4"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I21.09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "inferior wall mi",
+      "hints": [
+        "iwmi",
+        "rca",
+        "ii",
+        "iii"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I21.19",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lateral wall mi",
+      "hints": [
+        "lcx",
+        "v5",
+        "v6",
+        "avl"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I21.29",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "posterior wall mi",
+      "hints": [
+        "v1",
+        "v2",
+        "reciprocal",
+        "lcx"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I21.29",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "st-segment depression",
+      "hints": [
+        "ischemia",
+        "subendocardial",
+        "angina",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R94.31",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "t-wave inversion",
+      "hints": [
+        "ischemia",
+        "wellens",
+        "strain",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R94.31",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pathological q waves",
+      "hints": [
+        "prior",
+        "infarction",
+        "scar",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R94.31",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "left bundle branch block",
+      "hints": [
+        "lbbb",
+        "sgarbossa",
+        "wide",
+        "qrs"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I44.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "right bundle branch block",
+      "hints": [
+        "rbbb",
+        "rsr",
+        "v1",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I45.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "left anterior fascicular block",
+      "hints": [
+        "lafb",
+        "left",
+        "axis",
+        "deviation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I44.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bifascicular block",
+      "hints": [
+        "rbbb",
+        "lafb",
+        "conduction",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I45.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "first-degree av block",
+      "hints": [
+        "pr",
+        "interval",
+        "prolonged",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I44.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mobitz type i",
+      "hints": [
+        "wenckebach",
+        "pr",
+        "prolongation",
+        "av"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I44.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mobitz type ii",
+      "hints": [
+        "dropped",
+        "qrs",
+        "pacemaker",
+        "av"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I44.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "av nodal reentrant",
+      "hints": [
+        "avnrt",
+        "svt",
+        "adenosine",
+        "ablation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I47.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "av reciprocating tachycardia",
+      "hints": [
+        "avrt",
+        "accessory",
+        "pathway",
+        "wpw"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I47.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "multifocal atrial tachycardia",
+      "hints": [
+        "mat",
+        "copd",
+        "p",
+        "waves"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I47.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "junctional rhythm",
+      "hints": [
+        "escape",
+        "retrograde",
+        "av",
+        "node"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sinus pause",
+      "hints": [
+        "arrest",
+        "sick",
+        "sinus",
+        "holter"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chronotropic incompetence",
+      "hints": [
+        "heart",
+        "rate",
+        "exercise",
+        "tmt"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cardiac resynchronization",
+      "hints": [
+        "crt",
+        "biventricular",
+        "lbbb",
+        "hfref"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "balloon mitral valvotomy",
+      "hints": [
+        "bmv",
+        "ptmc",
+        "mitral",
+        "stenosis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "transcatheter aortic valve",
+      "hints": [
+        "tavi",
+        "tavr",
+        "aortic",
+        "stenosis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "mitral valve replacement",
+      "hints": [
+        "mvr",
+        "prosthetic",
+        "warfarin",
+        "inr"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "aortic valve replacement",
+      "hints": [
+        "avr",
+        "mechanical",
+        "bioprosthetic",
+        "warfarin"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "single-vessel disease",
+      "hints": [
+        "svd",
+        "angiography",
+        "pci",
+        "stent"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I25.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "double-vessel disease",
+      "hints": [
+        "dvd",
+        "angiography",
+        "stent",
+        "coronary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I25.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "triple-vessel disease",
+      "hints": [
+        "tvd",
+        "cabg",
+        "syntax",
+        "coronary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I25.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chronic total occlusion",
+      "hints": [
+        "cto",
+        "collaterals",
+        "angiography",
+        "pci"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I25.82",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "slow flow phenomenon",
+      "hints": [
+        "no-reflow",
+        "microvascular",
+        "pci",
+        "adenosine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I25.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "coronary vasospasm",
+      "hints": [
+        "prinzmetal",
+        "diltiazem",
+        "nitrates",
+        "angina"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I20.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "microvascular angina",
+      "hints": [
+        "syndrome",
+        "x",
+        "normal",
+        "coronaries"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I20.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myocardial bridging",
+      "hints": [
+        "lad",
+        "systolic",
+        "compression",
+        "angiography"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q24.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anomalous coronary artery",
+      "hints": [
+        "ct",
+        "angiography",
+        "interarterial",
+        "congenital"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q24.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "coronary artery ectasia",
+      "hints": [
+        "aneurysmal",
+        "dilated",
+        "slow",
+        "flow"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I25.41",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dressler syndrome",
+      "hints": [
+        "post-mi",
+        "pericarditis",
+        "colchicine",
+        "effusion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I24.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "papillary muscle rupture",
+      "hints": [
+        "mitral",
+        "regurgitation",
+        "cardiogenic",
+        "shock"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I23.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cardiogenic shock",
+      "hints": [
+        "hypotension",
+        "noradrenaline",
+        "iabp",
+        "lactate"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R57.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "intra-aortic balloon pump",
+      "hints": [
+        "iabp",
+        "cardiogenic",
+        "shock",
+        "counterpulsation"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "acute decompensated heart failure",
+      "hints": [
+        "adhf",
+        "furosemide",
+        "orthopnea",
+        "pulmonary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I50.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "high-output heart failure",
+      "hints": [
+        "anemia",
+        "thyrotoxicosis",
+        "av",
+        "fistula"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I50.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "peripartum cardiomyopathy",
+      "hints": [
+        "pregnancy",
+        "postpartum",
+        "lvef",
+        "bromocriptine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O90.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "arrhythmogenic right ventricular",
+      "hints": [
+        "arvc",
+        "epsilon",
+        "wave",
+        "tachycardia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I42.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "noncompaction cardiomyopathy",
+      "hints": [
+        "trabeculations",
+        "lvnc",
+        "echo",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I42.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cardiac amyloidosis",
+      "hints": [
+        "sparkling",
+        "myocardium",
+        "strain",
+        "restrictive"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E85.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cardiac sarcoidosis",
+      "hints": [
+        "av",
+        "block",
+        "pet",
+        "granuloma"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D86.85",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "loeffler endocarditis",
+      "hints": [
+        "hypereosinophilic",
+        "apical",
+        "thrombus",
+        "restrictive"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I42.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "left atrial appendage",
+      "hints": [
+        "laa",
+        "thrombus",
+        "tee",
+        "fibrillation"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "patent foramen ovale",
+      "hints": [
+        "pfo",
+        "bubble",
+        "study",
+        "cryptogenic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q21.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "atrial myxoma",
+      "hints": [
+        "interatrial",
+        "septum",
+        "tumor",
+        "plop"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D15.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ebstein anomaly",
+      "hints": [
+        "apical",
+        "displacement",
+        "tricuspid",
+        "wpw"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q22.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "transposition of great",
+      "hints": [
+        "tga",
+        "cyanotic",
+        "switch",
+        "neonatal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q20.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "truncus arteriosus",
+      "hints": [
+        "single",
+        "outlet",
+        "vsd",
+        "cyanotic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q20.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "total anomalous pulmonary",
+      "hints": [
+        "tapvc",
+        "snowman",
+        "cyanotic",
+        "venous"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q26.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tricuspid atresia",
+      "hints": [
+        "hypoplastic",
+        "rv",
+        "fontan",
+        "cyanotic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q22.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hypoplastic left heart",
+      "hints": [
+        "hlhs",
+        "norwood",
+        "ductal",
+        "neonatal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q23.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pulmonary valve stenosis",
+      "hints": [
+        "balloon",
+        "valvuloplasty",
+        "systolic",
+        "murmur"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q22.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subvalvular aortic stenosis",
+      "hints": [
+        "membrane",
+        "lvot",
+        "gradient",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q24.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "supravalvular aortic stenosis",
+      "hints": [
+        "williams",
+        "syndrome",
+        "hourglass",
+        "aorta"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q25.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "marfan syndrome",
+      "hints": [
+        "aortic",
+        "root",
+        "dilatation",
+        "ectopia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q87.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "takayasu arteritis",
+      "hints": [
+        "pulseless",
+        "subclavian",
+        "aorta",
+        "stenosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M31.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "buerger disease",
+      "hints": [
+        "thromboangiitis",
+        "obliterans",
+        "smoking",
+        "claudication"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I73.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "renovascular hypertension",
+      "hints": [
+        "renal",
+        "artery",
+        "stenosis",
+        "bruit"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I15.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "aortic root dilatation",
+      "hints": [
+        "sinus",
+        "valsalva",
+        "marfan",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I77.819",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "coronary calcium score",
+      "hints": [
+        "agatston",
+        "ct",
+        "plaque",
+        "risk"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "ankle-brachial index",
+      "hints": [
+        "abi",
+        "peripheral",
+        "arterial",
+        "doppler"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "cha2ds2-vasc",
+      "hints": [
+        "stroke",
+        "risk",
+        "atrial",
+        "anticoagulation"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "has-bled",
+      "hints": [
+        "bleeding",
+        "risk",
+        "anticoagulation",
+        "score"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "grace score",
+      "hints": [
+        "acs",
+        "mortality",
+        "risk",
+        "angiography"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "timi score",
+      "hints": [
+        "nstemi",
+        "angina",
+        "risk",
+        "stratification"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "nyha class",
+      "hints": [
+        "dyspnea",
+        "functional",
+        "heart",
+        "failure"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "killip class",
+      "hints": [
+        "rales",
+        "shock",
+        "myocardial",
+        "infarction"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "global longitudinal strain",
+      "hints": [
+        "gls",
+        "speckle",
+        "echo",
+        "systolic"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "tricuspid annular plane",
+      "hints": [
+        "tapse",
+        "rv",
+        "systolic",
+        "echo"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "mitral valve area",
+      "hints": [
+        "planimetry",
+        "pressure",
+        "half-time",
+        "stenosis"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "pulmonary artery systolic",
+      "hints": [
+        "pasp",
+        "rvsp",
+        "tricuspid",
+        "echo"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "cardiac rehabilitation",
+      "hints": [
+        "exercise",
+        "secondary",
+        "prevention",
+        "post-mi"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "dual antiplatelet therapy",
+      "hints": [
+        "dapt",
+        "aspirin",
+        "clopidogrel",
+        "ticagrelor"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "statin myopathy",
+      "hints": [
+        "myalgia",
+        "cpk",
+        "atorvastatin",
+        "rosuvastatin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G72.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bivalirudin",
+      "hints": [
+        "anticoagulant",
+        "pci",
+        "thrombin",
+        "iv"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "tirofiban",
+      "hints": [
+        "glycoprotein",
+        "iib/iiia",
+        "acs",
+        "infusion"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "abciximab",
+      "hints": [
+        "glycoprotein",
+        "pci",
+        "thrombus",
+        "iv"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "milrinone",
+      "hints": [
+        "inodilator",
+        "pde3",
+        "cardiogenic",
+        "infusion"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "levosimendan",
+      "hints": [
+        "calcium",
+        "sensitizer",
+        "heart",
+        "failure"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "labetalol infusion",
+      "hints": [
+        "hypertensive",
+        "emergency",
+        "aortic",
+        "dissection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "esmolol",
+      "hints": [
+        "ultra-short",
+        "beta",
+        "aortic",
+        "tachycardia"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "flecainide",
+      "hints": [
+        "class",
+        "1c",
+        "atrial",
+        "fibrillation"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "propafenone",
+      "hints": [
+        "pill-in-pocket",
+        "atrial",
+        "fibrillation",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "sotalol",
+      "hints": [
+        "qt",
+        "arrhythmia",
+        "beta",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "mexiletine",
+      "hints": [
+        "ventricular",
+        "arrhythmia",
+        "class",
+        "1b"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "bosentan",
+      "hints": [
+        "endothelin",
+        "pulmonary",
+        "hypertension",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "ambrisentan",
+      "hints": [
+        "pulmonary",
+        "arterial",
+        "hypertension",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "sildenafil",
+      "hints": [
+        "pulmonary",
+        "hypertension",
+        "pde5",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "tadalafil",
+      "hints": [
+        "pulmonary",
+        "hypertension",
+        "pde5",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "evolocumab",
+      "hints": [
+        "pcsk9",
+        "ldl",
+        "hypercholesterolemia",
+        "subcutaneous"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "inclisiran",
+      "hints": [
+        "pcsk9",
+        "sirna",
+        "ldl",
+        "cholesterol"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "bempedoic acid",
+      "hints": [
+        "ldl",
+        "statin-intolerant",
+        "cholesterol",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "icosapent ethyl",
+      "hints": [
+        "hypertriglyceridemia",
+        "omega",
+        "cardiovascular",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "vericiguat",
+      "hints": [
+        "soluble",
+        "guanylate",
+        "hfref",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "orthostatic tachycardia",
+      "hints": [
+        "pots",
+        "standing",
+        "heart",
+        "rate"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "inappropriate sinus tachycardia",
+      "hints": [
+        "resting",
+        "heart",
+        "rate",
+        "ivabradine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I47.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "accelerated idioventricular",
+      "hints": [
+        "aivr",
+        "reperfusion",
+        "stemi",
+        "rhythm"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "escape rhythm",
+      "hints": [
+        "junctional",
+        "ventricular",
+        "bradycardia",
+        "ecg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I49.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "electrical alternans",
+      "hints": [
+        "pericardial",
+        "effusion",
+        "tamponade",
+        "qrs"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R94.31",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "low voltage qrs",
+      "hints": [
+        "pericardial",
+        "effusion",
+        "amyloidosis",
+        "hypothyroidism"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R94.31",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "osborn wave",
+      "hints": [
+        "j-wave",
+        "hypothermia",
+        "ecg",
+        "hypercalcemia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R94.31",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "wellens syndrome",
+      "hints": [
+        "biphasic",
+        "t-wave",
+        "lad",
+        "stenosis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I20.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "de winter pattern",
+      "hints": [
+        "upsloping",
+        "st",
+        "depression",
+        "lad"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I21.09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sgarbossa criteria",
+      "hints": [
+        "lbbb",
+        "myocardial",
+        "infarction",
+        "ecg"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "ashman phenomenon",
+      "hints": [
+        "aberrant",
+        "conduction",
+        "atrial",
+        "fibrillation"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "u waves",
+      "hints": [
+        "hypokalemia",
+        "prominent",
+        "t-wave",
+        "ecg"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "peaked t waves",
+      "hints": [
+        "hyperkalemia",
+        "sine",
+        "wave",
+        "ecg"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "delta wave",
+      "hints": [
+        "wpw",
+        "short",
+        "pr",
+        "preexcitation"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "epsilon wave",
+      "hints": [
+        "arvc",
+        "v1",
+        "right",
+        "ventricle"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "p mitrale",
+      "hints": [
+        "left",
+        "atrial",
+        "enlargement",
+        "bifid"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "p pulmonale",
+      "hints": [
+        "right",
+        "atrial",
+        "enlargement",
+        "peaked"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "s1q3t3 pattern",
+      "hints": [
+        "pulmonary",
+        "embolism",
+        "right",
+        "strain"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "cornell voltage",
+      "hints": [
+        "left",
+        "ventricular",
+        "hypertrophy",
+        "ecg"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "sokolow-lyon index",
+      "hints": [
+        "left",
+        "ventricular",
+        "hypertrophy",
+        "ecg"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "paravalvular leak",
+      "hints": [
+        "prosthetic",
+        "valve",
+        "regurgitation",
+        "tee"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T82.09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "prosthetic valve thrombosis",
+      "hints": [
+        "mechanical",
+        "inr",
+        "thrombolysis",
+        "fluoroscopy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T82.868",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mitral annular calcification",
+      "hints": [
+        "mac",
+        "posterior",
+        "leaflet",
+        "echo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I34.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "systolic anterior motion",
+      "hints": [
+        "sam",
+        "hypertrophic",
+        "cardiomyopathy",
+        "lvot"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "left ventricular outflow",
+      "hints": [
+        "lvot",
+        "gradient",
+        "obstruction",
+        "echo"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "right ventricular systolic",
+      "hints": [
+        "rvsp",
+        "tricuspid",
+        "regurgitation",
+        "echo"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "fractional shortening",
+      "hints": [
+        "echo",
+        "m-mode",
+        "systolic",
+        "function"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "e/e prime ratio",
+      "hints": [
+        "diastolic",
+        "filling",
+        "pressure",
+        "echo"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "inferior vena cava collapsibility",
+      "hints": [
+        "ivc",
+        "rap",
+        "volume",
+        "echo"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "valsalva maneuver",
+      "hints": [
+        "murmur",
+        "hcm",
+        "svt",
+        "pfo"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "tilt table test",
+      "hints": [
+        "vasovagal",
+        "syncope",
+        "orthostatic",
+        "hypotension"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "loop recorder",
+      "hints": [
+        "implantable",
+        "ilr",
+        "syncope",
+        "arrhythmia"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "cardiac mri",
+      "hints": [
+        "late",
+        "gadolinium",
+        "myocarditis",
+        "viability"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "optical coherence tomography",
+      "hints": [
+        "oct",
+        "coronary",
+        "stent",
+        "plaque"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "rotational atherectomy",
+      "hints": [
+        "rotablation",
+        "calcified",
+        "coronary",
+        "pci"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "intravascular lithotripsy",
+      "hints": [
+        "ivl",
+        "shockwave",
+        "calcified",
+        "pci"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "drug-eluting stent",
+      "hints": [
+        "des",
+        "everolimus",
+        "sirolimus",
+        "pci"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "left internal mammary",
+      "hints": [
+        "lima",
+        "lad",
+        "cabg",
+        "graft"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "saphenous vein graft",
+      "hints": [
+        "svg",
+        "cabg",
+        "bypass",
+        "angiography"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "surgical myectomy",
+      "hints": [
+        "morrow",
+        "hypertrophic",
+        "cardiomyopathy",
+        "lvot"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "alcohol septal ablation",
+      "hints": [
+        "hypertrophic",
+        "cardiomyopathy",
+        "septal",
+        "lvot"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "left atrial appendage closure",
+      "hints": [
+        "watchman",
+        "fibrillation",
+        "bleeding",
+        "stroke"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "extracorporeal membrane",
+      "hints": [
+        "ecmo",
+        "cardiogenic",
+        "shock",
+        "va-ecmo"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "left ventricular assist",
+      "hints": [
+        "lvad",
+        "bridge",
+        "transplant",
+        "heart"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "heart transplantation",
+      "hints": [
+        "end-stage",
+        "cardiomyopathy",
+        "immunosuppression",
+        "biopsy"
+      ],
+      "entityType": "TREATMENT"
+    }
+  ]
+}

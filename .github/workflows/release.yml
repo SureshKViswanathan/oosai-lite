@@ -1,0 +1,323 @@
+name: Release — Build Container, Publish & Keep Last 3 Builds
+
+on:
+  push:
+    branches:
+      - release
+      - 'release/**'
+    tags:
+      - 'v*.*.*'
+      - '!v*-build.*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional semantic version override (e.g. 1.2.0; defaults to extension manifest version)'
+        required: false
+        default: ''
+        type: string
+      keep_builds:
+        description: 'Number of most recent builds to retain in GHCR & GitHub Releases'
+        required: false
+        default: '3'
+        type: string
+      platforms:
+        description: 'Target container platforms'
+        required: false
+        default: 'linux/amd64,linux/arm64'
+        type: string
+
+concurrency:
+  group: oosai-lite-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  packages: write
+  actions: write
+
+jobs:
+  verify-and-package:
+    name: Verify & Package MV3 Extensions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      app_version: ${{ steps.meta.outputs.app_version }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+      build_tag: ${{ steps.meta.outputs.build_tag }}
+      keep_builds: ${{ steps.meta.outputs.keep_builds }}
+      image_name: ${{ steps.meta.outputs.image_name }}
+      docker_tags: ${{ steps.meta.outputs.docker_tags }}
+      build_date: ${{ steps.meta.outputs.build_date }}
+      short_sha: ${{ steps.meta.outputs.short_sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build WASM VAD & MV3 extensions
+        run: npm run build
+
+      - name: Run static security & syntax linter
+        run: npm run lint
+
+      - name: Run unit test suite
+        run: npm run test:unit
+
+      - name: Compute release metadata & tags
+        id: meta
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag || '' }}
+          INPUT_KEEP_BUILDS: ${{ inputs.keep_builds || '3' }}
+        run: |
+          set -euo pipefail
+          MANIFEST_VER="$(node -p "JSON.parse(require('node:fs').readFileSync('extension/manifests/manifest.chrome.json', 'utf8')).version")"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BUILD_NUM="${GITHUB_RUN_NUMBER}"
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          IMAGE_NAME="ghcr.io/$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+
+          KEEP_BUILDS="${INPUT_KEEP_BUILDS:-3}"
+          if ! [[ "$KEEP_BUILDS" =~ ^[0-9]+$ ]] || [ "$KEEP_BUILDS" -lt 1 ] || [ "$KEEP_BUILDS" -gt 100 ]; then
+            echo "Invalid keep_builds value: $KEEP_BUILDS" >&2
+            exit 1
+          fi
+
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            RELEASE_TAG="${GITHUB_REF_NAME}"
+            APP_VERSION="${GITHUB_REF_NAME#v}"
+          elif [ -n "${INPUT_RELEASE_TAG}" ]; then
+            APP_VERSION="${INPUT_RELEASE_TAG#v}"
+            RELEASE_TAG="v${APP_VERSION}-build.${BUILD_NUM}"
+          else
+            APP_VERSION="${MANIFEST_VER}"
+            RELEASE_TAG="v${APP_VERSION}-build.${BUILD_NUM}"
+          fi
+          BUILD_TAG="build-${BUILD_NUM}"
+
+          # Deduplicate Docker tags cleanly
+          DOCKER_TAGS="$(node -e "
+            const img = process.argv[1];
+            const tags = [process.argv[2], process.argv[3], 'v' + process.argv[4], 'release', 'latest'];
+            const seen = new Set();
+            const out = [];
+            for (const t of tags) {
+              if (!t || seen.has(t)) continue;
+              seen.add(t);
+              out.push(img + ':' + t);
+            }
+            console.log(out.join('\n'));
+          " "$IMAGE_NAME" "$RELEASE_TAG" "$BUILD_TAG" "$APP_VERSION")"
+
+          {
+            echo "app_version=${APP_VERSION}"
+            echo "release_tag=${RELEASE_TAG}"
+            echo "build_tag=${BUILD_TAG}"
+            echo "keep_builds=${KEEP_BUILDS}"
+            echo "image_name=${IMAGE_NAME}"
+            echo "build_date=${BUILD_DATE}"
+            echo "short_sha=${SHORT_SHA}"
+            echo "docker_tags<<EOF"
+            echo "${DOCKER_TAGS}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Resolved release: tag=${RELEASE_TAG} version=${APP_VERSION} image=${IMAGE_NAME} keep_builds=${KEEP_BUILDS}"
+
+      - name: Package release distribution assets
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          (cd extension/dist && zip -qr "../../release-assets/oosai-lite-chrome-${RELEASE_TAG}.zip" chrome)
+          (cd extension/dist && zip -qr "../../release-assets/oosai-lite-firefox-${RELEASE_TAG}.zip" firefox)
+          (cd extension/dist && zip -qr "../../release-assets/oosai-lite-safari-${RELEASE_TAG}.zip" safari)
+          cp docker-compose.yml release-assets/docker-compose.yml
+          cp .env.example release-assets/oosai-lite.env.example
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-assets
+
+      - name: Upload release assets artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oosai-lite-release-${{ steps.meta.outputs.release_tag }}
+          path: release-assets/
+          retention-days: 14
+
+  build-publish-and-prune:
+    name: Build Container, Publish Release & Prune to Last 3 Builds
+    needs: verify-and-package
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up QEMU (multi-arch)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push container image to GHCR
+        id: docker_build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: ${{ inputs.platforms || 'linux/amd64,linux/arm64' }}
+          push: true
+          provenance: false
+          sbom: false
+          tags: ${{ needs.verify-and-package.outputs.docker_tags }}
+          build-args: |
+            APP_VERSION=${{ needs.verify-and-package.outputs.app_version }}
+            BUILD_TAG=${{ needs.verify-and-package.outputs.release_tag }}
+            VCS_REF=${{ github.sha }}
+            BUILD_DATE=${{ needs.verify-and-package.outputs.build_date }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test published GHCR image
+        env:
+          IMAGE_REF: ${{ needs.verify-and-package.outputs.image_name }}:${{ needs.verify-and-package.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          CID=""
+          cleanup() {
+            if [ -n "$CID" ]; then
+              docker rm -f "$CID" >/dev/null 2>&1 || true
+            fi
+            docker volume rm oosai_rel_db oosai_rel_models oosai_rel_backups >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker pull "$IMAGE_REF"
+          docker volume create oosai_rel_db >/dev/null
+          docker volume create oosai_rel_models >/dev/null
+          docker volume create oosai_rel_backups >/dev/null
+
+          JWT_SECRET="$(openssl rand -hex 32)"
+          ENROLL_KEY="$(openssl rand -base64 24 | tr -d '=+/')"
+
+          CID="$(docker run -d \
+            --name oosai-rel-smoke \
+            --init \
+            --read-only \
+            --tmpfs /tmp:size=64m,noexec,nosuid \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -p 127.0.0.1:18788:8787 \
+            -e OOSAI_JWT_SECRET="$JWT_SECRET" \
+            -e OOSAI_ENROLLMENT_KEY="$ENROLL_KEY" \
+            -e OOSAI_SKIP_PREFLIGHT=1 \
+            -v oosai_rel_db:/var/lib/oosai-lite/db \
+            -v oosai_rel_models:/var/lib/oosai-lite/models \
+            -v oosai_rel_backups:/var/backups/oosai-lite \
+            "$IMAGE_REF")"
+
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:18788/api/v1/health >/tmp/rel-health.json 2>/dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+
+          cat /tmp/rel-health.json
+          node -e "
+            const h = JSON.parse(require('node:fs').readFileSync('/tmp/rel-health.json', 'utf8'));
+            if (h.status !== 'ok' || h.gpuRequired !== false || h.zeroAudioPolicy !== true) {
+              throw new Error('Unexpected health payload: ' + JSON.stringify(h));
+            }
+          "
+          docker stop -t 5 "$CID" >/dev/null
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$CID")" = "0"
+
+      - name: Download packaged release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: oosai-lite-release-${{ needs.verify-and-package.outputs.release_tag }}
+          path: release-assets
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.verify-and-package.outputs.release_tag }}
+          BUILD_TAG: ${{ needs.verify-and-package.outputs.build_tag }}
+          APP_VERSION: ${{ needs.verify-and-package.outputs.app_version }}
+          IMAGE_NAME: ${{ needs.verify-and-package.outputs.image_name }}
+          IMAGE_DIGEST: ${{ steps.docker_build.outputs.digest }}
+          KEEP_BUILDS: ${{ needs.verify-and-package.outputs.keep_builds }}
+          SHORT_SHA: ${{ needs.verify-and-package.outputs.short_sha }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<EOF
+          ## OOSAI-Lite ${RELEASE_TAG}
+
+          - **Container Image**: \`${IMAGE_NAME}:${RELEASE_TAG}\` (also tagged \`${BUILD_TAG}\`, \`v${APP_VERSION}\`, \`release\`, \`latest\`)
+          - **Image Digest**: \`${IMAGE_DIGEST}\`
+          - **Commit**: \`${SHORT_SHA}\`
+          - **Platforms**: \`${{ inputs.platforms || 'linux/amd64,linux/arm64' }}\`
+          - **Retention Policy**: Last **${KEEP_BUILDS}** release builds maintained automatically in GHCR and GitHub Releases.
+
+          ### Deploy on Target Server (Only \`docker-compose.yml\` + \`.env\` Required)
+
+          \`\`\`bash
+          # 1. Download docker-compose.yml and oosai-lite.env.example from this release
+          cp oosai-lite.env.example .env && chmod 600 .env
+          # 2. Set OOSAI_JWT_SECRET (>=32 chars) and OOSAI_ENROLLMENT_KEY (>=16 chars) in .env
+          #    Optionally pin: OOSAI_IMAGE_TAG=${RELEASE_TAG}
+          # 3. Pull and start (first boot downloads offline clinical AI models into oosai_models volume)
+          docker compose pull && docker compose up -d
+          \`\`\`
+
+          ### Attached Artifacts
+          - \`docker-compose.yml\` & \`oosai-lite.env.example\` — Self-contained target server deployment files
+          - \`oosai-lite-chrome-${RELEASE_TAG}.zip\` — Chrome / Edge MV3 extension
+          - \`oosai-lite-firefox-${RELEASE_TAG}.zip\` — Firefox MV3 extension
+          - \`oosai-lite-safari-${RELEASE_TAG}.zip\` — Safari MV3 extension
+          - \`SHA256SUMS.txt\` — Integrity checksums
+          EOF
+
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            gh release edit "${RELEASE_TAG}" --notes-file release-notes.md
+            gh release upload "${RELEASE_TAG}" release-assets/* --clobber
+          else
+            gh release create "${RELEASE_TAG}" \
+              release-assets/* \
+              --target "${GITHUB_SHA}" \
+              --title "OOSAI-Lite ${RELEASE_TAG}" \
+              --notes-file release-notes.md
+          fi
+
+      - name: Enforce Last-N-Builds Retention (GHCR + Releases + Artifacts)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEEP_BUILDS: ${{ needs.verify-and-package.outputs.keep_builds }}
+        run: |
+          node scripts/prune-releases.mjs \
+            --repo "${GITHUB_REPOSITORY}" \
+            --package oosai-lite \
+            --keep "${KEEP_BUILDS}"

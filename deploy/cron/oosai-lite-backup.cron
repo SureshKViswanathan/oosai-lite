@@ -1,0 +1,7 @@
+# Example cron schedule (alternative to systemd timer)
+# Install to /etc/cron.d/oosai-lite-backup (chmod 0644, owned by root:root)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Daily 02:15 AM local time: online WAL-safe SQLite backup + integrity & audit hash-chain verify
+15 2 * * * oosai /opt/oosai-lite/deploy/backup-sqlite.sh --app-dir /opt/oosai-lite --env /etc/oosai-lite/oosai-lite.env --out-dir /var/backups/oosai-lite >> /var/log/oosai-lite/backup.log 2>&1

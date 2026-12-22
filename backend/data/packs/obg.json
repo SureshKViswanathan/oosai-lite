@@ -1,0 +1,3221 @@
+{
+  "packKey": "obg",
+  "displayName": "OBG",
+  "enabled": 1,
+  "source": "builtin",
+  "description": "Curated Obstetrics, Antenatal Care, Fetal Medicine, Labor & Delivery, and Gynecology Lexicon with ICD-10 & NLEM Metadata",
+  "promptTerms": [
+    "preeclampsia",
+    "oligohydramnios",
+    "polyhydramnios",
+    "placenta previa",
+    "gestational diabetes",
+    "amniotic fluid",
+    "endometriosis",
+    "leiomyoma",
+    "primigravida",
+    "multigravida",
+    "cephalic",
+    "breech",
+    "cardiotocography",
+    "antenatal",
+    "postpartum",
+    "hysterectomy",
+    "episiotomy",
+    "polycystic ovary",
+    "adenomyosis",
+    "hyperemesis gravidarum"
+  ],
+  "exactRules": [
+    {
+      "from": "pre eclampsia",
+      "to": "preeclampsia",
+      "entityType": "PROBLEM",
+      "code": "O14.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "oligo hydramnios",
+      "to": "oligohydramnios",
+      "entityType": "PROBLEM",
+      "code": "O41.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "poly hydramnios",
+      "to": "polyhydramnios",
+      "entityType": "PROBLEM",
+      "code": "O40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "endo metriosis",
+      "to": "endometriosis",
+      "entityType": "PROBLEM",
+      "code": "N80.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "primi gravida",
+      "to": "primigravida",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "multi gravida",
+      "to": "multigravida",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "hystero ectomy",
+      "to": "hysterectomy",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "leio myoma",
+      "to": "leiomyoma",
+      "entityType": "PROBLEM",
+      "code": "D25.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "adeno myosis",
+      "to": "adenomyosis",
+      "entityType": "PROBLEM",
+      "code": "N80.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "cardio tocography",
+      "to": "cardiotocography",
+      "entityType": "TEST"
+    },
+    {
+      "from": "episi otomy",
+      "to": "episiotomy",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "salping itis",
+      "to": "salpingitis",
+      "entityType": "PROBLEM",
+      "code": "N70.91",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hydro salpinx",
+      "to": "hydrosalpinx",
+      "entityType": "PROBLEM",
+      "code": "N70.11",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "pyo salpinx",
+      "to": "pyosalpinx",
+      "entityType": "PROBLEM",
+      "code": "N70.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "ooph orectomy",
+      "to": "oophorectomy",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "salping ectomy",
+      "to": "salpingectomy",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "myo mectomy",
+      "to": "myomectomy",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "hystero scopy",
+      "to": "hysteroscopy",
+      "entityType": "TEST"
+    },
+    {
+      "from": "colpo scopy",
+      "to": "colposcopy",
+      "entityType": "TEST"
+    },
+    {
+      "from": "dys menorrhoea",
+      "to": "dysmenorrhea",
+      "entityType": "PROBLEM",
+      "code": "N94.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "dys menorrhea",
+      "to": "dysmenorrhea",
+      "entityType": "PROBLEM",
+      "code": "N94.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "meno rrhagia",
+      "to": "menorrhagia",
+      "entityType": "PROBLEM",
+      "code": "N92.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "metro rrhagia",
+      "to": "metrorrhagia",
+      "entityType": "PROBLEM",
+      "code": "N92.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "oligo menorrhea",
+      "to": "oligomenorrhea",
+      "entityType": "PROBLEM",
+      "code": "N91.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "a menorrhea",
+      "to": "amenorrhea",
+      "entityType": "PROBLEM",
+      "code": "N91.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "poly menorrhea",
+      "to": "polymenorrhea",
+      "entityType": "PROBLEM",
+      "code": "N92.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "dys pareunia",
+      "to": "dyspareunia",
+      "entityType": "PROBLEM",
+      "code": "N94.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "chorio amnionitis",
+      "to": "chorioamnionitis",
+      "entityType": "PROBLEM",
+      "code": "O41.12",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "endo metritis",
+      "to": "endometritis",
+      "entityType": "PROBLEM",
+      "code": "N71.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "sub involution",
+      "to": "subinvolution",
+      "entityType": "PROBLEM",
+      "code": "O90.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hyper emesis gravidarum",
+      "to": "hyperemesis gravidarum",
+      "entityType": "PROBLEM",
+      "code": "O21.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hydatidi form mole",
+      "to": "hydatidiform mole",
+      "entityType": "PROBLEM",
+      "code": "O01.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "an hydramnios",
+      "to": "anhydramnios",
+      "entityType": "PROBLEM",
+      "code": "O41.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "macro somia",
+      "to": "macrosomia",
+      "entityType": "PROBLEM",
+      "code": "P08.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "myo metrium",
+      "to": "myometrium",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "endo metrium",
+      "to": "endometrium",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "miso prostol",
+      "to": "Misoprostol",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "dino prostone",
+      "to": "Dinoprostone",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "oxy tocin",
+      "to": "Oxytocin",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "labe talol",
+      "to": "Labetalol",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "doxy lamine",
+      "to": "Doxylamine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "letro zole",
+      "to": "Letrozole",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "clomi phene",
+      "to": "Clomiphene",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "proge sterone",
+      "to": "Progesterone",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "dydro gesterone",
+      "to": "Dydrogesterone",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "endometri oma",
+      "to": "endometrioma",
+      "entityType": "PROBLEM",
+      "code": "N80.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "cervico metritis",
+      "to": "cervicometritis",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "laparo scopy",
+      "to": "laparoscopy",
+      "entityType": "TEST"
+    },
+    {
+      "from": "colpo rrhaphy",
+      "to": "colporrhaphy",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "vaginal candidi asis",
+      "to": "vaginal candidiasis",
+      "entityType": "PROBLEM",
+      "code": "B37.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "metrorr hagia",
+      "to": "metrorrhagia",
+      "entityType": "PROBLEM",
+      "code": "N92.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "iso xsuprine",
+      "to": "Isoxsuprine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "norethis terone",
+      "to": "Norethisterone",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    }
+  ],
+  "canonicalTerms": [
+    {
+      "term": "preeclampsia",
+      "hints": [
+        "pregnancy",
+        "hypertension",
+        "proteinuria",
+        "edema",
+        "antenatal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O14.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "eclampsia",
+      "hints": [
+        "seizures",
+        "pregnancy",
+        "hypertension",
+        "antenatal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O15.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "oligohydramnios",
+      "hints": [
+        "amniotic",
+        "fluid",
+        "afi",
+        "fetal",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O41.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "polyhydramnios",
+      "hints": [
+        "amniotic",
+        "fluid",
+        "afi",
+        "fetal",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "endometriosis",
+      "hints": [
+        "pelvic",
+        "pain",
+        "ovary",
+        "uterus",
+        "dysmenorrhea"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N80.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "leiomyoma",
+      "hints": [
+        "fibroid",
+        "uterus",
+        "uterine",
+        "myometrium",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D25.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "primigravida",
+      "hints": [
+        "pregnancy",
+        "weeks",
+        "gestation",
+        "antenatal",
+        "fetal"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "multigravida",
+      "hints": [
+        "pregnancy",
+        "weeks",
+        "gestation",
+        "antenatal",
+        "parity"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "cardiotocography",
+      "hints": [
+        "fetal",
+        "heart",
+        "rate",
+        "ctg",
+        "contractions"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "episiotomy",
+      "hints": [
+        "delivery",
+        "vaginal",
+        "perineal",
+        "labor"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "hysterectomy",
+      "hints": [
+        "uterus",
+        "fibroid",
+        "surgery",
+        "pelvic"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "salpingitis",
+      "hints": [
+        "fallopian",
+        "pelvic",
+        "infection",
+        "pain"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N70.91",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cervicitis",
+      "hints": [
+        "cervix",
+        "discharge",
+        "pelvic",
+        "speculum"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N72",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gestational",
+      "hints": [
+        "diabetes",
+        "weeks",
+        "age",
+        "sac",
+        "pregnancy"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "antenatal",
+      "hints": [
+        "checkup",
+        "pregnancy",
+        "scan",
+        "iron",
+        "folic"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "postpartum",
+      "hints": [
+        "hemorrhage",
+        "uterus",
+        "lactation",
+        "delivery"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "nulligravida",
+      "hints": [
+        "never",
+        "pregnant",
+        "parity",
+        "obstetric"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "grand multipara",
+      "hints": [
+        "parity",
+        "postpartum",
+        "hemorrhage",
+        "pregnancy"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "gestational diabetes",
+      "hints": [
+        "ogtt",
+        "sugar",
+        "insulin",
+        "metformin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O24.419",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gestational hypertension",
+      "hints": [
+        "bp",
+        "labetalol",
+        "pregnancy",
+        "proteinuria"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O13.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hellp syndrome",
+      "hints": [
+        "hemolysis",
+        "liver",
+        "platelets",
+        "preeclampsia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O14.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperemesis gravidarum",
+      "hints": [
+        "vomiting",
+        "ketonuria",
+        "doxylamine",
+        "pregnancy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O21.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "placenta previa",
+      "hints": [
+        "low-lying",
+        "bleeding",
+        "painless",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O44.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "placental abruption",
+      "hints": [
+        "painful",
+        "bleeding",
+        "retroplacental",
+        "clot"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O45.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "placenta accreta",
+      "hints": [
+        "myometrium",
+        "cesarean",
+        "invasion",
+        "hemorrhage"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O43.21",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vasa previa",
+      "hints": [
+        "fetal",
+        "vessels",
+        "os",
+        "doppler"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O69.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anhydramnios",
+      "hints": [
+        "absent",
+        "amniotic",
+        "fluid",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O41.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "amniotic fluid index",
+      "hints": [
+        "afi",
+        "quadrants",
+        "oligohydramnios",
+        "cm"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "crown-rump length",
+      "hints": [
+        "crl",
+        "dating",
+        "first",
+        "trimester"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "biparietal diameter",
+      "hints": [
+        "bpd",
+        "fetal",
+        "biometry",
+        "ultrasound"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "femur length",
+      "hints": [
+        "fetal",
+        "biometry",
+        "ultrasound",
+        "weeks"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "nuchal translucency",
+      "hints": [
+        "nt",
+        "scan",
+        "trisomy",
+        "weeks"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "anomaly scan",
+      "hints": [
+        "tiiffa",
+        "targeted",
+        "fetal",
+        "ultrasound"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "biophysical profile",
+      "hints": [
+        "bpp",
+        "fetal",
+        "tone",
+        "breathing"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "nonstress test",
+      "hints": [
+        "nst",
+        "reactive",
+        "fetal",
+        "heart"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "fetal growth restriction",
+      "hints": [
+        "iugr",
+        "doppler",
+        "umbilical",
+        "percentile"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O36.59",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "macrosomia",
+      "hints": [
+        "large",
+        "fetal",
+        "weight",
+        "diabetes"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O36.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ectopic pregnancy",
+      "hints": [
+        "tubal",
+        "hcg",
+        "ruptured",
+        "hemoperitoneum"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O00.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hydatidiform mole",
+      "hints": [
+        "snowstorm",
+        "hcg",
+        "molar",
+        "pregnancy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O01.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "threatened abortion",
+      "hints": [
+        "bleeding",
+        "closed",
+        "os",
+        "cardiac"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O20.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "missed abortion",
+      "hints": [
+        "absent",
+        "fetal",
+        "pole",
+        "cardiac"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O02.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "incomplete abortion",
+      "hints": [
+        "retained",
+        "products",
+        "bleeding",
+        "cervix"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O03.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cervical incompetence",
+      "hints": [
+        "cerclage",
+        "short",
+        "cervix",
+        "funneling"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O34.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cervical cerclage",
+      "hints": [
+        "mcdonald",
+        "stitch",
+        "cervix",
+        "incompetence"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "preterm labor",
+      "hints": [
+        "contractions",
+        "cervical",
+        "betamethasone",
+        "nifedipine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O60.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chorioamnionitis",
+      "hints": [
+        "fever",
+        "tachycardia",
+        "foul",
+        "liquor"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O41.12",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cephalic presentation",
+      "hints": [
+        "vertex",
+        "fetal",
+        "lie",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "breech presentation",
+      "hints": [
+        "frank",
+        "footling",
+        "fetal",
+        "cesarean"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O32.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "transverse lie",
+      "hints": [
+        "shoulder",
+        "presentation",
+        "fetal",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O32.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cord prolapse",
+      "hints": [
+        "umbilical",
+        "emergency",
+        "cesarean",
+        "bradycardia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O69.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nuchal cord",
+      "hints": [
+        "umbilical",
+        "neck",
+        "loop",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O69.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "shoulder dystocia",
+      "hints": [
+        "turtle",
+        "sign",
+        "mcroberts",
+        "delivery"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O66.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "postpartum hemorrhage",
+      "hints": [
+        "atony",
+        "oxytocin",
+        "blood",
+        "loss"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O72.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "uterine atony",
+      "hints": [
+        "boggy",
+        "uterus",
+        "oxytocin",
+        "hemorrhage"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O72.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "retained placenta",
+      "hints": [
+        "manual",
+        "removal",
+        "third",
+        "stage"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O72.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cesarean section",
+      "hints": [
+        "lscs",
+        "lower",
+        "segment",
+        "delivery"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "bishop score",
+      "hints": [
+        "cervix",
+        "induction",
+        "dilatation",
+        "effacement"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "effacement",
+      "hints": [
+        "cervix",
+        "thinning",
+        "labor",
+        "bishop"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "subinvolution",
+      "hints": [
+        "uterus",
+        "postpartum",
+        "lochia",
+        "endometritis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O90.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lochia",
+      "hints": [
+        "rubra",
+        "serosa",
+        "alba",
+        "postpartum"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "mastitis",
+      "hints": [
+        "breast",
+        "lactation",
+        "erythema",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O91.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "intrahepatic cholestasis",
+      "hints": [
+        "pruritus",
+        "bile",
+        "acids",
+        "pregnancy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O26.61",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rh isoimmunization",
+      "hints": [
+        "anti-d",
+        "indirect",
+        "coombs",
+        "negative"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O36.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dysmenorrhea",
+      "hints": [
+        "painful",
+        "menses",
+        "cramps",
+        "mefenamic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N94.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "menorrhagia",
+      "hints": [
+        "heavy",
+        "menstrual",
+        "bleeding",
+        "tranexamic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N92.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "metrorrhagia",
+      "hints": [
+        "intermenstrual",
+        "bleeding",
+        "irregular",
+        "uterus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N92.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "oligomenorrhea",
+      "hints": [
+        "infrequent",
+        "cycles",
+        "pcos",
+        "menses"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N91.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "amenorrhea",
+      "hints": [
+        "absent",
+        "menses",
+        "pregnancy",
+        "prolactin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N91.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "polymenorrhea",
+      "hints": [
+        "frequent",
+        "cycles",
+        "menses",
+        "days"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N92.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "postmenopausal bleeding",
+      "hints": [
+        "endometrial",
+        "biopsy",
+        "thickness",
+        "hysteroscopy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N95.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dyspareunia",
+      "hints": [
+        "painful",
+        "intercourse",
+        "endometriosis",
+        "pelvic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N94.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "adenomyosis",
+      "hints": [
+        "bulky",
+        "uterus",
+        "dysmenorrhea",
+        "junctional"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N80.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "submucosal fibroid",
+      "hints": [
+        "menorrhagia",
+        "cavity",
+        "hysteroscopy",
+        "leiomyoma"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D25.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "intramural fibroid",
+      "hints": [
+        "myometrium",
+        "uterus",
+        "leiomyoma",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D25.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subserosal fibroid",
+      "hints": [
+        "exophytic",
+        "uterus",
+        "leiomyoma",
+        "pelvis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D25.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "polycystic ovary syndrome",
+      "hints": [
+        "pcos",
+        "hirsutism",
+        "oligomenorrhea",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E28.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ovarian cyst",
+      "hints": [
+        "anechoic",
+        "follicular",
+        "ultrasound",
+        "pelvic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N83.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "endometrioma",
+      "hints": [
+        "chocolate",
+        "cyst",
+        "ground-glass",
+        "ovary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N80.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dermoid cyst",
+      "hints": [
+        "teratoma",
+        "rokitansky",
+        "calcification",
+        "ovary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D27.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ovarian torsion",
+      "hints": [
+        "acute",
+        "pelvic",
+        "whirlpool",
+        "doppler"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N83.51",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pelvic inflammatory disease",
+      "hints": [
+        "pid",
+        "cervical",
+        "motion",
+        "tenderness"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N73.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hydrosalpinx",
+      "hints": [
+        "dilated",
+        "fallopian",
+        "tube",
+        "infertility"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N70.11",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pyosalpinx",
+      "hints": [
+        "pus",
+        "fallopian",
+        "tube",
+        "fever"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N70.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tubo-ovarian abscess",
+      "hints": [
+        "complex",
+        "adnexal",
+        "fever",
+        "antibiotics"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N70.93",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "endometritis",
+      "hints": [
+        "uterine",
+        "tenderness",
+        "fever",
+        "discharge"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N71.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bacterial vaginosis",
+      "hints": [
+        "clue",
+        "cells",
+        "metronidazole",
+        "discharge"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N76.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vulvovaginal candidiasis",
+      "hints": [
+        "curdy",
+        "white",
+        "itching",
+        "clotrimazole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B37.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "trichomoniasis",
+      "hints": [
+        "frothy",
+        "discharge",
+        "strawberry",
+        "metronidazole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A59.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "uterine prolapse",
+      "hints": [
+        "pelvic",
+        "organ",
+        "pessary",
+        "cystocele"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N81.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cystocele",
+      "hints": [
+        "anterior",
+        "vaginal",
+        "prolapse",
+        "bladder"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N81.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rectocele",
+      "hints": [
+        "posterior",
+        "vaginal",
+        "prolapse",
+        "rectum"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N81.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "stress urinary incontinence",
+      "hints": [
+        "cough",
+        "pelvic",
+        "floor",
+        "kegel"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N39.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "endometrial hyperplasia",
+      "hints": [
+        "thickened",
+        "endometrium",
+        "biopsy",
+        "progestin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N85.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "endometrial polyp",
+      "hints": [
+        "hysteroscopy",
+        "bleeding",
+        "saline",
+        "sonography"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N84.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cervical ectropion",
+      "hints": [
+        "columnar",
+        "epithelium",
+        "speculum",
+        "bleeding"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N86",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cervical polyp",
+      "hints": [
+        "speculum",
+        "postcoital",
+        "bleeding",
+        "polypectomy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N84.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pap smear",
+      "hints": [
+        "cervical",
+        "cytology",
+        "screening",
+        "hpv"
+      ],
+      "entityType": "TEST",
+      "code": "10524-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "colposcopy",
+      "hints": [
+        "acetowhite",
+        "cervix",
+        "biopsy",
+        "cin"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "hysteroscopy",
+      "hints": [
+        "uterine",
+        "cavity",
+        "polyp",
+        "fibroid"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "hysterosalpingography",
+      "hints": [
+        "hsg",
+        "tubal",
+        "patency",
+        "infertility"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "myomectomy",
+      "hints": [
+        "fibroid",
+        "uterus",
+        "fertility",
+        "laparoscopic"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "oophorectomy",
+      "hints": [
+        "ovary",
+        "cyst",
+        "torsion",
+        "laparoscopic"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "salpingectomy",
+      "hints": [
+        "fallopian",
+        "tube",
+        "ectopic",
+        "hydrosalpinx"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "dilatation and curettage",
+      "hints": [
+        "endometrial",
+        "sampling",
+        "bleeding",
+        "uterus"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "endometrium",
+      "hints": [
+        "thickness",
+        "mm",
+        "trilaminar",
+        "uterus"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "myometrium",
+      "hints": [
+        "uterus",
+        "fibroid",
+        "adenomyosis",
+        "wall"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "pouch of douglas",
+      "hints": [
+        "free",
+        "fluid",
+        "cul-de-sac",
+        "pelvis"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "adnexa",
+      "hints": [
+        "ovary",
+        "fallopian",
+        "mass",
+        "tenderness"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "corpus luteum",
+      "hints": [
+        "ring",
+        "fire",
+        "ovary",
+        "progesterone"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "folliculometry",
+      "hints": [
+        "dominant",
+        "follicle",
+        "ovulation",
+        "ultrasound"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "anti-mullerian hormone",
+      "hints": [
+        "amh",
+        "ovarian",
+        "reserve",
+        "infertility"
+      ],
+      "entityType": "TEST",
+      "code": "83084-4",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "beta hcg",
+      "hints": [
+        "pregnancy",
+        "ectopic",
+        "doubling",
+        "serum"
+      ],
+      "entityType": "TEST",
+      "code": "21198-7",
+      "codeSystem": "LOINC"
+    },
+    {
+      "term": "Oxytocin",
+      "hints": [
+        "uterotonic",
+        "labor",
+        "hemorrhage",
+        "iv"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Misoprostol",
+      "hints": [
+        "prostaglandin",
+        "cervical",
+        "hemorrhage",
+        "mcg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Dinoprostone",
+      "hints": [
+        "cervical",
+        "ripening",
+        "gel",
+        "induction"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Methylergometrine",
+      "hints": [
+        "uterotonic",
+        "postpartum",
+        "hemorrhage",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Carboprost",
+      "hints": [
+        "hemorrhage",
+        "atony",
+        "prostaglandin",
+        "im"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Magnesium sulfate",
+      "hints": [
+        "eclampsia",
+        "preeclampsia",
+        "seizure",
+        "prophylaxis"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Labetalol",
+      "hints": [
+        "pregnancy",
+        "hypertension",
+        "preeclampsia",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Methyldopa",
+      "hints": [
+        "pregnancy",
+        "hypertension",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Doxylamine",
+      "hints": [
+        "pyridoxine",
+        "nausea",
+        "pregnancy",
+        "vomiting"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Progesterone",
+      "hints": [
+        "luteal",
+        "support",
+        "threatened",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Dydrogesterone",
+      "hints": [
+        "luteal",
+        "miscarriage",
+        "progestin",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Norethisterone",
+      "hints": [
+        "bleeding",
+        "menorrhagia",
+        "progestin",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Medroxyprogesterone",
+      "hints": [
+        "progestin",
+        "amenorrhea",
+        "contraception",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Letrozole",
+      "hints": [
+        "ovulation",
+        "induction",
+        "pcos",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Clomiphene",
+      "hints": [
+        "ovulation",
+        "induction",
+        "infertility",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Cabergoline",
+      "hints": [
+        "hyperprolactinemia",
+        "lactation",
+        "suppression",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mefenamic acid",
+      "hints": [
+        "dysmenorrhea",
+        "menorrhagia",
+        "cramps",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Clotrimazole",
+      "hints": [
+        "vaginal",
+        "pessary",
+        "candidiasis",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Isoxsuprine",
+      "hints": [
+        "tocolytic",
+        "uterine",
+        "relaxant",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Betamethasone",
+      "hints": [
+        "fetal",
+        "lung",
+        "maturity",
+        "preterm"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "laparoscopy",
+      "hints": [
+        "diagnostic",
+        "endometriosis",
+        "ovarian",
+        "tubal"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "vaginal birth after cesarean",
+      "hints": [
+        "vbac",
+        "tolac",
+        "scar",
+        "uterus"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "premature rupture of membranes",
+      "hints": [
+        "prom",
+        "pprom",
+        "leaking",
+        "liquor"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O42.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "occiput anterior",
+      "hints": [
+        "presentation",
+        "vertex",
+        "labor",
+        "position"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "occiput posterior",
+      "hints": [
+        "back",
+        "labor",
+        "rotation",
+        "delivery"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O64.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "deep transverse arrest",
+      "hints": [
+        "labor",
+        "second",
+        "stage",
+        "cesarean"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O64.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cephalopelvic disproportion",
+      "hints": [
+        "cpd",
+        "obstructed",
+        "labor",
+        "cesarean"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O65.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "scar dehiscence",
+      "hints": [
+        "previous",
+        "lscs",
+        "uterine",
+        "tenderness"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O71.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "uterine rupture",
+      "hints": [
+        "previous",
+        "cesarean",
+        "fetal",
+        "distress"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O71.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "velamentous cord insertion",
+      "hints": [
+        "vasa",
+        "previa",
+        "placenta",
+        "doppler"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O43.12",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "succenturiate lobe",
+      "hints": [
+        "accessory",
+        "placenta",
+        "retained",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O43.19",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "single umbilical artery",
+      "hints": [
+        "sua",
+        "two-vessel",
+        "cord",
+        "anomaly"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q27.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "twin-to-twin transfusion",
+      "hints": [
+        "ttts",
+        "monochorionic",
+        "quintero",
+        "amniotic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O43.02",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "monochorionic diamniotic",
+      "hints": [
+        "mcda",
+        "twin",
+        "t-sign",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O30.04",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dichorionic diamniotic",
+      "hints": [
+        "dcda",
+        "twin",
+        "lambda",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O30.04",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "umbilical artery doppler",
+      "hints": [
+        "absent",
+        "reversed",
+        "end-diastolic",
+        "iugr"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "middle cerebral artery",
+      "hints": [
+        "mca",
+        "psv",
+        "brain",
+        "sparing"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "ductus venosus",
+      "hints": [
+        "a-wave",
+        "doppler",
+        "fetal",
+        "iugr"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "uterine artery notching",
+      "hints": [
+        "preeclampsia",
+        "screening",
+        "doppler",
+        "resistance"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "fetal echocardiography",
+      "hints": [
+        "four-chamber",
+        "outflow",
+        "tracts",
+        "anomaly"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "amniocentesis",
+      "hints": [
+        "karyotype",
+        "chromosomal",
+        "fluid",
+        "prenatal"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "chorionic villus sampling",
+      "hints": [
+        "cvs",
+        "karyotype",
+        "first",
+        "trimester"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "non-invasive prenatal testing",
+      "hints": [
+        "nipt",
+        "cell-free",
+        "dna",
+        "trisomy"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "quadruple marker",
+      "hints": [
+        "afp",
+        "hcg",
+        "estriol",
+        "inhibin"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "double marker",
+      "hints": [
+        "papp-a",
+        "beta",
+        "hcg",
+        "screening"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "apgar score",
+      "hints": [
+        "neonatal",
+        "one",
+        "five",
+        "minutes"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "meconium-stained liquor",
+      "hints": [
+        "msl",
+        "fetal",
+        "distress",
+        "aspiration"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O77.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "fetal bradycardia",
+      "hints": [
+        "ctg",
+        "decelerations",
+        "distress",
+        "bpm"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O76",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "late decelerations",
+      "hints": [
+        "uteroplacental",
+        "insufficiency",
+        "ctg",
+        "contraction"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "variable decelerations",
+      "hints": [
+        "cord",
+        "compression",
+        "ctg",
+        "amnioinfusion"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "vacuum extraction",
+      "hints": [
+        "ventouse",
+        "kiwi",
+        "cup",
+        "instrumental"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "forceps delivery",
+      "hints": [
+        "wrigley",
+        "outlet",
+        "instrumental",
+        "episiotomy"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "perineal tear",
+      "hints": [
+        "third",
+        "fourth",
+        "degree",
+        "sphincter"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O70.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vulvar hematoma",
+      "hints": [
+        "postpartum",
+        "swelling",
+        "pain",
+        "episiotomy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O71.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "breast engorgement",
+      "hints": [
+        "lactation",
+        "postpartum",
+        "expression",
+        "warm"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O92.79",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "breast abscess",
+      "hints": [
+        "lactational",
+        "fluctuant",
+        "incision",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O91.12",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "inverted nipple",
+      "hints": [
+        "breastfeeding",
+        "syringe",
+        "lactation",
+        "retraction"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O92.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "septic abortion",
+      "hints": [
+        "fever",
+        "foul",
+        "discharge",
+        "antibiotics"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O03.87",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "recurrent pregnancy loss",
+      "hints": [
+        "apla",
+        "thrombophilia",
+        "karyotype",
+        "miscarriage"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N96",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "antiphospholipid syndrome",
+      "hints": [
+        "lupus",
+        "anticoagulant",
+        "cardiolipin",
+        "heparin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D68.61",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "asherman syndrome",
+      "hints": [
+        "intrauterine",
+        "adhesions",
+        "amenorrhea",
+        "hysteroscopy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N85.6",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bicornuate uterus",
+      "hints": [
+        "mullerian",
+        "anomaly",
+        "preterm",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q51.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "septate uterus",
+      "hints": [
+        "hysteroscopic",
+        "metroplasty",
+        "miscarriage",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q51.28",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cervical intraepithelial neoplasia",
+      "hints": [
+        "cin",
+        "colposcopy",
+        "leep",
+        "hpv"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N87.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cervical carcinoma",
+      "hints": [
+        "postcoital",
+        "bleeding",
+        "squamous",
+        "biopsy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C53.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "endometrial carcinoma",
+      "hints": [
+        "postmenopausal",
+        "bleeding",
+        "adenocarcinoma",
+        "biopsy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C54.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ovarian carcinoma",
+      "hints": [
+        "ca-125",
+        "ascites",
+        "omental",
+        "staging"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C56.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mucinous cystadenoma ovary",
+      "hints": [
+        "multilocular",
+        "ovarian",
+        "cyst",
+        "surgery"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D27.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "serous cystadenoma",
+      "hints": [
+        "unilocular",
+        "ovarian",
+        "cyst",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D27.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "meigs syndrome",
+      "hints": [
+        "ovarian",
+        "fibroma",
+        "ascites",
+        "hydrothorax"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D27.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "corpus luteum cyst",
+      "hints": [
+        "hemorrhagic",
+        "lace-like",
+        "ovary",
+        "ultrasound"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N83.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ovarian hyperstimulation",
+      "hints": [
+        "ohss",
+        "ivf",
+        "ascites",
+        "gonadotropins"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N98.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "intrauterine insemination",
+      "hints": [
+        "iui",
+        "ovulation",
+        "infertility",
+        "follicle"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "in vitro fertilization",
+      "hints": [
+        "ivf",
+        "embryo",
+        "transfer",
+        "oocyte"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "azoospermia",
+      "hints": [
+        "semen",
+        "analysis",
+        "infertility",
+        "fsh"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N46.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "oligoasthenoteratozoospermia",
+      "hints": [
+        "semen",
+        "motility",
+        "morphology",
+        "infertility"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N46.11",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "intrauterine contraceptive device",
+      "hints": [
+        "iucd",
+        "copper-t",
+        "mirena",
+        "strings"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "levonorgestrel",
+      "hints": [
+        "mirena",
+        "emergency",
+        "contraception",
+        "iud"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "ethinyl estradiol",
+      "hints": [
+        "combined",
+        "oral",
+        "contraceptive",
+        "pill"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "drospirenone",
+      "hints": [
+        "pcos",
+        "contraceptive",
+        "antiandrogenic",
+        "pill"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "cyproterone acetate",
+      "hints": [
+        "hirsutism",
+        "pcos",
+        "acne",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "myo-inositol",
+      "hints": [
+        "pcos",
+        "insulin",
+        "ovulation",
+        "sachet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "mifepristone",
+      "hints": [
+        "medical",
+        "termination",
+        "misoprostol",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "methotrexate ectopic",
+      "hints": [
+        "unruptured",
+        "ectopic",
+        "hcg",
+        "protocol"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "ormeloxifene",
+      "hints": [
+        "centchroman",
+        "menorrhagia",
+        "aub",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "ulipristal",
+      "hints": [
+        "fibroid",
+        "emergency",
+        "contraception",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "leuprolide",
+      "hints": [
+        "gnrh",
+        "agonist",
+        "endometriosis",
+        "fibroid"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "dienogest",
+      "hints": [
+        "endometriosis",
+        "pelvic",
+        "pain",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "danazol",
+      "hints": [
+        "endometriosis",
+        "fibrocystic",
+        "androgenic",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "atrophic vaginitis",
+      "hints": [
+        "postmenopausal",
+        "dryness",
+        "estrogen",
+        "cream"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N95.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lichen sclerosus",
+      "hints": [
+        "vulvar",
+        "pruritus",
+        "porcelain",
+        "clobetasol"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L90.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bartholinitis",
+      "hints": [
+        "labial",
+        "swelling",
+        "marsupialization",
+        "abscess"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N75.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vesicovaginal fistula",
+      "hints": [
+        "vvf",
+        "incontinence",
+        "urine",
+        "repair"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N82.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rectovaginal fistula",
+      "hints": [
+        "flatus",
+        "stool",
+        "vagina",
+        "repair"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N82.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "enterocele",
+      "hints": [
+        "posterior",
+        "vault",
+        "prolapse",
+        "bowel"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N81.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sacrocolpopexy",
+      "hints": [
+        "vault",
+        "prolapse",
+        "mesh",
+        "laparoscopic"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "colporrhaphy",
+      "hints": [
+        "anterior",
+        "posterior",
+        "cystocele",
+        "repair"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "tubal ligation",
+      "hints": [
+        "sterilization",
+        "pomeroy",
+        "laparoscopic",
+        "clips"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "uterine artery embolization",
+      "hints": [
+        "uae",
+        "fibroid",
+        "leiomyoma",
+        "interventional"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "leep procedure",
+      "hints": [
+        "loop",
+        "electrosurgical",
+        "cin",
+        "cervix"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "conization",
+      "hints": [
+        "cold",
+        "knife",
+        "cervix",
+        "cin"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "paracervical block",
+      "hints": [
+        "analgesia",
+        "hysteroscopy",
+        "cervix",
+        "lidocaine"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "kleihauer-betke",
+      "hints": [
+        "fetomaternal",
+        "hemorrhage",
+        "anti-d",
+        "test"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "ferning test",
+      "hints": [
+        "amniotic",
+        "fluid",
+        "prom",
+        "microscopy"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "nitrazine test",
+      "hints": [
+        "ph",
+        "amniotic",
+        "fluid",
+        "prom"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "bishop scoring",
+      "hints": [
+        "cervical",
+        "ripening",
+        "induction",
+        "labor"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "partograph",
+      "hints": [
+        "active",
+        "labor",
+        "cervical",
+        "alert"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "active management third stage",
+      "hints": [
+        "amtsl",
+        "oxytocin",
+        "postpartum",
+        "hemorrhage"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "b-lynch suture",
+      "hints": [
+        "compression",
+        "uterine",
+        "atony",
+        "hemorrhage"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "bakri balloon",
+      "hints": [
+        "tamponade",
+        "postpartum",
+        "hemorrhage",
+        "uterus"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "uterine artery ligation",
+      "hints": [
+        "o-leary",
+        "postpartum",
+        "hemorrhage",
+        "cesarean"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "external cephalic version",
+      "hints": [
+        "ecv",
+        "breech",
+        "term",
+        "ultrasound"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "mcroberts maneuver",
+      "hints": [
+        "shoulder",
+        "dystocia",
+        "suprapubic",
+        "delivery"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "zavanelli maneuver",
+      "hints": [
+        "shoulder",
+        "dystocia",
+        "cephalic",
+        "cesarean"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "kleihauer-betke test",
+      "hints": [
+        "fetomaternal",
+        "bleed",
+        "anti-d",
+        "rh"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "indirect antiglobulin test",
+      "hints": [
+        "ict",
+        "rh",
+        "negative",
+        "antibody"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "group b streptococcus",
+      "hints": [
+        "gbs",
+        "rectovaginal",
+        "swab",
+        "penicillin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B95.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "torch screening",
+      "hints": [
+        "toxoplasma",
+        "rubella",
+        "cmv",
+        "herpes"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "gestational trophoblastic",
+      "hints": [
+        "gtn",
+        "hcg",
+        "molar",
+        "choriocarcinoma"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O01.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "choriocarcinoma",
+      "hints": [
+        "hcg",
+        "methotrexate",
+        "molar",
+        "metastasis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C58",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hyperreactio luteinalis",
+      "hints": [
+        "theca",
+        "lutein",
+        "cysts",
+        "hcg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N83.29",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "puppp rash",
+      "hints": [
+        "pruritic",
+        "urticarial",
+        "papules",
+        "pregnancy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O26.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pemphigoid gestationis",
+      "hints": [
+        "bullous",
+        "pregnancy",
+        "periumbilical",
+        "pruritus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "O26.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pelvic floor physiotherapy",
+      "hints": [
+        "kegel",
+        "prolapse",
+        "incontinence",
+        "exercises"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "ring pessary",
+      "hints": [
+        "uterine",
+        "prolapse",
+        "pelvic",
+        "conservative"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "tension-free vaginal tape",
+      "hints": [
+        "tvt",
+        "tot",
+        "stress",
+        "incontinence"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "ovarian drilling",
+      "hints": [
+        "laparoscopic",
+        "pcos",
+        "clomiphene",
+        "infertility"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "controlled ovarian hyperstimulation",
+      "hints": [
+        "gonadotropins",
+        "ivf",
+        "follicles",
+        "estradiol"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "intracytoplasmic sperm injection",
+      "hints": [
+        "icsi",
+        "ivf",
+        "male",
+        "infertility"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "endometrial receptivity",
+      "hints": [
+        "era",
+        "implantation",
+        "window",
+        "ivf"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "basal body temperature",
+      "hints": [
+        "ovulation",
+        "progesterone",
+        "luteal",
+        "chart"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "cervical mucus",
+      "hints": [
+        "spinnbarkeit",
+        "ferning",
+        "ovulation",
+        "estrogens"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "postcoital test",
+      "hints": [
+        "sims-huhner",
+        "cervical",
+        "mucus",
+        "sperm"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "uterine septum",
+      "hints": [
+        "hysteroscopic",
+        "resection",
+        "miscarriage",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q51.28",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "unicornuate uterus",
+      "hints": [
+        "rudimentary",
+        "horn",
+        "mullerian",
+        "renal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q51.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "uterus didelphys",
+      "hints": [
+        "double",
+        "cervix",
+        "vaginal",
+        "septum"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q51.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "imperforate hymen",
+      "hints": [
+        "hematocolpos",
+        "cyclic",
+        "pain",
+        "primary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q52.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mayer-rokitansky-kuster",
+      "hints": [
+        "mrkh",
+        "vaginal",
+        "agenesis",
+        "amenorrhea"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q51.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "premature ovarian insufficiency",
+      "hints": [
+        "fsh",
+        "amenorrhea",
+        "estrogen",
+        "menopause"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E28.39",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hormone replacement therapy",
+      "hints": [
+        "hrt",
+        "hot",
+        "flashes",
+        "menopause"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "vasomotor symptoms",
+      "hints": [
+        "hot",
+        "flashes",
+        "night",
+        "sweats"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N95.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "fibrocystic breast",
+      "hints": [
+        "mastalgia",
+        "cyclic",
+        "nodularity",
+        "evening"
+      ],
+      "entityType": "PROBLEM",
+      "code": "N60.19",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "intraductal papilloma",
+      "hints": [
+        "bloody",
+        "nipple",
+        "discharge",
+        "breast"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D24.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "granulosa cell tumor",
+      "hints": [
+        "call-exner",
+        "inhibin",
+        "estrogen",
+        "ovary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D39.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dysgerminoma",
+      "hints": [
+        "ldh",
+        "germ",
+        "cell",
+        "ovary"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C56.9",
+      "codeSystem": "ICD-10"
+    }
+  ]
+}

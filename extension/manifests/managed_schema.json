@@ -1,0 +1,126 @@
+{
+  "type": "object",
+  "properties": {
+    "serverUrl": {
+      "title": "OOSAI-Lite Intranet Server URL",
+      "description": "Hospital intranet URL of the OOSAI-Lite thin backend (e.g. http://10.10.5.10:8787 or https://oosai.hospital.local).",
+      "type": "string"
+    },
+    "enrollmentKey": {
+      "title": "Workstation Enrollment Key",
+      "description": "Hospital IT workstation enrollment key used once for silent cryptographic ECDSA device registration.",
+      "type": "string"
+    },
+    "workstationName": {
+      "title": "Workstation Name",
+      "description": "Optional workstation identifier shown in the IT Audit Console (e.g. RAD-ROOM-02, OP-DESK-11).",
+      "type": "string"
+    },
+    "allowedDomains": {
+      "title": "Extra Allowed Clinical Domains",
+      "description": "Additional non-intranet domains approved by Hospital IT for dictation (e.g. pacs.vendor.com, *.cloudrad.org).",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "termCorrections": {
+      "title": "Medical & Radiology Term Corrections",
+      "description": "Optional list of spoken-to-corrected phrase replacements applied locally to transcripts.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": { "type": "string" },
+          "to": { "type": "string" }
+        },
+        "required": ["from", "to"]
+      }
+    },
+    "whisperModel": {
+      "title": "Offline Whisper Model",
+      "description": "Local in-browser WASM Whisper model identifier (default: Xenova/whisper-base.en).",
+      "type": "string",
+      "enum": [
+        "Xenova/whisper-base.en",
+        "Xenova/whisper-tiny.en"
+      ]
+    },
+    "defaultMode": {
+      "title": "Default Dictation Mode",
+      "description": "Default mode when clicking the floating mic button.",
+      "type": "string",
+      "enum": [
+        "voice-typing",
+        "dictation-panel"
+      ]
+    },
+    "modelProfile": {
+      "title": "Client AI Model Profile",
+      "description": "Hardware/accuracy tier for local STT + NER models ('auto' selects best fit within budget).",
+      "type": "string",
+      "enum": [
+        "auto",
+        "pro-webgpu-fp16",
+        "pro-webgpu-fp32",
+        "standard-cpu",
+        "accent-cpu",
+        "lite"
+      ],
+      "default": "auto"
+    },
+    "sttModel": {
+      "title": "Explicit Offline STT Model",
+      "description": "Optional explicit STT model ID from model catalog (empty uses whisperModel legacy key or modelProfile).",
+      "type": "string",
+      "default": ""
+    },
+    "nerModel": {
+      "title": "Offline Clinical NER Model",
+      "description": "Local in-browser ONNX clinical NER model identifier ('auto' uses Phase-0 locked default).",
+      "type": "string",
+      "enum": [
+        "auto",
+        "onnx-community/biomedical-ner-all-ONNX",
+        "onnx-community/Medical-NER-ONNX"
+      ],
+      "default": "auto"
+    },
+    "enableMedicalExtraction": {
+      "title": "Enable Clinical Entity Extraction",
+      "description": "Enable local client-side clinical entity extraction (NegEx/ConText, attributes, hybrid Smart Fill).",
+      "type": "boolean",
+      "default": true
+    },
+    "enableSemanticLinking": {
+      "title": "Enable Semantic Concept Linking (SapBERT)",
+      "description": "Opt-in read-only SapBERT [CLS] UMLS/ICD-10 concept suggestion linking for low-confidence terms.",
+      "type": "boolean",
+      "default": false
+    },
+    "maxClientModelBudgetMB": {
+      "title": "Max Client Model Cache Budget (MB)",
+      "description": "Maximum client OPFS/CacheStorage budget in MiB for all downloaded models (256..1024, default 1000).",
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 1024,
+      "default": 1000
+    },
+    "micProfile": {
+      "title": "Microphone Capture Profile",
+      "description": "Audio capture profile ('standard' enables browser DSP; 'headset' disables browser AGC/NS for clinical headset mics).",
+      "type": "string",
+      "enum": [
+        "standard",
+        "headset"
+      ],
+      "default": "standard"
+    },
+    "autoPreloadModels": {
+      "title": "Auto-Preload Configured Models",
+      "description": "Automatically preload configured local AI models into OPFS cache on extension startup.",
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

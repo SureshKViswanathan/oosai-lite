@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>OOSAI-Lite Settings</title>
+  <link rel="stylesheet" href="./options.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <div>
+        <h1>OOSAI-Lite Settings</h1>
+        <p class="sub">100% Local In-Browser WASM &amp; WebGPU Clinical AI &bull; Zero Audio Leaves Your Computer</p>
+      </div>
+      <div class="head-badges">
+        <span id="hardwareBadge" class="pill pill-hw" data-testid="oosai-hardware-badge">Probing Hardware...</span>
+        <span id="policyBadge" class="pill">Checking...</span>
+      </div>
+    </header>
+
+    <section class="card" data-testid="oosai-cache-card">
+      <div class="card-head">
+        <h2>Local Hardware &amp; OPFS Model Cache (&le; 1 GB)</h2>
+        <span id="cacheBackendBadge" class="pill pill-muted">OPFS</span>
+      </div>
+      <div id="hardwareDetails" class="hint" style="margin-bottom:10px;">Detecting WebGPU, WASM threads &amp; local storage...</div>
+
+      <div class="meter-block">
+        <div class="meter-head">
+          <span>Client Model Cache Budget</span>
+          <strong id="cacheBudgetText" data-testid="oosai-cache-budget-text">0 MB / 1,000 MB</strong>
+        </div>
+        <div class="progress-track">
+          <div id="cacheBudgetBar" class="progress-fill" style="width:0%;"></div>
+        </div>
+        <div class="hint">Default 1,000 MB &bull; Hard policy ceiling 1,024 MB (1 GB). Inactive models auto-evict cleanly.</div>
+      </div>
+
+      <div id="cachedModelsList" class="cached-models"></div>
+
+      <div id="downloadProgressWrap" class="download-box hidden" data-testid="oosai-download-progress">
+        <div class="meter-head">
+          <span id="downloadProgressLabel">Downloading model...</span>
+          <strong id="downloadProgressMeta">0%</strong>
+        </div>
+        <div class="progress-track">
+          <div id="downloadProgressBar" class="progress-fill active" style="width:0%;"></div>
+        </div>
+        <div class="row-actions" style="margin-top:8px;">
+          <button id="btnCancelDownload" class="danger" type="button" data-testid="oosai-cancel-download">Cancel</button>
+        </div>
+      </div>
+
+      <div class="row-actions">
+        <button id="btnClearInactiveModels" class="ghost" type="button" data-testid="oosai-clear-inactive">Clear Inactive Models</button>
+        <button id="btnRefreshCache" class="ghost" type="button">Refresh Status</button>
+      </div>
+      <div id="cacheMsg" class="msg"></div>
+    </section>
+
+    <section class="card">
+      <h2>Dictation Workflow &amp; Client AI Models</h2>
+      <div id="prefsManagedNote" class="hint managed-note hidden">
+        Locked fields below are enforced by Browser Enterprise Managed Policy.
+      </div>
+      <div id="sttModelPolicyBadge" class="hint managed-note hidden" data-testid="oosai-stt-locked-badge"></div>
+      <div class="field">
+        <label for="defaultMode">Default mode when clicking the floating Mic button</label>
+        <select id="defaultMode">
+          <option value="voice-typing">Voice Typing — insert text directly at cursor</option>
+          <option value="dictation-panel">Dictation Panel — review &amp; edit before inserting</option>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="modelProfile">Client AI Model Profile</label>
+          <select id="modelProfile" data-testid="oosai-model-profile">
+            <option value="auto">Auto (Hardware-Selected)</option>
+            <option value="pro-webgpu-fp16">Pro WebGPU FP16 (Whisper Large v3 Turbo)</option>
+            <option value="pro-webgpu-fp32">Pro WebGPU FP32 (Whisper Large v3 Turbo Q4)</option>
+            <option value="standard-cpu">Standard CPU (Whisper Small 4-Thread WASM)</option>
+            <option value="accent-cpu">Accent-Resilient CPU (Whisper Small + Bias)</option>
+            <option value="lite">Lite CPU (Whisper Base EN 1-Thread)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="nerModel">Clinical NER Model</label>
+          <select id="nerModel" data-testid="oosai-ner-model">
+            <option value="auto">Auto (Biomedical NER All — 65 MB)</option>
+            <option value="onnx-community/biomedical-ner-all-ONNX">Biomedical NER All (65 MB, Fast)</option>
+            <option value="onnx-community/Medical-NER-ONNX">Medical NER (221 MB, Detailed)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="micProfile">Microphone Capture Profile</label>
+          <select id="micProfile" data-testid="oosai-mic-profile">
+            <option value="standard">Standard (Browser AGC / Noise Suppression)</option>
+            <option value="headset">Clinical Dictation Headset (Raw / No AGC)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="maxClientModelBudgetMB">Max Client Cache Budget (MB, 256&ndash;1024)</label>
+          <input id="maxClientModelBudgetMB" type="number" min="256" max="1024" step="16" value="1000" data-testid="oosai-budget-mb" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="whisperModel">Legacy Fallback Whisper Model (optional override when Profile is Auto)</label>
+        <select id="whisperModel">
+          <option value="">Auto (Managed by Profile)</option>
+          <option value="Xenova/whisper-base.en">Whisper Base English (Legacy Override)</option>
+          <option value="Xenova/whisper-tiny.en">Whisper Tiny English (Lighter Legacy Override)</option>
+        </select>
+        <div class="hint">Leave on Auto to let the Hardware Profile select the optimal local model. Models download once from your hospital server and cache in browser OPFS.</div>
+      </div>
+      <div id="projectedBudgetHint" class="hint" data-testid="oosai-projected-budget" style="margin-bottom:10px;"></div>
+
+      <div class="checks">
+        <label class="check-row">
+          <input id="enableMedicalExtraction" type="checkbox" checked data-testid="oosai-enable-extraction" />
+          <span><strong>Enable Medical Entity Extraction</strong> &mdash; NegEx/ConText badges, attributes &amp; Hybrid Smart Fill</span>
+        </label>
+        <label class="check-row">
+          <input id="enableSemanticLinking" type="checkbox" data-testid="oosai-enable-semantic" />
+          <span><strong>Enable Semantic Concept Linking (SapBERT, Opt-In)</strong> &mdash; Read-only UMLS/ICD code suggestions (~120 MB extra)</span>
+        </label>
+        <label class="check-row">
+          <input id="autoPreloadModels" type="checkbox" data-testid="oosai-auto-preload" />
+          <span><strong>Auto-Preload Configured Models</strong> on browser startup</span>
+        </label>
+      </div>
+
+      <div class="row-actions">
+        <button id="btnSavePrefs" class="primary" type="button">Save Preferences</button>
+        <button id="btnWarmupModel" class="ghost" type="button">Preload Model Now</button>
+        <button id="btnMicSetup" class="ghost" type="button">Enable / Test Microphone</button>
+      </div>
+      <div id="prefsMsg" class="msg"></div>
+    </section>
+
+    <section class="card">
+      <h2>Keyboard Shortcuts</h2>
+      <div id="shortcutsList" class="shortcuts"></div>
+      <p class="hint">
+        You can customize shortcuts anytime in your browser&rsquo;s extension shortcut settings
+        (Chrome/Edge: <code>chrome://extensions/shortcuts</code>, Firefox: Add-ons &rarr; Manage Extension Shortcuts).
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Medical &amp; Radiology Term Corrections</h2>
+        <span id="termsCount" class="pill pill-muted">0 active rules</span>
+      </div>
+      <p class="hint">
+        Enter one rule per line as <code>spoken phrase =&gt; replacement</code> (e.g. <code>plural effusion =&gt; pleural effusion</code>).
+        Rules merge on top of the built-in radiology/clinical list and any Hospital IT list. To disable a built-in rule, leave the right side blank (<code>phrase =&gt;</code>).
+      </p>
+      <textarea id="userTerms" rows="8" placeholder="plural effusion => pleural effusion&#10;new mo thorax => pneumothorax"></textarea>
+      <div class="row-actions">
+        <button id="btnSaveTerms" class="primary" type="button">Save Term Corrections</button>
+        <button id="btnSyncTerms" class="ghost" type="button">Sync Hospital List</button>
+      </div>
+      <div id="termsMsg" class="msg"></div>
+      <div id="termServerStatus" class="hint" style="margin-top:8px;"></div>
+      <details class="sub-details">
+        <summary>Teach a New Medical Term to Hospital Review Queue</summary>
+        <div class="field" style="margin-top:8px;">
+          <label for="optTeachFrom">Spoken / Mis-heard Phrase (letters only, no PHI/digits)</label>
+          <input id="optTeachFrom" placeholder="e.g. sub carinal" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="optTeachTo">Correct Medical Term</label>
+          <input id="optTeachTo" placeholder="e.g. subcarinal" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="optTeachPack">Specialty Pack</label>
+          <select id="optTeachPack">
+            <option value="general-medicine">General Medicine</option>
+            <option value="radiology">Radiology</option>
+            <option value="cardiology">Cardiology</option>
+            <option value="obg">OBG</option>
+            <option value="orthopedics">Orthopedics</option>
+            <option value="neurology">Neurology</option>
+            <option value="custom-hospital">Custom Hospital</option>
+          </select>
+        </div>
+        <div class="row-actions">
+          <button id="btnOptTeachSubmit" class="primary" type="button">Submit Term to Hospital IT Queue</button>
+        </div>
+        <div id="optTeachMsg" class="msg"></div>
+      </details>
+      <details class="sub-details">
+        <summary>View built-in &amp; hospital active corrections</summary>
+        <pre id="effectiveTermsPreview" class="preview"></pre>
+      </details>
+    </section>
+
+    <details class="card" id="itSection">
+      <summary class="it-summary">Hospital IT Configuration (Administrators Only)</summary>
+      <div id="itManagedNote" class="hint managed-note hidden">
+        This workstation is configured via Browser Enterprise Managed Policy. Server and enrollment settings are read-only here.
+      </div>
+      <div class="field">
+        <label for="itServerUrl">Intranet Server URL</label>
+        <input id="itServerUrl" placeholder="http://10.10.5.10:8787" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="itEnrollKey">Workstation Enrollment Key (first-time setup)</label>
+        <input id="itEnrollKey" type="password" placeholder="Provided by Hospital IT" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="itWorkstationName">Workstation Name (optional)</label>
+        <input id="itWorkstationName" placeholder="e.g. RAD-ROOM-01" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="itAllowedDomains">Extra Approved Domains (one per line, e.g. cloud radiology / PACS vendor)</label>
+        <textarea id="itAllowedDomains" rows="3" placeholder="pacs.vendor.com&#10;*.cloudrad.org"></textarea>
+        <div class="hint">Intranet &amp; private-network sites are enabled by default. Public internet sites not listed here stay inert.</div>
+      </div>
+      <div class="row-actions">
+        <button id="btnSaveIt" class="primary" type="button">Save &amp; Connect Workstation</button>
+        <button id="btnGrantDomains" class="ghost" type="button">Enable Auto-Mic on Extra Domains</button>
+      </div>
+      <div id="itStatusLine" class="hint" style="margin-top:8px;"></div>
+      <div id="itMsg" class="msg"></div>
+    </details>
+  </main>
+  <script type="module" src="./options.js"></script>
+</body>
+</html>

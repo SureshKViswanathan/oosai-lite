@@ -1,0 +1,136 @@
+name: CI — Build, Lint, Test & Docker Smoke
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+      - release
+      - 'release/**'
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Build, Lint, Unit Tests & Container Smoke Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build WASM VAD & MV3 extensions
+        run: npm run build
+
+      - name: Run static security & syntax linter
+        run: npm run lint
+
+      - name: Run unit test suite
+        run: npm run test:unit
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image (CI validation)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          load: true
+          tags: oosai-lite:ci-smoke
+          build-args: |
+            APP_VERSION=ci
+            BUILD_TAG=ci-${{ github.run_number }}
+            VCS_REF=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test hardened read-only container
+        run: |
+          set -euo pipefail
+          CID=""
+          cleanup() {
+            if [ -n "$CID" ]; then
+              docker rm -f "$CID" >/dev/null 2>&1 || true
+            fi
+            docker volume rm oosai_ci_db oosai_ci_models oosai_ci_backups >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker volume create oosai_ci_db >/dev/null
+          docker volume create oosai_ci_models >/dev/null
+          docker volume create oosai_ci_backups >/dev/null
+
+          JWT_SECRET="$(openssl rand -hex 32)"
+          ENROLL_KEY="$(openssl rand -base64 24 | tr -d '=+/')"
+
+          CID="$(docker run -d \
+            --name oosai-ci-smoke \
+            --init \
+            --read-only \
+            --tmpfs /tmp:size=64m,noexec,nosuid \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -p 127.0.0.1:18787:8787 \
+            -e OOSAI_JWT_SECRET="$JWT_SECRET" \
+            -e OOSAI_ENROLLMENT_KEY="$ENROLL_KEY" \
+            -e OOSAI_SKIP_PREFLIGHT=1 \
+            -v oosai_ci_db:/var/lib/oosai-lite/db \
+            -v oosai_ci_models:/var/lib/oosai-lite/models \
+            -v oosai_ci_backups:/var/backups/oosai-lite \
+            oosai-lite:ci-smoke)"
+
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:18787/api/v1/health >/tmp/health.json 2>/dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+
+          cat /tmp/health.json
+          node -e "
+            const h = JSON.parse(require('node:fs').readFileSync('/tmp/health.json', 'utf8'));
+            if (h.status !== 'ok' || h.gpuRequired !== false || h.zeroAudioPolicy !== true) {
+              throw new Error('Unexpected health payload: ' + JSON.stringify(h));
+            }
+          "
+
+          # Verify /admin console responds 200
+          curl -fsS -o /dev/null http://127.0.0.1:18787/admin
+
+          # Verify bundled extension zips exist in image
+          docker exec "$CID" ls -lh /app/extensions/zips/oosai-lite-chrome.zip \
+                                    /app/extensions/zips/oosai-lite-firefox.zip \
+                                    /app/extensions/zips/oosai-lite-safari.zip
+
+          # Verify CLI operations under read-only rootfs (bootstrap admin, audit chain, online WAL backup)
+          printf '%s\n' 'CiAdmin!Pass2026#9' | docker exec -i "$CID" \
+            manage-users bootstrap-admin \
+            --username it.admin --name "CI IT Admin" --password-stdin
+          docker exec "$CID" verify-audit
+          docker exec "$CID" backup
+          docker exec "$CID" manage-terms status
+
+          # Verify graceful SIGTERM shutdown exits cleanly (code 0)
+          docker stop -t 5 "$CID" >/dev/null
+          EXIT_CODE="$(docker inspect -f '{{.State.ExitCode}}' "$CID")"
+          echo "Container graceful exit code: $EXIT_CODE"
+          test "$EXIT_CODE" = "0"

@@ -1,0 +1,3325 @@
+{
+  "packKey": "neurology",
+  "displayName": "Neurology",
+  "enabled": 1,
+  "source": "builtin",
+  "description": "Curated Neurology, Stroke, Epilepsy, Movement Disorders, Neuromuscular & Neuro-Pharmacology Lexicon with ICD-10 & NLEM Metadata",
+  "promptTerms": [
+    "encephalopathy",
+    "neuropathy",
+    "myasthenia gravis",
+    "epilepsy",
+    "hemiparesis",
+    "dysarthria",
+    "aphasia",
+    "ataxia",
+    "nystagmus",
+    "papilledema",
+    "meningitis",
+    "glioblastoma",
+    "meningioma",
+    "demyelinating",
+    "parkinsonism",
+    "levetiracetam",
+    "carbamazepine",
+    "gabapentin",
+    "pregabalin",
+    "bradykinesia",
+    "thrombolysis",
+    "guillain-barre"
+  ],
+  "exactRules": [
+    {
+      "from": "en cephalo pathy",
+      "to": "encephalopathy",
+      "entityType": "PROBLEM",
+      "code": "G93.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "neuro pathy",
+      "to": "neuropathy",
+      "entityType": "PROBLEM",
+      "code": "G62.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "myas thenia",
+      "to": "myasthenia",
+      "entityType": "PROBLEM",
+      "code": "G70.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hemi paresis",
+      "to": "hemiparesis",
+      "entityType": "PROBLEM",
+      "code": "G81.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "dys arthria",
+      "to": "dysarthria",
+      "entityType": "PROBLEM",
+      "code": "R47.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "leve tiracetam",
+      "to": "Levetiracetam",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "hemi plegia",
+      "to": "hemiplegia",
+      "entityType": "PROBLEM",
+      "code": "G81.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "para paresis",
+      "to": "paraparesis",
+      "entityType": "PROBLEM",
+      "code": "G82.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "para plegia",
+      "to": "paraplegia",
+      "entityType": "PROBLEM",
+      "code": "G82.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "quadri paresis",
+      "to": "quadriparesis",
+      "entityType": "PROBLEM",
+      "code": "G82.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "papill edema",
+      "to": "papilledema",
+      "entityType": "PROBLEM",
+      "code": "H47.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "menin gitis",
+      "to": "meningitis",
+      "entityType": "PROBLEM",
+      "code": "G03.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "enceph alitis",
+      "to": "encephalitis",
+      "entityType": "PROBLEM",
+      "code": "G04.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "meningo encephalitis",
+      "to": "meningoencephalitis",
+      "entityType": "PROBLEM",
+      "code": "G04.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "glio blastoma",
+      "to": "glioblastoma",
+      "entityType": "PROBLEM",
+      "code": "C71.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "menin gioma",
+      "to": "meningioma",
+      "entityType": "PROBLEM",
+      "code": "D32.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "de myelinating",
+      "to": "demyelinating",
+      "entityType": "PROBLEM",
+      "code": "G37.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "parkin sonism",
+      "to": "parkinsonism",
+      "entityType": "PROBLEM",
+      "code": "G20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "brady kinesia",
+      "to": "bradykinesia",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "dys metria",
+      "to": "dysmetria",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "aniso coria",
+      "to": "anisocoria",
+      "entityType": "PROBLEM",
+      "code": "H57.02",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "neuro cysti cercosis",
+      "to": "neurocysticercosis",
+      "entityType": "PROBLEM",
+      "code": "B69.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "electro encephalo gram",
+      "to": "electroencephalogram",
+      "entityType": "TEST"
+    },
+    {
+      "from": "electro myography",
+      "to": "electromyography",
+      "entityType": "TEST"
+    },
+    {
+      "from": "carba mazepine",
+      "to": "Carbamazepine",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "ox carba zepine",
+      "to": "Oxcarbazepine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "gaba pentin",
+      "to": "Gabapentin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "pre gabalin",
+      "to": "Pregabalin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "laco samide",
+      "to": "Lacosamide",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "briva racetam",
+      "to": "Brivaracetam",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "lamo trigine",
+      "to": "Lamotrigine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "topira mate",
+      "to": "Topiramate",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "pheny toin",
+      "to": "Phenytoin",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "val proate",
+      "to": "Valproate",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "clo bazam",
+      "to": "Clobazam",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "levo dopa",
+      "to": "Levodopa",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "carbi dopa",
+      "to": "Carbidopa",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "prami pexole",
+      "to": "Pramipexole",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "ropini role",
+      "to": "Ropinirole",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "tri hexy phenidyl",
+      "to": "Trihexyphenidyl",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "pyridostig mine",
+      "to": "Pyridostigmine",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "sumatrip tan",
+      "to": "Sumatriptan",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "rizatrip tan",
+      "to": "Rizatriptan",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "fluna rizine",
+      "to": "Flunarizine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "ami triptyline",
+      "to": "Amitriptyline",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "duloxe tine",
+      "to": "Duloxetine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "done pezil",
+      "to": "Donepezil",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "meman tine",
+      "to": "Memantine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "hyper reflexia",
+      "to": "hyperreflexia",
+      "entityType": "PROBLEM",
+      "code": "R29.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "hypo reflexia",
+      "to": "hyporeflexia",
+      "entityType": "PROBLEM",
+      "code": "R29.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "a reflexia",
+      "to": "areflexia",
+      "entityType": "PROBLEM",
+      "code": "R29.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "ophthalmoplegia",
+      "to": "ophthalmoplegia",
+      "entityType": "PROBLEM",
+      "code": "H49.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "ophthalmo plegia",
+      "to": "ophthalmoplegia",
+      "entityType": "PROBLEM",
+      "code": "H49.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "fascicu lations",
+      "to": "fasciculations",
+      "entityType": "PROBLEM",
+      "code": "R25.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "pare sthesia",
+      "to": "paresthesia",
+      "entityType": "PROBLEM",
+      "code": "R20.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "allody nia",
+      "to": "allodynia",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "hydro cephalic",
+      "to": "hydrocephalic",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "cerebro vascular",
+      "to": "cerebrovascular",
+      "entityType": "PROBLEM"
+    }
+  ],
+  "canonicalTerms": [
+    {
+      "term": "encephalopathy",
+      "hints": [
+        "brain",
+        "confusion",
+        "hepatic",
+        "metabolic",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G93.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "neuropathy",
+      "hints": [
+        "peripheral",
+        "diabetic",
+        "numbness",
+        "tingling",
+        "nerve"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G62.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myasthenia",
+      "hints": [
+        "gravis",
+        "ptosis",
+        "weakness",
+        "neuromuscular"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G70.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemiparesis",
+      "hints": [
+        "weakness",
+        "stroke",
+        "infarct",
+        "left",
+        "right"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G81.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dysarthria",
+      "hints": [
+        "speech",
+        "slurred",
+        "stroke",
+        "cerebellar"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R47.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nystagmus",
+      "hints": [
+        "eyes",
+        "vertigo",
+        "cerebellar",
+        "vestibular"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H55.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "papilledema",
+      "hints": [
+        "optic",
+        "disc",
+        "intracranial",
+        "pressure",
+        "fundus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H47.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "meningitis",
+      "hints": [
+        "fever",
+        "neck",
+        "stiffness",
+        "csf",
+        "headache"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G03.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "encephalitis",
+      "hints": [
+        "brain",
+        "fever",
+        "seizure",
+        "csf",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G04.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "glioblastoma",
+      "hints": [
+        "brain",
+        "mass",
+        "enhancing",
+        "tumor",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "C71.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "meningioma",
+      "hints": [
+        "dural",
+        "brain",
+        "extra",
+        "axial",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "D32.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "demyelinating",
+      "hints": [
+        "white",
+        "matter",
+        "lesions",
+        "plaques",
+        "mri",
+        "spine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G37.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "parkinsonism",
+      "hints": [
+        "tremor",
+        "rigidity",
+        "bradykinesia",
+        "gait"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "Levetiracetam",
+      "hints": [
+        "seizure",
+        "epilepsy",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Carbamazepine",
+      "hints": [
+        "seizure",
+        "neuralgia",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Gabapentin",
+      "hints": [
+        "neuropathy",
+        "nerve",
+        "pain",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pregabalin",
+      "hints": [
+        "neuropathy",
+        "nerve",
+        "pain",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "ischemic stroke",
+      "hints": [
+        "infarct",
+        "thrombolysis",
+        "hemiparesis",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I63.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemorrhagic stroke",
+      "hints": [
+        "bleed",
+        "hypertension",
+        "hematoma",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I61.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "transient ischemic attack",
+      "hints": [
+        "tia",
+        "abcd2",
+        "aspirin",
+        "resolved"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G45.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "venous sinus thrombosis",
+      "hints": [
+        "headache",
+        "papilledema",
+        "mrv",
+        "anticoagulation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G08",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vertebrobasilar insufficiency",
+      "hints": [
+        "vertigo",
+        "diplopia",
+        "ataxia",
+        "posterior"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G45.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "moyamoya disease",
+      "hints": [
+        "puff",
+        "smoke",
+        "stenosis",
+        "angiography"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I67.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mechanical thrombectomy",
+      "hints": [
+        "large",
+        "vessel",
+        "occlusion",
+        "stent"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "epilepsy",
+      "hints": [
+        "seizure",
+        "eeg",
+        "levetiracetam",
+        "convulsion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G40.909",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "generalized tonic-clonic",
+      "hints": [
+        "gtcs",
+        "tongue",
+        "bite",
+        "postictal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G40.309",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "focal seizure",
+      "hints": [
+        "aura",
+        "automatisms",
+        "temporal",
+        "eeg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G40.209",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "absence seizure",
+      "hints": [
+        "petit",
+        "mal",
+        "staring",
+        "ethosuximide"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G40.A09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myoclonic seizure",
+      "hints": [
+        "jerks",
+        "morning",
+        "valproate",
+        "jme"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G40.409",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "status epilepticus",
+      "hints": [
+        "lorazepam",
+        "levetiracetam",
+        "continuous",
+        "seizure"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G40.901",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "febrile seizure",
+      "hints": [
+        "pediatric",
+        "fever",
+        "clobazam",
+        "convulsion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R56.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "postictal",
+      "hints": [
+        "confusion",
+        "drowsy",
+        "todd",
+        "paresis"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "electroencephalogram",
+      "hints": [
+        "eeg",
+        "spikes",
+        "epileptiform",
+        "slowing"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "parkinson disease",
+      "hints": [
+        "tremor",
+        "bradykinesia",
+        "cogwheel",
+        "levodopa"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bradykinesia",
+      "hints": [
+        "slowness",
+        "parkinson",
+        "gait",
+        "shuffling"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "cogwheel rigidity",
+      "hints": [
+        "tone",
+        "parkinson",
+        "wrist",
+        "passive"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "resting tremor",
+      "hints": [
+        "pill-rolling",
+        "parkinson",
+        "asymmetric",
+        "hand"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R25.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "essential tremor",
+      "hints": [
+        "action",
+        "postural",
+        "propranolol",
+        "primidone"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G25.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dystonia",
+      "hints": [
+        "cervical",
+        "torticollis",
+        "spasms",
+        "botulinum"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G24.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chorea",
+      "hints": [
+        "involuntary",
+        "huntington",
+        "sydenham",
+        "movements"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G25.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tardive dyskinesia",
+      "hints": [
+        "antipsychotic",
+        "orofacial",
+        "movements",
+        "metoclopramide"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G24.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "restless legs syndrome",
+      "hints": [
+        "paresthesia",
+        "evening",
+        "ferritin",
+        "pramipexole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G25.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "multiple sclerosis",
+      "hints": [
+        "demyelinating",
+        "relapsing",
+        "optic",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G35",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "neuromyelitis optica",
+      "hints": [
+        "aquaporin",
+        "optic",
+        "transverse",
+        "myelitis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G36.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "transverse myelitis",
+      "hints": [
+        "sensory",
+        "level",
+        "bladder",
+        "cord"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G37.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "optic neuritis",
+      "hints": [
+        "vision",
+        "painful",
+        "rapd",
+        "steroid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H46.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "guillain-barre syndrome",
+      "hints": [
+        "ascending",
+        "areflexia",
+        "albuminocytologic",
+        "ivig"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G61.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myasthenia gravis",
+      "hints": [
+        "ptosis",
+        "diplopia",
+        "fatigable",
+        "acetylcholine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G70.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "amyotrophic lateral sclerosis",
+      "hints": [
+        "motor",
+        "neuron",
+        "fasciculations",
+        "riluzole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G12.21",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "muscular dystrophy",
+      "hints": [
+        "duchenne",
+        "cpk",
+        "proximal",
+        "gowers"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G71.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "peripheral neuropathy",
+      "hints": [
+        "glove",
+        "stocking",
+        "nerve",
+        "conduction"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G62.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mononeuritis multiplex",
+      "hints": [
+        "vasculitis",
+        "asymmetric",
+        "nerve",
+        "diabetes"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G58.7",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "trigeminal neuralgia",
+      "hints": [
+        "lancinating",
+        "facial",
+        "pain",
+        "carbamazepine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G50.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bell palsy",
+      "hints": [
+        "facial",
+        "lower",
+        "motor",
+        "prednisolone"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G51.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "migraine",
+      "hints": [
+        "throbbing",
+        "photophobia",
+        "aura",
+        "sumatriptan"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G43.909",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cluster headache",
+      "hints": [
+        "periorbital",
+        "lacrimation",
+        "oxygen",
+        "verapamil"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G44.009",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tension headache",
+      "hints": [
+        "bilateral",
+        "band-like",
+        "stress",
+        "analgesic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G44.209",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "idiopathic intracranial hypertension",
+      "hints": [
+        "papilledema",
+        "acetazolamide",
+        "csf",
+        "headache"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G93.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "meningoencephalitis",
+      "hints": [
+        "altered",
+        "sensorium",
+        "fever",
+        "acyclovir"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G04.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "neurocysticercosis",
+      "hints": [
+        "ring-enhancing",
+        "scolex",
+        "seizure",
+        "albendazole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B69.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tuberculous meningitis",
+      "hints": [
+        "basal",
+        "exudates",
+        "ada",
+        "csf"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A17.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "brain abscess",
+      "hints": [
+        "ring-enhancing",
+        "diffusion",
+        "fever",
+        "antibiotics"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G06.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "alzheimer disease",
+      "hints": [
+        "memory",
+        "dementia",
+        "hippocampal",
+        "donepezil"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G30.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vascular dementia",
+      "hints": [
+        "stepwise",
+        "cognitive",
+        "infarcts",
+        "stroke"
+      ],
+      "entityType": "PROBLEM",
+      "code": "F01.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "normal pressure hydrocephalus",
+      "hints": [
+        "gait",
+        "incontinence",
+        "dementia",
+        "evans"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G91.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "wernicke encephalopathy",
+      "hints": [
+        "ataxia",
+        "ophthalmoplegia",
+        "confusion",
+        "thiamine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E51.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "delirium",
+      "hints": [
+        "acute",
+        "fluctuating",
+        "attention",
+        "sensorium"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R41.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemiplegia",
+      "hints": [
+        "paralysis",
+        "stroke",
+        "power",
+        "side"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G81.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "paraparesis",
+      "hints": [
+        "bilateral",
+        "lower",
+        "limb",
+        "weakness"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G82.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "paraplegia",
+      "hints": [
+        "spinal",
+        "cord",
+        "lower",
+        "limbs"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G82.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "quadriparesis",
+      "hints": [
+        "cervical",
+        "cord",
+        "four",
+        "limbs"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G82.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "aphasia",
+      "hints": [
+        "broca",
+        "wernicke",
+        "comprehension",
+        "speech"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R47.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ataxia",
+      "hints": [
+        "cerebellar",
+        "gait",
+        "finger-nose",
+        "dysmetria"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R27.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dysmetria",
+      "hints": [
+        "past-pointing",
+        "cerebellar",
+        "finger-nose",
+        "ataxia"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "dysdiadochokinesia",
+      "hints": [
+        "rapid",
+        "alternating",
+        "cerebellar",
+        "movements"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "diplopia",
+      "hints": [
+        "double",
+        "vision",
+        "cranial",
+        "nerve"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H53.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ptosis",
+      "hints": [
+        "eyelid",
+        "drooping",
+        "myasthenia",
+        "oculomotor"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H02.409",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anisocoria",
+      "hints": [
+        "pupil",
+        "unequal",
+        "horner",
+        "third"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H57.02",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "babinski sign",
+      "hints": [
+        "plantar",
+        "extensor",
+        "upper",
+        "motor"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "clonus",
+      "hints": [
+        "ankle",
+        "sustained",
+        "hyperreflexia",
+        "spasticity"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "hyperreflexia",
+      "hints": [
+        "brisk",
+        "dtr",
+        "upper",
+        "motor"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R29.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "areflexia",
+      "hints": [
+        "absent",
+        "reflexes",
+        "guillain-barre",
+        "neuropathy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R29.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "romberg sign",
+      "hints": [
+        "dorsal",
+        "column",
+        "balance",
+        "eyes"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "kernig sign",
+      "hints": [
+        "meningeal",
+        "irritation",
+        "meningitis",
+        "neck"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "brudzinski sign",
+      "hints": [
+        "neck",
+        "flexion",
+        "meningitis",
+        "hips"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "glasgow coma scale",
+      "hints": [
+        "gcs",
+        "eye",
+        "verbal",
+        "motor"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "lumbar puncture",
+      "hints": [
+        "csf",
+        "opening",
+        "pressure",
+        "meningitis"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "nerve conduction study",
+      "hints": [
+        "ncs",
+        "velocity",
+        "amplitude",
+        "neuropathy"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "electromyography",
+      "hints": [
+        "emg",
+        "fibrillations",
+        "denervation",
+        "myopathy"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "Sodium valproate",
+      "hints": [
+        "epilepsy",
+        "migraine",
+        "mood",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Oxcarbazepine",
+      "hints": [
+        "focal",
+        "seizure",
+        "hyponatremia",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Phenytoin",
+      "hints": [
+        "seizure",
+        "status",
+        "gum",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Lamotrigine",
+      "hints": [
+        "seizure",
+        "bipolar",
+        "rash",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Topiramate",
+      "hints": [
+        "migraine",
+        "prophylaxis",
+        "seizure",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lacosamide",
+      "hints": [
+        "focal",
+        "seizure",
+        "epilepsy",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Brivaracetam",
+      "hints": [
+        "seizure",
+        "epilepsy",
+        "levetiracetam",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Clobazam",
+      "hints": [
+        "benzodiazepine",
+        "seizure",
+        "febrile",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Lorazepam",
+      "hints": [
+        "status",
+        "epilepticus",
+        "anxiety",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Phenobarbital",
+      "hints": [
+        "seizure",
+        "epilepsy",
+        "neonatal",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Levodopa",
+      "hints": [
+        "parkinson",
+        "carbidopa",
+        "syndopa",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Carbidopa",
+      "hints": [
+        "levodopa",
+        "parkinson",
+        "syndopa",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Pramipexole",
+      "hints": [
+        "dopamine",
+        "agonist",
+        "parkinson",
+        "restless"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ropinirole",
+      "hints": [
+        "dopamine",
+        "agonist",
+        "parkinson",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Trihexyphenidyl",
+      "hints": [
+        "pacitane",
+        "tremor",
+        "dystonia",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Rasagiline",
+      "hints": [
+        "mao-b",
+        "parkinson",
+        "mg",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Amantadine",
+      "hints": [
+        "dyskinesia",
+        "parkinson",
+        "mg",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pyridostigmine",
+      "hints": [
+        "myasthenia",
+        "gravis",
+        "gravitor",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Sumatriptan",
+      "hints": [
+        "migraine",
+        "acute",
+        "triptan",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rizatriptan",
+      "hints": [
+        "migraine",
+        "acute",
+        "melt",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Flunarizine",
+      "hints": [
+        "migraine",
+        "prophylaxis",
+        "vertigo",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Propranolol",
+      "hints": [
+        "migraine",
+        "tremor",
+        "beta",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Amitriptyline",
+      "hints": [
+        "migraine",
+        "neuropathy",
+        "sleep",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Duloxetine",
+      "hints": [
+        "neuropathy",
+        "fibromyalgia",
+        "pain",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Donepezil",
+      "hints": [
+        "alzheimer",
+        "dementia",
+        "memory",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Memantine",
+      "hints": [
+        "dementia",
+        "nmda",
+        "alzheimer",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Citicoline",
+      "hints": [
+        "stroke",
+        "cognitive",
+        "neuroprotective",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Piracetam",
+      "hints": [
+        "myoclonus",
+        "vertigo",
+        "nootropic",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mannitol",
+      "hints": [
+        "intracranial",
+        "pressure",
+        "cerebral",
+        "edema"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Acetazolamide",
+      "hints": [
+        "intracranial",
+        "hypertension",
+        "papilledema",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "hyporeflexia",
+      "hints": [
+        "diminished",
+        "dtr",
+        "neuropathy",
+        "lower"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R29.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ophthalmoplegia",
+      "hints": [
+        "internuclear",
+        "mlf",
+        "eye",
+        "movements"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H49.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "fasciculations",
+      "hints": [
+        "tongue",
+        "motor",
+        "neuron",
+        "als"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R25.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "paresthesia",
+      "hints": [
+        "tingling",
+        "pins",
+        "needles",
+        "neuropathy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R20.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "allodynia",
+      "hints": [
+        "neuropathic",
+        "pain",
+        "light",
+        "touch"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "hyperalgesia",
+      "hints": [
+        "pain",
+        "sensitivity",
+        "neuropathic",
+        "sensory"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "hemianopia",
+      "hints": [
+        "homonymous",
+        "bitemporal",
+        "visual",
+        "field"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H53.469",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "quadrantanopia",
+      "hints": [
+        "visual",
+        "field",
+        "optic",
+        "radiation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H53.469",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "amaurosis fugax",
+      "hints": [
+        "monocular",
+        "vision",
+        "carotid",
+        "tia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G45.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "horner syndrome",
+      "hints": [
+        "ptosis",
+        "miosis",
+        "anhidrosis",
+        "carotid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G90.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "marcus gunn pupil",
+      "hints": [
+        "rapd",
+        "afferent",
+        "pupillary",
+        "optic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H57.09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "argyll robertson pupil",
+      "hints": [
+        "accommodates",
+        "light",
+        "near",
+        "dissociation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H57.09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "adie tonic pupil",
+      "hints": [
+        "dilated",
+        "sluggish",
+        "areflexia",
+        "pupil"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H57.04",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "oculomotor palsy",
+      "hints": [
+        "down",
+        "out",
+        "ptosis",
+        "mydriasis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H49.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "trochlear palsy",
+      "hints": [
+        "vertical",
+        "diplopia",
+        "head",
+        "tilt"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H49.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "abducens palsy",
+      "hints": [
+        "lateral",
+        "rectus",
+        "horizontal",
+        "diplopia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H49.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bulbar palsy",
+      "hints": [
+        "dysphagia",
+        "dysarthria",
+        "tongue",
+        "fasciculations"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G12.22",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pseudobulbar affect",
+      "hints": [
+        "emotional",
+        "lability",
+        "spastic",
+        "jaw"
+      ],
+      "entityType": "PROBLEM",
+      "code": "F48.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "wallenberg syndrome",
+      "hints": [
+        "lateral",
+        "medullary",
+        "pica",
+        "horner"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G46.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "weber syndrome",
+      "hints": [
+        "midbrain",
+        "third",
+        "nerve",
+        "hemiparesis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G46.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "locked-in syndrome",
+      "hints": [
+        "ventral",
+        "pons",
+        "basilar",
+        "vertical"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G83.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "brown-sequard",
+      "hints": [
+        "hemicord",
+        "ipsilateral",
+        "contralateral",
+        "spine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G83.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subacute combined degeneration",
+      "hints": [
+        "b12",
+        "dorsal",
+        "column",
+        "corticospinal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E53.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tabes dorsalis",
+      "hints": [
+        "dorsal",
+        "columns",
+        "lancinating",
+        "romberg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A52.11",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "friedreich ataxia",
+      "hints": [
+        "kyphoscoliosis",
+        "pes",
+        "cavus",
+        "cardiomyopathy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G11.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "spinocerebellar ataxia",
+      "hints": [
+        "sca",
+        "gait",
+        "nystagmus",
+        "cerebellar"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G11.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "huntington disease",
+      "hints": [
+        "chorea",
+        "caudate",
+        "atrophy",
+        "cag"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "progressive supranuclear palsy",
+      "hints": [
+        "vertical",
+        "gaze",
+        "falls",
+        "hummingbird"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G23.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "multiple system atrophy",
+      "hints": [
+        "orthostatic",
+        "parkinsonism",
+        "cerebellar",
+        "hot"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G90.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lewy body dementia",
+      "hints": [
+        "visual",
+        "hallucinations",
+        "fluctuating",
+        "parkinsonism"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G31.83",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "frontotemporal dementia",
+      "hints": [
+        "behavioral",
+        "disinhibition",
+        "pick",
+        "atrophy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G31.09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "transient global amnesia",
+      "hints": [
+        "anterograde",
+        "amnesia",
+        "hours",
+        "resolved"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G45.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "narcolepsy",
+      "hints": [
+        "cataplexy",
+        "orexin",
+        "sleep",
+        "modafinil"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G47.419",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rem sleep behavior",
+      "hints": [
+        "dream",
+        "enactment",
+        "synucleinopathy",
+        "clonazepam"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G47.52",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "benign paroxysmal positional",
+      "hints": [
+        "bppv",
+        "dix-hallpike",
+        "epley",
+        "vertigo"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H81.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vestibular neuritis",
+      "hints": [
+        "acute",
+        "vertigo",
+        "head",
+        "impulse"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H81.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "meniere disease",
+      "hints": [
+        "vertigo",
+        "tinnitus",
+        "fluctuating",
+        "hearing"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H81.09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "vestibular migraine",
+      "hints": [
+        "vertigo",
+        "photophobia",
+        "headache",
+        "flunarizine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G43.109",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "orthostatic headache",
+      "hints": [
+        "csf",
+        "leak",
+        "intracranial",
+        "hypotension"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G97.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "post-herpetic neuralgia",
+      "hints": [
+        "zoster",
+        "dermatomal",
+        "pregabalin",
+        "pain"
+      ],
+      "entityType": "PROBLEM",
+      "code": "B02.29",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "glossopharyngeal neuralgia",
+      "hints": [
+        "throat",
+        "ear",
+        "swallowing",
+        "carbamazepine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G52.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "occipital neuralgia",
+      "hints": [
+        "suboccipital",
+        "scalp",
+        "shooting",
+        "block"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M54.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "chronic inflammatory demyelinating",
+      "hints": [
+        "cidp",
+        "areflexia",
+        "nerve",
+        "ivig"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G61.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "multifocal motor neuropathy",
+      "hints": [
+        "conduction",
+        "block",
+        "gm1",
+        "ivig"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G61.82",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "charcot-marie-tooth",
+      "hints": [
+        "pes",
+        "cavus",
+        "stork",
+        "neuropathy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G60.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lambert-eaton myasthenic",
+      "hints": [
+        "proximal",
+        "autonomic",
+        "incremental",
+        "voltage"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G70.80",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "polymyositis",
+      "hints": [
+        "proximal",
+        "weakness",
+        "cpk",
+        "steroid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M33.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dermatomyositis",
+      "hints": [
+        "heliotrope",
+        "gottron",
+        "cpk",
+        "proximal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M33.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "inclusion body myositis",
+      "hints": [
+        "quadriceps",
+        "finger",
+        "flexors",
+        "biopsy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G72.41",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myotonic dystrophy",
+      "hints": [
+        "grip",
+        "myotonia",
+        "frontal",
+        "balding"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G71.11",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "periodic paralysis",
+      "hints": [
+        "hypokalemic",
+        "thyrotoxic",
+        "weakness",
+        "potassium"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G72.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "brachial plexopathy",
+      "hints": [
+        "erb",
+        "klumpke",
+        "shoulder",
+        "ncs"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G54.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lumbosacral plexopathy",
+      "hints": [
+        "diabetic",
+        "amyotrophy",
+        "quadriceps",
+        "emg"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G54.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "critical illness polyneuropathy",
+      "hints": [
+        "icu",
+        "weaning",
+        "quadriparesis",
+        "ncs"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G62.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "steroid myopathy",
+      "hints": [
+        "proximal",
+        "weakness",
+        "normal",
+        "cpk"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G72.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hepatic asterixis",
+      "hints": [
+        "flapping",
+        "tremor",
+        "encephalopathy",
+        "ammonia"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "myoclonus",
+      "hints": [
+        "jerks",
+        "cortical",
+        "valproate",
+        "piracetam"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G25.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "akathisia",
+      "hints": [
+        "restlessness",
+        "antipsychotic",
+        "propranolol",
+        "pacing"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G25.71",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemiballismus",
+      "hints": [
+        "subthalamic",
+        "nucleus",
+        "flinging",
+        "stroke"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G25.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "apraxia",
+      "hints": [
+        "ideomotor",
+        "constructional",
+        "parietal",
+        "lobe"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R48.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "agnosia",
+      "hints": [
+        "anosognosia",
+        "parietal",
+        "recognition",
+        "stroke"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R48.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "alexia without agraphia",
+      "hints": [
+        "splenium",
+        "pca",
+        "reading",
+        "writing"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R48.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gerstmann syndrome",
+      "hints": [
+        "acalculia",
+        "agraphia",
+        "finger",
+        "agnosia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R48.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "broca aphasia",
+      "hints": [
+        "nonfluent",
+        "expressive",
+        "frontal",
+        "speech"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R47.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "wernicke aphasia",
+      "hints": [
+        "fluent",
+        "comprehension",
+        "temporal",
+        "paraphasia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "R47.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dix-hallpike maneuver",
+      "hints": [
+        "bppv",
+        "nystagmus",
+        "torsional",
+        "vertigo"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "epley maneuver",
+      "hints": [
+        "canalith",
+        "repositioning",
+        "bppv",
+        "vertigo"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "edrophonium test",
+      "hints": [
+        "tensilon",
+        "myasthenia",
+        "ptosis",
+        "cholinergic"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "repetitive nerve stimulation",
+      "hints": [
+        "rns",
+        "decremental",
+        "myasthenia",
+        "emg"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "single fiber emg",
+      "hints": [
+        "jitter",
+        "myasthenia",
+        "neuromuscular",
+        "test"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "visual evoked potential",
+      "hints": [
+        "vep",
+        "p100",
+        "optic",
+        "neuritis"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "brainstem auditory evoked",
+      "hints": [
+        "baer",
+        "bera",
+        "hearing",
+        "brainstem"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "somatosensory evoked",
+      "hints": [
+        "ssep",
+        "dorsal",
+        "column",
+        "cord"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "video eeg telemetry",
+      "hints": [
+        "ictal",
+        "epilepsy",
+        "seizure",
+        "monitoring"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "polysomnography",
+      "hints": [
+        "sleep",
+        "apnea",
+        "ahi",
+        "eeg"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "mini-mental state",
+      "hints": [
+        "mmse",
+        "moca",
+        "cognitive",
+        "dementia"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "nih stroke scale",
+      "hints": [
+        "nihss",
+        "thrombolysis",
+        "deficit",
+        "score"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "modified rankin scale",
+      "hints": [
+        "mrs",
+        "disability",
+        "stroke",
+        "outcome"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "ventriculoperitoneal shunt",
+      "hints": [
+        "vp",
+        "shunt",
+        "hydrocephalus",
+        "valve"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "decompressive craniectomy",
+      "hints": [
+        "malignant",
+        "mca",
+        "edema",
+        "herniation"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "burr hole evacuation",
+      "hints": [
+        "chronic",
+        "subdural",
+        "hematoma",
+        "drainage"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "carotid endarterectomy",
+      "hints": [
+        "cea",
+        "carotid",
+        "stenosis",
+        "stroke"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "deep brain stimulation",
+      "hints": [
+        "dbs",
+        "stn",
+        "parkinson",
+        "tremor"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zonisamide",
+      "hints": [
+        "epilepsy",
+        "focal",
+        "seizure",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Perampanel",
+      "hints": [
+        "seizure",
+        "epilepsy",
+        "ampa",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vigabatrin",
+      "hints": [
+        "infantile",
+        "spasms",
+        "visual",
+        "field"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ethosuximide",
+      "hints": [
+        "absence",
+        "seizure",
+        "syrup",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Entacapone",
+      "hints": [
+        "comt",
+        "levodopa",
+        "wearing-off",
+        "parkinson"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Safinamide",
+      "hints": [
+        "parkinson",
+        "mao-b",
+        "fluctuations",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Modafinil",
+      "hints": [
+        "narcolepsy",
+        "daytime",
+        "sleepiness",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Riluzole",
+      "hints": [
+        "als",
+        "motor",
+        "neuron",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Edaravone",
+      "hints": [
+        "als",
+        "free",
+        "radical",
+        "infusion"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nortriptyline",
+      "hints": [
+        "neuropathic",
+        "pain",
+        "migraine",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Venlafaxine",
+      "hints": [
+        "migraine",
+        "neuropathy",
+        "snri",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rivastigmine",
+      "hints": [
+        "dementia",
+        "patch",
+        "alzheimer",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Galantamine",
+      "hints": [
+        "dementia",
+        "alzheimer",
+        "cholinesterase",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nimodipine",
+      "hints": [
+        "subarachnoid",
+        "hemorrhage",
+        "vasospasm",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Betahistine dihydrochloride",
+      "hints": [
+        "vertigo",
+        "meniere",
+        "dizziness",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "internuclear ophthalmoplegia",
+      "hints": [
+        "ino",
+        "mlf",
+        "adduction",
+        "nystagmus"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H51.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "one-and-a-half syndrome",
+      "hints": [
+        "pons",
+        "mlf",
+        "pprf",
+        "gaze"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H51.8",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "parinaud syndrome",
+      "hints": [
+        "dorsal",
+        "midbrain",
+        "upgaze",
+        "pineal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "H51.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "millard-gubler syndrome",
+      "hints": [
+        "ventral",
+        "pons",
+        "facial",
+        "hemiplegia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G46.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "benedict syndrome",
+      "hints": [
+        "red",
+        "nucleus",
+        "third",
+        "tremor"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G46.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "claude syndrome",
+      "hints": [
+        "midbrain",
+        "third",
+        "ataxia",
+        "stroke"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G46.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "central cord syndrome",
+      "hints": [
+        "hyperextension",
+        "upper",
+        "extremity",
+        "cervical"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G95.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anterior cord syndrome",
+      "hints": [
+        "spinothalamic",
+        "corticospinal",
+        "vibration",
+        "preserved"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G95.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "conus medullaris syndrome",
+      "hints": [
+        "saddle",
+        "anesthesia",
+        "early",
+        "sphincter"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G83.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cauda equina syndrome",
+      "hints": [
+        "saddle",
+        "urinary",
+        "retention",
+        "emergency"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G83.4",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "miller fisher syndrome",
+      "hints": [
+        "ophthalmoplegia",
+        "ataxia",
+        "areflexia",
+        "gq1b"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G61.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bickerstaff encephalitis",
+      "hints": [
+        "brainstem",
+        "ophthalmoplegia",
+        "ataxia",
+        "gq1b"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G04.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "acute disseminated encephalomyelitis",
+      "hints": [
+        "adem",
+        "post-viral",
+        "multifocal",
+        "steroid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G04.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "autoimmune encephalitis",
+      "hints": [
+        "nmda",
+        "lgi1",
+        "psychosis",
+        "seizures"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G04.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "limbic encephalitis",
+      "hints": [
+        "temporal",
+        "amnesia",
+        "hyponatremia",
+        "seizures"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G04.81",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "stiff-person syndrome",
+      "hints": [
+        "gad65",
+        "axial",
+        "rigidity",
+        "spasms"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G25.82",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "devic disease",
+      "hints": [
+        "neuromyelitis",
+        "optica",
+        "aquaporin",
+        "myelitis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G36.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lennox-gastaut syndrome",
+      "hints": [
+        "drop",
+        "attacks",
+        "slow",
+        "spike-wave"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G40.812",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "west syndrome",
+      "hints": [
+        "infantile",
+        "spasms",
+        "hypsarrhythmia",
+        "acth"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G40.822",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dravet syndrome",
+      "hints": [
+        "scn1a",
+        "febrile",
+        "status",
+        "myoclonic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G40.834",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "juvenile myoclonic epilepsy",
+      "hints": [
+        "jme",
+        "morning",
+        "myoclonus",
+        "valproate"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G40.B09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "temporal lobe epilepsy",
+      "hints": [
+        "hippocampal",
+        "sclerosis",
+        "automatisms",
+        "deja"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G40.209",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "psychogenic non-epileptic",
+      "hints": [
+        "pnes",
+        "video",
+        "eeg",
+        "events"
+      ],
+      "entityType": "PROBLEM",
+      "code": "F44.5",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "status migrainosus",
+      "hints": [
+        "prolonged",
+        "migraine",
+        "hours",
+        "iv"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G43.901",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "paroxysmal hemicrania",
+      "hints": [
+        "indomethacin",
+        "responsive",
+        "unilateral",
+        "headache"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G44.039",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemicrania continua",
+      "hints": [
+        "indomethacin",
+        "continuous",
+        "autonomic",
+        "headache"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G44.51",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "thunderclap headache",
+      "hints": [
+        "subarachnoid",
+        "rcvs",
+        "ct",
+        "lp"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G44.53",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "reversible cerebral vasoconstriction",
+      "hints": [
+        "rcvs",
+        "thunderclap",
+        "nimodipine",
+        "angiography"
+      ],
+      "entityType": "PROBLEM",
+      "code": "I67.841",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "spinal muscular atrophy",
+      "hints": [
+        "sma",
+        "smn1",
+        "hypotonia",
+        "fasciculations"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G12.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "becker muscular dystrophy",
+      "hints": [
+        "dystrophin",
+        "calf",
+        "pseudohypertrophy",
+        "cpk"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G71.01",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "facioscapulohumeral",
+      "hints": [
+        "winging",
+        "scapula",
+        "facial",
+        "dystrophy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G71.02",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "limb-girdle muscular dystrophy",
+      "hints": [
+        "proximal",
+        "weakness",
+        "cpk",
+        "genetic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G71.09",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mcardle disease",
+      "hints": [
+        "glycogen",
+        "second",
+        "wind",
+        "myoglobinuria"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E74.04",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pompe disease",
+      "hints": [
+        "acid",
+        "maltase",
+        "diaphragm",
+        "weakness"
+      ],
+      "entityType": "PROBLEM",
+      "code": "E74.02",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "botulism",
+      "hints": [
+        "descending",
+        "paralysis",
+        "diplopia",
+        "bulbar"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A05.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "neuroborreliosis",
+      "hints": [
+        "lyme",
+        "facial",
+        "palsy",
+        "meningitis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A69.22",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "progressive multifocal leukoencephalopathy",
+      "hints": [
+        "pml",
+        "jc",
+        "virus",
+        "white"
+      ],
+      "entityType": "PROBLEM",
+      "code": "A81.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "corticobasal degeneration",
+      "hints": [
+        "alien",
+        "limb",
+        "apraxia",
+        "asymmetric"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G31.85",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "spastic diplegia",
+      "hints": [
+        "cerebral",
+        "palsy",
+        "scissoring",
+        "gait"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G80.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "syringobulbia",
+      "hints": [
+        "brainstem",
+        "syrinx",
+        "chiari",
+        "dysphagia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G95.0",
+      "codeSystem": "ICD-10"
+    }
+  ]
+}

@@ -1,0 +1,8142 @@
+{
+  "packKey": "indian-pharma",
+  "displayName": "Indian Pharma & OP Brands",
+  "enabled": 1,
+  "source": "builtin",
+  "description": "Curated Indian Outpatient Drug Brands, Fixed-Dose Combinations (FDCs), and NLEM 2022 Essential Molecules with Whisper Split/Phonetic Corrections",
+  "promptTerms": [
+    "Dolo 650",
+    "Pan 40",
+    "Pan-D",
+    "Augmentin 625",
+    "Azithral 500",
+    "Telma 40",
+    "Glycomet 500",
+    "Atorva 20",
+    "Ecosprin 75",
+    "Montair LC",
+    "Shelcal 500",
+    "Becosules",
+    "Thyronorm",
+    "Zerodol P",
+    "Clopilet",
+    "Rosuvas",
+    "Foracort",
+    "Asthalin",
+    "Budecort",
+    "Allegra",
+    "Uprise D3",
+    "Razo 20",
+    "Taxim-O"
+  ],
+  "exactRules": [
+    {
+      "from": "dolo six fifty",
+      "to": "Dolo 650",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "dolo six five zero",
+      "to": "Dolo 650",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "dolo five hundred",
+      "to": "Dolo 500",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "pan forty",
+      "to": "Pan 40",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "pan dee",
+      "to": "Pan-D",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "pan d",
+      "to": "Pan-D",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "panto cid",
+      "to": "Pantocid",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "panto cid d",
+      "to": "Pantocid-D",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "augmentin six twenty five",
+      "to": "Augmentin 625",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "og mentin",
+      "to": "Augmentin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "amoxy clav",
+      "to": "Amoxiclav",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "moxi kind cv",
+      "to": "Moxikind CV",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "azithral five hundred",
+      "to": "Azithral 500",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "a zithral",
+      "to": "Azithral",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "a zee",
+      "to": "Azee",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "telma forty",
+      "to": "Telma 40",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "telma twenty",
+      "to": "Telma 20",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "telma h",
+      "to": "Telma H",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "telma am",
+      "to": "Telma AM",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "glycomet five hundred",
+      "to": "Glycomet 500",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "glyco met",
+      "to": "Glycomet",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "glycomet gp",
+      "to": "Glycomet GP",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "glyci phage",
+      "to": "Glyciphage",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "atorva twenty",
+      "to": "Atorva 20",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "atorva ten",
+      "to": "Atorva 10",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "atorva forty",
+      "to": "Atorva 40",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "rosu vas",
+      "to": "Rosuvas",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "ecosprin seventy five",
+      "to": "Ecosprin 75",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "eco sprin av",
+      "to": "Ecosprin AV",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "clopi let",
+      "to": "Clopilet",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "montair lc",
+      "to": "Montair LC",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "montek lc",
+      "to": "Montek LC",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "shelcal five hundred",
+      "to": "Shelcal 500",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "shell cal",
+      "to": "Shelcal",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "beco sules",
+      "to": "Becosules",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "be co sules",
+      "to": "Becosules",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "thyro norm",
+      "to": "Thyronorm",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "el troxin",
+      "to": "Eltroxin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "zero dol p",
+      "to": "Zerodol P",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "zero dol sp",
+      "to": "Zerodol SP",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "zero dol",
+      "to": "Zerodol",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "hife nac",
+      "to": "Hifenac",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "combi flam",
+      "to": "Combiflam",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "meftal spas",
+      "to": "Meftal Spas",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "nuro kind",
+      "to": "Nurokind",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "neuro bion",
+      "to": "Neurobion",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "zinco vit",
+      "to": "Zincovit",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "uprise d3",
+      "to": "Uprise D3",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "supra dyn",
+      "to": "Supradyn",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "oro fer xt",
+      "to": "Orofer XT",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "dex orange",
+      "to": "Dexorange",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "fol vite",
+      "to": "Folvite",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "fora cort",
+      "to": "Foracort",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "bude cort",
+      "to": "Budecort",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "astha lin",
+      "to": "Asthalin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "sero flo",
+      "to": "Seroflo",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "duo lin",
+      "to": "Duolin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "deri phyllin",
+      "to": "Deriphyllin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "muco lite",
+      "to": "Mucolite",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "ambro dil",
+      "to": "Ambrodil",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "gri linctus",
+      "to": "Grilinctus",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "ascoril ls",
+      "to": "Ascoril LS",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "taxim o",
+      "to": "Taxim-O",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "mono cef",
+      "to": "Monocef",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "cefa kind",
+      "to": "Cefakind",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "maha cef",
+      "to": "Mahacef",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "cip lox",
+      "to": "Ciplox",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "met rogyl",
+      "to": "Metrogyl",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "rifa gut",
+      "to": "Rifagut",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "razo twenty",
+      "to": "Razo 20",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "razo d",
+      "to": "Razo D",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "som praz",
+      "to": "Sompraz",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "nex pro",
+      "to": "Nexpro",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "eme set",
+      "to": "Emeset",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "peri norm",
+      "to": "Perinorm",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "vomi kind",
+      "to": "Vomikind",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "cre maffin",
+      "to": "Cremaffin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "dupha lac",
+      "to": "Duphalac",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "udi liv",
+      "to": "Udiliv",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "urso col",
+      "to": "Ursocol",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "am long",
+      "to": "Amlong",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "amlo kind",
+      "to": "Amlokind",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "stam lo",
+      "to": "Stamlo",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "cila car",
+      "to": "Cilacar",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "beta loc",
+      "to": "Betaloc",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "con cor",
+      "to": "Concor",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "nebi card",
+      "to": "Nebicard",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "card ace",
+      "to": "Cardace",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "aldac tone",
+      "to": "Aldactone",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "aci trom",
+      "to": "Acitrom",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "sorbi trate",
+      "to": "Sorbitrate",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "mono trate",
+      "to": "Monotrate",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "ama ryl",
+      "to": "Amaryl",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "janu via",
+      "to": "Januvia",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "janu met",
+      "to": "Janumet",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "gal vus",
+      "to": "Galvus",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "tra jenta",
+      "to": "Trajenta",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "for xiga",
+      "to": "Forxiga",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "jar diance",
+      "to": "Jardiance",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "vo libo",
+      "to": "Volibo",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "hum insulin",
+      "to": "Huminsulin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "mix tard",
+      "to": "Mixtard",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "novo rapid",
+      "to": "Novorapid",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "basa log",
+      "to": "Basalog",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "alle gra",
+      "to": "Allegra",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "oka cet",
+      "to": "Okacet",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "cet zine",
+      "to": "Cetzine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "xyz al",
+      "to": "Xyzal",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "vol ini",
+      "to": "Volini",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "beta dine",
+      "to": "Betadine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "sofra mycin",
+      "to": "Soframycin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "mupi rocin",
+      "to": "Mupirocin",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "keto conazole",
+      "to": "Ketoconazole",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "clotri mazole",
+      "to": "Clotrimazole",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "rabepra zole",
+      "to": "Rabeprazole",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "esomepra zole",
+      "to": "Esomeprazole",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "glime piride",
+      "to": "Glimepiride",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "sita gliptin",
+      "to": "Sitagliptin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "vilda gliptin",
+      "to": "Vildagliptin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "teneli gliptin",
+      "to": "Teneligliptin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "empa gliflozin",
+      "to": "Empagliflozin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "dapa gliflozin",
+      "to": "Dapagliflozin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "levo cetirizine",
+      "to": "Levocetirizine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "monte lukast",
+      "to": "Montelukast",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "fexo fenadine",
+      "to": "Fexofenadine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "aceclo fenac",
+      "to": "Aceclofenac",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "diclo fenac",
+      "to": "Diclofenac",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "bude sonide",
+      "to": "Budesonide",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "salbuta mol",
+      "to": "Salbutamol",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "levo floxacin",
+      "to": "Levofloxacin",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "pan top d",
+      "to": "Pantop-D",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "clavam six twenty five",
+      "to": "Clavam 625",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "taxim o two hundred",
+      "to": "Taxim-O 200",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "zifi two hundred",
+      "to": "Zifi 200",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "ceftum five hundred",
+      "to": "Ceftum 500",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "ciplox five hundred",
+      "to": "Ciplox 500",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "augmentin duo",
+      "to": "Augmentin Duo",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "glycomet sr",
+      "to": "Glycomet SR",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "amaryl m",
+      "to": "Amaryl M",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "telma ct",
+      "to": "Telma CT",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "ecosprin gold",
+      "to": "Ecosprin Gold",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "rosuvas cv",
+      "to": "Rosuvas CV",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "atorva fit",
+      "to": "Atorva Fit",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "foracort two hundred",
+      "to": "Foracort 200",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "budecort two hundred",
+      "to": "Budecort 200",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "shelcal hd",
+      "to": "Shelcal HD",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "neurobion forte",
+      "to": "Neurobion Forte",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "chymoral forte",
+      "to": "Chymoral Forte",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "seroflo two fifty",
+      "to": "Seroflo 250",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "zerodol th",
+      "to": "Zerodol TH",
+      "entityType": "TREATMENT"
+    }
+  ],
+  "canonicalTerms": [
+    {
+      "term": "Dolo",
+      "hints": [
+        "paracetamol",
+        "fever",
+        "650",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Calpol",
+      "hints": [
+        "paracetamol",
+        "fever",
+        "syrup",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Crocin",
+      "hints": [
+        "paracetamol",
+        "fever",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pacimol",
+      "hints": [
+        "paracetamol",
+        "fever",
+        "tablet",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Metacin",
+      "hints": [
+        "paracetamol",
+        "fever",
+        "syrup",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sumo",
+      "hints": [
+        "nimesulide",
+        "paracetamol",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Combiflam",
+      "hints": [
+        "ibuprofen",
+        "paracetamol",
+        "pain",
+        "fever"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Brufen",
+      "hints": [
+        "ibuprofen",
+        "pain",
+        "inflammation",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ibugesic",
+      "hints": [
+        "ibuprofen",
+        "paracetamol",
+        "syrup",
+        "pain"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zerodol",
+      "hints": [
+        "aceclofenac",
+        "pain",
+        "arthritis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Hifenac",
+      "hints": [
+        "aceclofenac",
+        "paracetamol",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dolowin",
+      "hints": [
+        "aceclofenac",
+        "paracetamol",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Voveran",
+      "hints": [
+        "diclofenac",
+        "pain",
+        "injection",
+        "gel"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Reactin",
+      "hints": [
+        "diclofenac",
+        "pain",
+        "sr",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dynapar",
+      "hints": [
+        "diclofenac",
+        "injection",
+        "pain",
+        "patch"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nucoxia",
+      "hints": [
+        "etoricoxib",
+        "arthritis",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Etoshine",
+      "hints": [
+        "etoricoxib",
+        "joint",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Retoz",
+      "hints": [
+        "etoricoxib",
+        "arthritis",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ultracet",
+      "hints": [
+        "tramadol",
+        "paracetamol",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tramacip",
+      "hints": [
+        "tramadol",
+        "pain",
+        "capsule",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Naprosyn",
+      "hints": [
+        "naproxen",
+        "migraine",
+        "arthritis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Meftal",
+      "hints": [
+        "mefenamic",
+        "dysmenorrhea",
+        "fever",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Meftal Spas",
+      "hints": [
+        "dicyclomine",
+        "mefenamic",
+        "colic",
+        "cramps"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nicip",
+      "hints": [
+        "nimesulide",
+        "fever",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nimulid",
+      "hints": [
+        "nimesulide",
+        "pain",
+        "gel",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Volini",
+      "hints": [
+        "diclofenac",
+        "gel",
+        "spray",
+        "pain"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Omnigel",
+      "hints": [
+        "diclofenac",
+        "topical",
+        "gel",
+        "sprain"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Chymoral Forte",
+      "hints": [
+        "trypsin",
+        "chymotrypsin",
+        "edema",
+        "swelling"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Myospaz",
+      "hints": [
+        "chlorzoxazone",
+        "paracetamol",
+        "spasm",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mobizox",
+      "hints": [
+        "chlorzoxazone",
+        "diclofenac",
+        "spasm",
+        "pain"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Myoril",
+      "hints": [
+        "thiocolchicoside",
+        "muscle",
+        "spasm",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sirdalud",
+      "hints": [
+        "tizanidine",
+        "muscle",
+        "spasm",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lioresal",
+      "hints": [
+        "baclofen",
+        "spasticity",
+        "tablet",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Febustat",
+      "hints": [
+        "febuxostat",
+        "gout",
+        "uric",
+        "acid"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zyloric",
+      "hints": [
+        "allopurinol",
+        "gout",
+        "uric",
+        "acid"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zycolchin",
+      "hints": [
+        "colchicine",
+        "gout",
+        "acute",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Saaz",
+      "hints": [
+        "sulfasalazine",
+        "arthritis",
+        "colitis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Folitrax",
+      "hints": [
+        "methotrexate",
+        "arthritis",
+        "weekly",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Hcqs",
+      "hints": [
+        "hydroxychloroquine",
+        "lupus",
+        "arthritis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Augmentin",
+      "hints": [
+        "amoxicillin",
+        "clavulanate",
+        "625",
+        "antibiotic"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Clavam",
+      "hints": [
+        "amoxicillin",
+        "clavulanate",
+        "625",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Moxikind",
+      "hints": [
+        "amoxicillin",
+        "clavulanate",
+        "antibiotic",
+        "cv"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Novamox",
+      "hints": [
+        "amoxicillin",
+        "capsule",
+        "antibiotic",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Almox",
+      "hints": [
+        "amoxicillin",
+        "capsule",
+        "antibiotic",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Azithral",
+      "hints": [
+        "azithromycin",
+        "500",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Azee",
+      "hints": [
+        "azithromycin",
+        "500",
+        "250",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Aziwok",
+      "hints": [
+        "azithromycin",
+        "antibiotic",
+        "tablet",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zady",
+      "hints": [
+        "azithromycin",
+        "antibiotic",
+        "tablet",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Claribid",
+      "hints": [
+        "clarithromycin",
+        "antibiotic",
+        "500",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Taxim",
+      "hints": [
+        "cefotaxime",
+        "cefixime",
+        "antibiotic",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Monocef",
+      "hints": [
+        "ceftriaxone",
+        "iv",
+        "im",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Xone",
+      "hints": [
+        "ceftriaxone",
+        "injection",
+        "antibiotic",
+        "gram"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zifi",
+      "hints": [
+        "cefixime",
+        "200",
+        "typhoid",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mahacef",
+      "hints": [
+        "cefixime",
+        "200",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cefix",
+      "hints": [
+        "cefixime",
+        "antibiotic",
+        "tablet",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ceftum",
+      "hints": [
+        "cefuroxime",
+        "500",
+        "250",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zocef",
+      "hints": [
+        "cefuroxime",
+        "500",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sporidex",
+      "hints": [
+        "cephalexin",
+        "500",
+        "skin",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cephadex",
+      "hints": [
+        "cephalexin",
+        "500",
+        "capsule",
+        "antibiotic"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Phexin",
+      "hints": [
+        "cephalexin",
+        "antibiotic",
+        "capsule",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Magnex",
+      "hints": [
+        "cefoperazone",
+        "sulbactam",
+        "iv",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Piptaz",
+      "hints": [
+        "piperacillin",
+        "tazobactam",
+        "iv",
+        "antibiotic"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tazact",
+      "hints": [
+        "piperacillin",
+        "tazobactam",
+        "iv",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Meronem",
+      "hints": [
+        "meropenem",
+        "carbapenem",
+        "iv",
+        "sepsis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ciplox",
+      "hints": [
+        "ciprofloxacin",
+        "500",
+        "eye",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cifran",
+      "hints": [
+        "ciprofloxacin",
+        "500",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Norflox",
+      "hints": [
+        "norfloxacin",
+        "uti",
+        "diarrhea",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zanocin",
+      "hints": [
+        "ofloxacin",
+        "200",
+        "uti",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Oflox",
+      "hints": [
+        "ofloxacin",
+        "200",
+        "ornidazole",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zenflox",
+      "hints": [
+        "ofloxacin",
+        "200",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glevo",
+      "hints": [
+        "levofloxacin",
+        "500",
+        "750",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Levomac",
+      "hints": [
+        "levofloxacin",
+        "500",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Avelox",
+      "hints": [
+        "moxifloxacin",
+        "400",
+        "pneumonia",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Flagyl",
+      "hints": [
+        "metronidazole",
+        "400",
+        "amoebiasis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Metrogyl",
+      "hints": [
+        "metronidazole",
+        "400",
+        "iv",
+        "gel"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tiniba",
+      "hints": [
+        "tinidazole",
+        "500",
+        "amoebiasis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Satrogyl",
+      "hints": [
+        "satranidazole",
+        "amoebiasis",
+        "diarrhea",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Septran",
+      "hints": [
+        "cotrimoxazole",
+        "ds",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Bactrim",
+      "hints": [
+        "cotrimoxazole",
+        "ds",
+        "uti",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Doxt",
+      "hints": [
+        "doxycycline",
+        "100",
+        "capsule",
+        "antibiotic"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Minym",
+      "hints": [
+        "minocycline",
+        "acne",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rifagut",
+      "hints": [
+        "rifaximin",
+        "400",
+        "550",
+        "hepatic"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rcifax",
+      "hints": [
+        "rifaximin",
+        "400",
+        "diarrhea",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lizolid",
+      "hints": [
+        "linezolid",
+        "600",
+        "mrsa",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Linospan",
+      "hints": [
+        "linezolid",
+        "600",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Niftas",
+      "hints": [
+        "nitrofurantoin",
+        "100",
+        "uti",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Martifur",
+      "hints": [
+        "nitrofurantoin",
+        "100",
+        "uti",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nitrobact",
+      "hints": [
+        "nitrofurantoin",
+        "uti",
+        "sr",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dalacin",
+      "hints": [
+        "clindamycin",
+        "300",
+        "anaerobic",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mikacin",
+      "hints": [
+        "amikacin",
+        "injection",
+        "aminoglycoside",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Garamycin",
+      "hints": [
+        "gentamicin",
+        "injection",
+        "eye",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Forcan",
+      "hints": [
+        "fluconazole",
+        "150",
+        "fungal",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zocon",
+      "hints": [
+        "fluconazole",
+        "150",
+        "candidiasis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fluka",
+      "hints": [
+        "fluconazole",
+        "150",
+        "fungal",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Canditral",
+      "hints": [
+        "itraconazole",
+        "100",
+        "200",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Itrasys",
+      "hints": [
+        "itraconazole",
+        "100",
+        "fungal",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tyza",
+      "hints": [
+        "terbinafine",
+        "250",
+        "tinea",
+        "cream"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sebifin",
+      "hints": [
+        "terbinafine",
+        "250",
+        "fungal",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Acivir",
+      "hints": [
+        "acyclovir",
+        "400",
+        "800",
+        "herpes"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Valcivir",
+      "hints": [
+        "valacyclovir",
+        "500",
+        "1000",
+        "zoster"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fluvir",
+      "hints": [
+        "oseltamivir",
+        "75",
+        "influenza",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Antiflu",
+      "hints": [
+        "oseltamivir",
+        "75",
+        "influenza",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zentel",
+      "hints": [
+        "albendazole",
+        "400",
+        "deworming",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Bandy",
+      "hints": [
+        "albendazole",
+        "ivermectin",
+        "deworming",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ivecop",
+      "hints": [
+        "ivermectin",
+        "12",
+        "scabies",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lariago",
+      "hints": [
+        "chloroquine",
+        "malaria",
+        "tablet",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Malirid",
+      "hints": [
+        "primaquine",
+        "vivax",
+        "malaria",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Falcigo",
+      "hints": [
+        "artesunate",
+        "falciparum",
+        "malaria",
+        "iv"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pantocid",
+      "hints": [
+        "pantoprazole",
+        "40",
+        "acidity",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pantop",
+      "hints": [
+        "pantoprazole",
+        "40",
+        "gastritis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pansec",
+      "hints": [
+        "pantoprazole",
+        "40",
+        "reflux",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Razo",
+      "hints": [
+        "rabeprazole",
+        "20",
+        "domperidone",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rablet",
+      "hints": [
+        "rabeprazole",
+        "20",
+        "acidity",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cyra",
+      "hints": [
+        "rabeprazole",
+        "20",
+        "gastritis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Veloz",
+      "hints": [
+        "rabeprazole",
+        "20",
+        "domperidone",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sompraz",
+      "hints": [
+        "esomeprazole",
+        "40",
+        "20",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nexpro",
+      "hints": [
+        "esomeprazole",
+        "40",
+        "rd",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Omez",
+      "hints": [
+        "omeprazole",
+        "20",
+        "acidity",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ocid",
+      "hints": [
+        "omeprazole",
+        "20",
+        "gastritis",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rantac",
+      "hints": [
+        "ranitidine",
+        "150",
+        "acidity",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Famocid",
+      "hints": [
+        "famotidine",
+        "20",
+        "40",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gelusil",
+      "hints": [
+        "antacid",
+        "syrup",
+        "acidity",
+        "chewable"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Digene",
+      "hints": [
+        "antacid",
+        "gel",
+        "bloating",
+        "acidity"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mucaine",
+      "hints": [
+        "oxetacaine",
+        "antacid",
+        "gastritis",
+        "gel"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sucrafil",
+      "hints": [
+        "sucralfate",
+        "ulcer",
+        "suspension",
+        "ml"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ondem",
+      "hints": [
+        "ondansetron",
+        "4",
+        "vomiting",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Emeset",
+      "hints": [
+        "ondansetron",
+        "4",
+        "nausea",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vomikind",
+      "hints": [
+        "ondansetron",
+        "md",
+        "vomiting",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Perinorm",
+      "hints": [
+        "metoclopramide",
+        "10",
+        "nausea",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Domstal",
+      "hints": [
+        "domperidone",
+        "10",
+        "nausea",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Stemetil",
+      "hints": [
+        "prochlorperazine",
+        "vertigo",
+        "nausea",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vertin",
+      "hints": [
+        "betahistine",
+        "16",
+        "8",
+        "vertigo"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Drotin",
+      "hints": [
+        "drotaverine",
+        "40",
+        "80",
+        "spasm"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cyclopam",
+      "hints": [
+        "dicyclomine",
+        "paracetamol",
+        "abdominal",
+        "cramps"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Buscopan",
+      "hints": [
+        "hyoscine",
+        "butylbromide",
+        "spasm",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Colospa",
+      "hints": [
+        "mebeverine",
+        "ibs",
+        "cramps",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cremaffin",
+      "hints": [
+        "liquid",
+        "paraffin",
+        "constipation",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Duphalac",
+      "hints": [
+        "lactulose",
+        "constipation",
+        "hepatic",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Looz",
+      "hints": [
+        "lactulose",
+        "constipation",
+        "syrup",
+        "ml"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Peglec",
+      "hints": [
+        "polyethylene",
+        "glycol",
+        "colonoscopy",
+        "bowel"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dulcolax",
+      "hints": [
+        "bisacodyl",
+        "constipation",
+        "laxative",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Econorm",
+      "hints": [
+        "saccharomyces",
+        "boulardii",
+        "diarrhea",
+        "sachet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Darolac",
+      "hints": [
+        "probiotic",
+        "diarrhea",
+        "capsule",
+        "sachet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Bifilac",
+      "hints": [
+        "probiotic",
+        "gut",
+        "capsule",
+        "sachet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vizylac",
+      "hints": [
+        "lactobacillus",
+        "probiotic",
+        "capsule",
+        "diarrhea"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Enterogermina",
+      "hints": [
+        "bacillus",
+        "clausii",
+        "diarrhea",
+        "suspension"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Electral",
+      "hints": [
+        "ors",
+        "rehydration",
+        "diarrhea",
+        "sachet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Roko",
+      "hints": [
+        "loperamide",
+        "diarrhea",
+        "capsule",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Redotil",
+      "hints": [
+        "racecadotril",
+        "100",
+        "diarrhea",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Udiliv",
+      "hints": [
+        "ursodeoxycholic",
+        "300",
+        "liver",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ursocol",
+      "hints": [
+        "ursodeoxycholic",
+        "300",
+        "cholestasis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mesacol",
+      "hints": [
+        "mesalamine",
+        "ulcerative",
+        "colitis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Creon",
+      "hints": [
+        "pancreatin",
+        "pancreatic",
+        "enzymes",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Telma",
+      "hints": [
+        "telmisartan",
+        "40",
+        "20",
+        "hypertension"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Telmikind",
+      "hints": [
+        "telmisartan",
+        "40",
+        "bp",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tazloc",
+      "hints": [
+        "telmisartan",
+        "40",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cresar",
+      "hints": [
+        "telmisartan",
+        "40",
+        "bp",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sartel",
+      "hints": [
+        "telmisartan",
+        "40",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Amlong",
+      "hints": [
+        "amlodipine",
+        "5",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Amlokind",
+      "hints": [
+        "amlodipine",
+        "5",
+        "atenolol",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Stamlo",
+      "hints": [
+        "amlodipine",
+        "5",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Amlovas",
+      "hints": [
+        "amlodipine",
+        "5",
+        "bp",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cilacar",
+      "hints": [
+        "cilnidipine",
+        "10",
+        "20",
+        "hypertension"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nicardia",
+      "hints": [
+        "nifedipine",
+        "retard",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Arkamin",
+      "hints": [
+        "clonidine",
+        "100",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Losar",
+      "hints": [
+        "losartan",
+        "50",
+        "25",
+        "hypertension"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Repace",
+      "hints": [
+        "losartan",
+        "50",
+        "bp",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Olmy",
+      "hints": [
+        "olmesartan",
+        "20",
+        "40",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Olmesar",
+      "hints": [
+        "olmesartan",
+        "20",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cardace",
+      "hints": [
+        "ramipril",
+        "5",
+        "2.5",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ramistar",
+      "hints": [
+        "ramipril",
+        "5",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Envas",
+      "hints": [
+        "enalapril",
+        "5",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Coversyl",
+      "hints": [
+        "perindopril",
+        "4",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Betaloc",
+      "hints": [
+        "metoprolol",
+        "25",
+        "50",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Metolar",
+      "hints": [
+        "metoprolol",
+        "xr",
+        "25",
+        "50"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Seloken",
+      "hints": [
+        "metoprolol",
+        "xl",
+        "heart",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Concor",
+      "hints": [
+        "bisoprolol",
+        "5",
+        "2.5",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Corbis",
+      "hints": [
+        "bisoprolol",
+        "5",
+        "heart",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Carca",
+      "hints": [
+        "carvedilol",
+        "3.125",
+        "6.25",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nebicard",
+      "hints": [
+        "nebivolol",
+        "5",
+        "2.5",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Inderal",
+      "hints": [
+        "propranolol",
+        "10",
+        "40",
+        "migraine"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ciplar",
+      "hints": [
+        "propranolol",
+        "la",
+        "tremor",
+        "migraine"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ivabrad",
+      "hints": [
+        "ivabradine",
+        "5",
+        "heart",
+        "rate"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Coralan",
+      "hints": [
+        "ivabradine",
+        "5",
+        "7.5",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vymada",
+      "hints": [
+        "sacubitril",
+        "valsartan",
+        "heart",
+        "failure"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Azmarda",
+      "hints": [
+        "sacubitril",
+        "valsartan",
+        "50",
+        "100"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dytor",
+      "hints": [
+        "torsemide",
+        "10",
+        "20",
+        "diuretic"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lasix",
+      "hints": [
+        "furosemide",
+        "40",
+        "edema",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lasilactone",
+      "hints": [
+        "furosemide",
+        "spironolactone",
+        "edema",
+        "ascites"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Aldactone",
+      "hints": [
+        "spironolactone",
+        "25",
+        "50",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Planep",
+      "hints": [
+        "eplerenone",
+        "25",
+        "50",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Deplatt",
+      "hints": [
+        "clopidogrel",
+        "75",
+        "aspirin",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Clopilet",
+      "hints": [
+        "clopidogrel",
+        "75",
+        "antiplatelet",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Clopivas",
+      "hints": [
+        "clopidogrel",
+        "75",
+        "ap",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Brilinta",
+      "hints": [
+        "ticagrelor",
+        "90",
+        "acs",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Atorva",
+      "hints": [
+        "atorvastatin",
+        "20",
+        "10",
+        "40"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tonact",
+      "hints": [
+        "atorvastatin",
+        "20",
+        "10",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Storvas",
+      "hints": [
+        "atorvastatin",
+        "20",
+        "10",
+        "lipid"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Atorlip",
+      "hints": [
+        "atorvastatin",
+        "20",
+        "cholesterol",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rosuvas",
+      "hints": [
+        "rosuvastatin",
+        "10",
+        "20",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rozavel",
+      "hints": [
+        "rosuvastatin",
+        "10",
+        "20",
+        "lipid"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Crestor",
+      "hints": [
+        "rosuvastatin",
+        "10",
+        "cholesterol",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Razel",
+      "hints": [
+        "rosuvastatin",
+        "10",
+        "20",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ezedoc",
+      "hints": [
+        "ezetimibe",
+        "10",
+        "ldl",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fenolip",
+      "hints": [
+        "fenofibrate",
+        "145",
+        "triglycerides",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lipicard",
+      "hints": [
+        "fenofibrate",
+        "160",
+        "triglycerides",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Eliquis",
+      "hints": [
+        "apixaban",
+        "5",
+        "2.5",
+        "anticoagulant"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Apigat",
+      "hints": [
+        "apixaban",
+        "5",
+        "anticoagulant",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Xarelto",
+      "hints": [
+        "rivaroxaban",
+        "10",
+        "20",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pradaxa",
+      "hints": [
+        "dabigatran",
+        "110",
+        "150",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Acitrom",
+      "hints": [
+        "acenocoumarol",
+        "inr",
+        "anticoagulant",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Clexane",
+      "hints": [
+        "enoxaparin",
+        "40",
+        "60",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sorbitrate",
+      "hints": [
+        "isosorbide",
+        "dinitrate",
+        "sublingual",
+        "angina"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Monotrate",
+      "hints": [
+        "isosorbide",
+        "mononitrate",
+        "angina",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nikoran",
+      "hints": [
+        "nicorandil",
+        "5",
+        "10",
+        "angina"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ranozex",
+      "hints": [
+        "ranolazine",
+        "500",
+        "angina",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Flavedon",
+      "hints": [
+        "trimetazidine",
+        "mr",
+        "angina",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cordarone",
+      "hints": [
+        "amiodarone",
+        "100",
+        "200",
+        "arrhythmia"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lanoxin",
+      "hints": [
+        "digoxin",
+        "0.25",
+        "fibrillation",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dilzem",
+      "hints": [
+        "diltiazem",
+        "30",
+        "60",
+        "sr"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Minipress",
+      "hints": [
+        "prazosin",
+        "xl",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glycomet",
+      "hints": [
+        "metformin",
+        "500",
+        "sr",
+        "diabetes"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glyciphage",
+      "hints": [
+        "metformin",
+        "500",
+        "sr",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gluconorm",
+      "hints": [
+        "metformin",
+        "glimepiride",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Obimet",
+      "hints": [
+        "metformin",
+        "500",
+        "sr",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Amaryl",
+      "hints": [
+        "glimepiride",
+        "1",
+        "2",
+        "diabetes"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glimy",
+      "hints": [
+        "glimepiride",
+        "1",
+        "2",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glimestar",
+      "hints": [
+        "glimepiride",
+        "metformin",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Daonil",
+      "hints": [
+        "glibenclamide",
+        "5",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Diamicron",
+      "hints": [
+        "gliclazide",
+        "mr",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Januvia",
+      "hints": [
+        "sitagliptin",
+        "100",
+        "50",
+        "diabetes"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Janumet",
+      "hints": [
+        "sitagliptin",
+        "metformin",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Istavel",
+      "hints": [
+        "sitagliptin",
+        "100",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Galvus",
+      "hints": [
+        "vildagliptin",
+        "50",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Jalra",
+      "hints": [
+        "vildagliptin",
+        "50",
+        "metformin",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zomelis",
+      "hints": [
+        "vildagliptin",
+        "50",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tenlimac",
+      "hints": [
+        "teneligliptin",
+        "20",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tenglyn",
+      "hints": [
+        "teneligliptin",
+        "20",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Trajenta",
+      "hints": [
+        "linagliptin",
+        "5",
+        "renal",
+        "diabetes"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Forxiga",
+      "hints": [
+        "dapagliflozin",
+        "10",
+        "diabetes",
+        "heart"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Udapa",
+      "hints": [
+        "dapagliflozin",
+        "10",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Jardiance",
+      "hints": [
+        "empagliflozin",
+        "10",
+        "25",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gibtulio",
+      "hints": [
+        "empagliflozin",
+        "10",
+        "25",
+        "diabetes"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Volibo",
+      "hints": [
+        "voglibose",
+        "0.2",
+        "0.3",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vogliboz",
+      "hints": [
+        "voglibose",
+        "postprandial",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pioz",
+      "hints": [
+        "pioglitazone",
+        "15",
+        "30",
+        "diabetes"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mixtard",
+      "hints": [
+        "insulin",
+        "premixed",
+        "subcutaneous",
+        "units"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Huminsulin",
+      "hints": [
+        "insulin",
+        "regular",
+        "nph",
+        "units"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lantus",
+      "hints": [
+        "insulin",
+        "glargine",
+        "basal",
+        "units"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Basalog",
+      "hints": [
+        "insulin",
+        "glargine",
+        "basal",
+        "pen"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Novorapid",
+      "hints": [
+        "insulin",
+        "aspart",
+        "rapid",
+        "units"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Apidra",
+      "hints": [
+        "insulin",
+        "glulisine",
+        "rapid",
+        "units"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tresiba",
+      "hints": [
+        "insulin",
+        "degludec",
+        "basal",
+        "units"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ryzodeg",
+      "hints": [
+        "insulin",
+        "degludec",
+        "aspart",
+        "pen"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Thyronorm",
+      "hints": [
+        "levothyroxine",
+        "25",
+        "50",
+        "100"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Eltroxin",
+      "hints": [
+        "levothyroxine",
+        "50",
+        "100",
+        "thyroid"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Thyrox",
+      "hints": [
+        "levothyroxine",
+        "50",
+        "hypothyroidism",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Neomercazole",
+      "hints": [
+        "carbimazole",
+        "5",
+        "10",
+        "hyperthyroidism"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Montair",
+      "hints": [
+        "montelukast",
+        "levocetirizine",
+        "allergy",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Montek",
+      "hints": [
+        "montelukast",
+        "levocetirizine",
+        "rhinitis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Telekast",
+      "hints": [
+        "montelukast",
+        "allergy",
+        "asthma",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cetzine",
+      "hints": [
+        "cetirizine",
+        "10",
+        "allergy",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Okacet",
+      "hints": [
+        "cetirizine",
+        "10",
+        "itching",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Alerid",
+      "hints": [
+        "cetirizine",
+        "10",
+        "rhinitis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Xyzal",
+      "hints": [
+        "levocetirizine",
+        "5",
+        "allergy",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Levocet",
+      "hints": [
+        "levocetirizine",
+        "5",
+        "allergy",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vozet",
+      "hints": [
+        "levocetirizine",
+        "5",
+        "rhinitis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Allegra",
+      "hints": [
+        "fexofenadine",
+        "120",
+        "180",
+        "allergy"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fexova",
+      "hints": [
+        "fexofenadine",
+        "120",
+        "180",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Atarax",
+      "hints": [
+        "hydroxyzine",
+        "25",
+        "10",
+        "itching"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Avil",
+      "hints": [
+        "pheniramine",
+        "25",
+        "allergy",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Asthalin",
+      "hints": [
+        "salbutamol",
+        "inhaler",
+        "respules",
+        "wheeze"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Budecort",
+      "hints": [
+        "budesonide",
+        "inhaler",
+        "respules",
+        "asthma"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Foracort",
+      "hints": [
+        "formoterol",
+        "budesonide",
+        "inhaler",
+        "rotacaps"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Budamate",
+      "hints": [
+        "formoterol",
+        "budesonide",
+        "inhaler",
+        "asthma"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Seroflo",
+      "hints": [
+        "salmeterol",
+        "fluticasone",
+        "inhaler",
+        "copd"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tiova",
+      "hints": [
+        "tiotropium",
+        "rotacaps",
+        "copd",
+        "inhaler"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Duolin",
+      "hints": [
+        "ipratropium",
+        "levosalbutamol",
+        "respules",
+        "nebulization"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Levolin",
+      "hints": [
+        "levosalbutamol",
+        "inhaler",
+        "respules",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Deriphyllin",
+      "hints": [
+        "etofylline",
+        "theophylline",
+        "retard",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Doxolin",
+      "hints": [
+        "doxofylline",
+        "400",
+        "asthma",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mucolite",
+      "hints": [
+        "ambroxol",
+        "sputum",
+        "syrup",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ambrodil",
+      "hints": [
+        "ambroxol",
+        "cough",
+        "syrup",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ascoril",
+      "hints": [
+        "terbutaline",
+        "bromhexine",
+        "cough",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Grilinctus",
+      "hints": [
+        "dextromethorphan",
+        "dry",
+        "cough",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Alex",
+      "hints": [
+        "dextromethorphan",
+        "dry",
+        "cough",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Benadryl",
+      "hints": [
+        "diphenhydramine",
+        "cough",
+        "syrup",
+        "ml"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sinarest",
+      "hints": [
+        "paracetamol",
+        "chlorpheniramine",
+        "cold",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Wikoryl",
+      "hints": [
+        "paracetamol",
+        "phenylephrine",
+        "cold",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nasivion",
+      "hints": [
+        "oxymetazoline",
+        "nasal",
+        "drops",
+        "congestion"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Otrivin",
+      "hints": [
+        "xylometazoline",
+        "nasal",
+        "drops",
+        "spray"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Flomist",
+      "hints": [
+        "fluticasone",
+        "nasal",
+        "spray",
+        "rhinitis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Avamys",
+      "hints": [
+        "fluticasone",
+        "furoate",
+        "nasal",
+        "spray"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Metaspray",
+      "hints": [
+        "mometasone",
+        "nasal",
+        "spray",
+        "rhinitis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mucinac",
+      "hints": [
+        "acetylcysteine",
+        "600",
+        "mucolytic",
+        "effervescent"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Wysolone",
+      "hints": [
+        "prednisolone",
+        "5",
+        "10",
+        "20"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Omnacortil",
+      "hints": [
+        "prednisolone",
+        "5",
+        "10",
+        "steroid"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Medrol",
+      "hints": [
+        "methylprednisolone",
+        "4",
+        "8",
+        "16"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Defcort",
+      "hints": [
+        "deflazacort",
+        "6",
+        "steroid",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Decdan",
+      "hints": [
+        "dexamethasone",
+        "0.5",
+        "steroid",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Primacort",
+      "hints": [
+        "hydrocortisone",
+        "100",
+        "iv",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Shelcal",
+      "hints": [
+        "calcium",
+        "vitamin",
+        "d3",
+        "500"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gemcal",
+      "hints": [
+        "calcitriol",
+        "calcium",
+        "capsule",
+        "bone"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cipcal",
+      "hints": [
+        "calcium",
+        "500",
+        "vitamin",
+        "d3"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Calcimax",
+      "hints": [
+        "calcium",
+        "magnesium",
+        "zinc",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Uprise D3",
+      "hints": [
+        "cholecalciferol",
+        "60000",
+        "iu",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Arachitol",
+      "hints": [
+        "vitamin",
+        "d3",
+        "6l",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Neurobion",
+      "hints": [
+        "vitamin",
+        "b1",
+        "b6",
+        "b12"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Becosules",
+      "hints": [
+        "vitamin",
+        "b-complex",
+        "c",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Supradyn",
+      "hints": [
+        "multivitamin",
+        "minerals",
+        "tablet",
+        "daily"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zincovit",
+      "hints": [
+        "multivitamin",
+        "zinc",
+        "tablet",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Limcee",
+      "hints": [
+        "vitamin",
+        "c",
+        "500",
+        "chewable"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Folvite",
+      "hints": [
+        "folic",
+        "acid",
+        "5",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Orofer",
+      "hints": [
+        "ferrous",
+        "ascorbate",
+        "folic",
+        "iron"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Autrin",
+      "hints": [
+        "iron",
+        "folic",
+        "b12",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dexorange",
+      "hints": [
+        "iron",
+        "folic",
+        "b12",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fefol",
+      "hints": [
+        "ferrous",
+        "sulfate",
+        "folic",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nurokind",
+      "hints": [
+        "methylcobalamin",
+        "pregabalin",
+        "neuropathy",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Methycobal",
+      "hints": [
+        "methylcobalamin",
+        "500",
+        "neuropathy",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Evion",
+      "hints": [
+        "vitamin",
+        "e",
+        "400",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Urimax",
+      "hints": [
+        "tamsulosin",
+        "0.4",
+        "bph",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Veltam",
+      "hints": [
+        "tamsulosin",
+        "0.4",
+        "prostate",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Silodal",
+      "hints": [
+        "silodosin",
+        "8",
+        "4",
+        "bph"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Levipil",
+      "hints": [
+        "levetiracetam",
+        "500",
+        "seizure",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Levera",
+      "hints": [
+        "levetiracetam",
+        "500",
+        "epilepsy",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tegretol",
+      "hints": [
+        "carbamazepine",
+        "200",
+        "cr",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zen",
+      "hints": [
+        "carbamazepine",
+        "200",
+        "seizure",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Trileptal",
+      "hints": [
+        "oxcarbazepine",
+        "300",
+        "150",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Eptoin",
+      "hints": [
+        "phenytoin",
+        "100",
+        "seizure",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Valparin",
+      "hints": [
+        "sodium",
+        "valproate",
+        "chrono",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Encorate",
+      "hints": [
+        "sodium",
+        "valproate",
+        "chrono",
+        "500"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Frisium",
+      "hints": [
+        "clobazam",
+        "5",
+        "10",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Syndopa",
+      "hints": [
+        "levodopa",
+        "carbidopa",
+        "parkinson",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pacitane",
+      "hints": [
+        "trihexyphenidyl",
+        "2",
+        "tremor",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gravitor",
+      "hints": [
+        "pyridostigmine",
+        "60",
+        "myasthenia",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sibelium",
+      "hints": [
+        "flunarizine",
+        "10",
+        "5",
+        "migraine"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Suminat",
+      "hints": [
+        "sumatriptan",
+        "50",
+        "migraine",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tryptomer",
+      "hints": [
+        "amitriptyline",
+        "10",
+        "25",
+        "migraine"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pregalin",
+      "hints": [
+        "pregabalin",
+        "75",
+        "neuropathy",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gabapin",
+      "hints": [
+        "gabapentin",
+        "300",
+        "100",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nexito",
+      "hints": [
+        "escitalopram",
+        "10",
+        "5",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Betadine",
+      "hints": [
+        "povidone",
+        "iodine",
+        "gargle",
+        "ointment"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Soframycin",
+      "hints": [
+        "framycetin",
+        "skin",
+        "cream",
+        "wound"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mupirocin",
+      "hints": [
+        "t-bact",
+        "bactroban",
+        "ointment",
+        "impetigo"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Fucidin",
+      "hints": [
+        "fusidic",
+        "acid",
+        "cream",
+        "ointment"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tenovate",
+      "hints": [
+        "clobetasol",
+        "steroid",
+        "cream",
+        "dermatitis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Elocon",
+      "hints": [
+        "mometasone",
+        "cream",
+        "ointment",
+        "eczema"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nizral",
+      "hints": [
+        "ketoconazole",
+        "shampoo",
+        "dandruff",
+        "cream"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vigamox",
+      "hints": [
+        "moxifloxacin",
+        "eye",
+        "drops",
+        "conjunctivitis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Refresh Tears",
+      "hints": [
+        "carboxymethylcellulose",
+        "lubricant",
+        "eye",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pantop-D",
+      "hints": [
+        "pantoprazole",
+        "domperidone",
+        "acidity",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pantocid-D",
+      "hints": [
+        "pantoprazole",
+        "domperidone",
+        "reflux",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pansec-D",
+      "hints": [
+        "pantoprazole",
+        "domperidone",
+        "gastritis",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rabekind",
+      "hints": [
+        "rabeprazole",
+        "20",
+        "domperidone",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rabium",
+      "hints": [
+        "rabeprazole",
+        "20",
+        "acidity",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Happi",
+      "hints": [
+        "rabeprazole",
+        "20",
+        "d",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pepraz",
+      "hints": [
+        "rabeprazole",
+        "domperidone",
+        "capsule",
+        "acidity"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Esomac",
+      "hints": [
+        "esomeprazole",
+        "20",
+        "40",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Raciper",
+      "hints": [
+        "esomeprazole",
+        "40",
+        "20",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lanzol",
+      "hints": [
+        "lansoprazole",
+        "30",
+        "15",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Junior Lanzol",
+      "hints": [
+        "lansoprazole",
+        "pediatric",
+        "reflux",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ilaprazole",
+      "hints": [
+        "ilapro",
+        "ppi",
+        "gastritis",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dexlansoprazole",
+      "hints": [
+        "gerd",
+        "esophagitis",
+        "capsule",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vonoprazan",
+      "hints": [
+        "pcab",
+        "gerd",
+        "ulcer",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lesuride",
+      "hints": [
+        "levosulpiride",
+        "25",
+        "gastroparesis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ganaton",
+      "hints": [
+        "itopride",
+        "50",
+        "prokinetic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Moza",
+      "hints": [
+        "mosapride",
+        "5",
+        "prokinetic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Aciloc",
+      "hints": [
+        "ranitidine",
+        "150",
+        "300",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zinetac",
+      "hints": [
+        "ranitidine",
+        "150",
+        "acidity",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gaviscon",
+      "hints": [
+        "alginate",
+        "antacid",
+        "reflux",
+        "suspension"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tricaine",
+      "hints": [
+        "antacid",
+        "oxetacaine",
+        "gel",
+        "acidity"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sucral",
+      "hints": [
+        "sucralfate",
+        "ulcer",
+        "syrup",
+        "ml"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Normaxin",
+      "hints": [
+        "clidinium",
+        "chlordiazepoxide",
+        "ibs",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Librax",
+      "hints": [
+        "clidinium",
+        "chlordiazepoxide",
+        "cramps",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Spasmonil",
+      "hints": [
+        "dicyclomine",
+        "paracetamol",
+        "colic",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Colicaid",
+      "hints": [
+        "simethicone",
+        "dill",
+        "colic",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pudin Hara",
+      "hints": [
+        "mentha",
+        "indigestion",
+        "gas",
+        "pearls"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Unienzyme",
+      "hints": [
+        "fungal",
+        "diastase",
+        "papain",
+        "bloating"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Aristozyme",
+      "hints": [
+        "digestive",
+        "enzymes",
+        "syrup",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Smuth",
+      "hints": [
+        "liquid",
+        "paraffin",
+        "constipation",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Softovac",
+      "hints": [
+        "isabgol",
+        "psyllium",
+        "constipation",
+        "powder"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fybogel",
+      "hints": [
+        "ispaghula",
+        "husk",
+        "constipation",
+        "sachet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Naturox",
+      "hints": [
+        "lactulose",
+        "constipation",
+        "syrup",
+        "ml"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pruvict",
+      "hints": [
+        "prucalopride",
+        "2",
+        "constipation",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mesacol OD",
+      "hints": [
+        "mesalamine",
+        "1200",
+        "colitis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pentasa",
+      "hints": [
+        "mesalamine",
+        "500",
+        "colitis",
+        "sachet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "VSL#3",
+      "hints": [
+        "probiotic",
+        "pouchitis",
+        "colitis",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sporlac",
+      "hints": [
+        "lactobacillus",
+        "diarrhea",
+        "powder",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gutclear",
+      "hints": [
+        "rifaximin",
+        "probiotic",
+        "diarrhea",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Oflox OZ",
+      "hints": [
+        "ofloxacin",
+        "ornidazole",
+        "diarrhea",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Norflox TZ",
+      "hints": [
+        "norfloxacin",
+        "tinidazole",
+        "dysentery",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gramoneg",
+      "hints": [
+        "nalidixic",
+        "acid",
+        "dysentery",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Furazolidone",
+      "hints": [
+        "diarrhea",
+        "giardiasis",
+        "bacterial",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sorbiline",
+      "hints": [
+        "tricholine",
+        "citrate",
+        "sorbitol",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Liv 52",
+      "hints": [
+        "hepatic",
+        "support",
+        "appetite",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mox",
+      "hints": [
+        "amoxicillin",
+        "500",
+        "250",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cipmox",
+      "hints": [
+        "amoxicillin",
+        "500",
+        "capsule",
+        "antibiotic"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Advent",
+      "hints": [
+        "amoxicillin",
+        "clavulanate",
+        "625",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Bactoclav",
+      "hints": [
+        "amoxicillin",
+        "clavulanate",
+        "625",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sensiclav",
+      "hints": [
+        "amoxicillin",
+        "clavulanate",
+        "625",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Megamentin",
+      "hints": [
+        "amoxicillin",
+        "clavulanate",
+        "625",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Polyclav",
+      "hints": [
+        "amoxicillin",
+        "clavulanate",
+        "syrup",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Azimax",
+      "hints": [
+        "azithromycin",
+        "500",
+        "tablet",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zathrin",
+      "hints": [
+        "azithromycin",
+        "500",
+        "200",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Azibact",
+      "hints": [
+        "azithromycin",
+        "500",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Roxid",
+      "hints": [
+        "roxithromycin",
+        "150",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Althrocin",
+      "hints": [
+        "erythromycin",
+        "500",
+        "250",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Clariwin",
+      "hints": [
+        "clarithromycin",
+        "500",
+        "250",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cefadur",
+      "hints": [
+        "cefadroxil",
+        "500",
+        "tonsillitis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Droxy",
+      "hints": [
+        "cefadroxil",
+        "500",
+        "skin",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Distaclor",
+      "hints": [
+        "cefaclor",
+        "250",
+        "pediatric",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pulmocef",
+      "hints": [
+        "cefuroxime",
+        "500",
+        "250",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Altacef",
+      "hints": [
+        "cefuroxime",
+        "500",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Taxim-O",
+      "hints": [
+        "cefixime",
+        "200",
+        "typhoid",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Omnicef-O",
+      "hints": [
+        "cefixime",
+        "200",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cefspan",
+      "hints": [
+        "cefixime",
+        "200",
+        "100",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cepodem",
+      "hints": [
+        "cefpodoxime",
+        "200",
+        "100",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gudcef",
+      "hints": [
+        "cefpodoxime",
+        "200",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Monocef-O",
+      "hints": [
+        "cefpodoxime",
+        "200",
+        "tablet",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Swich",
+      "hints": [
+        "cefpodoxime",
+        "200",
+        "cv",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mahacef Plus",
+      "hints": [
+        "cefixime",
+        "ofloxacin",
+        "typhoid",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zifi CV",
+      "hints": [
+        "cefixime",
+        "clavulanate",
+        "200",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rocephin",
+      "hints": [
+        "ceftriaxone",
+        "1g",
+        "iv",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ceftas",
+      "hints": [
+        "cefixime",
+        "200",
+        "400",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zostum",
+      "hints": [
+        "cefoperazone",
+        "sulbactam",
+        "iv",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sulbacin",
+      "hints": [
+        "ampicillin",
+        "sulbactam",
+        "iv",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Supime",
+      "hints": [
+        "cefepime",
+        "iv",
+        "antibiotic",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Farobact",
+      "hints": [
+        "faropenem",
+        "200",
+        "300",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Faronem",
+      "hints": [
+        "faropenem",
+        "200",
+        "uti",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Merocrit",
+      "hints": [
+        "meropenem",
+        "1g",
+        "iv",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Invanz",
+      "hints": [
+        "ertapenem",
+        "1g",
+        "iv",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Targocid",
+      "hints": [
+        "teicoplanin",
+        "400",
+        "iv",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vancocin",
+      "hints": [
+        "vancomycin",
+        "500",
+        "iv",
+        "mrsa"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Doxy-1",
+      "hints": [
+        "doxycycline",
+        "100",
+        "l-dr",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Minolox",
+      "hints": [
+        "minocycline",
+        "100",
+        "acne",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Clindac",
+      "hints": [
+        "clindamycin",
+        "gel",
+        "acne",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Uridon",
+      "hints": [
+        "nitrofurantoin",
+        "uti",
+        "tablet",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Monurol",
+      "hints": [
+        "fosfomycin",
+        "3g",
+        "uti",
+        "sachet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fosirol",
+      "hints": [
+        "fosfomycin",
+        "3g",
+        "uti",
+        "sachet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Loxof",
+      "hints": [
+        "levofloxacin",
+        "500",
+        "750",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tavanic",
+      "hints": [
+        "levofloxacin",
+        "500",
+        "antibiotic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Moxif",
+      "hints": [
+        "moxifloxacin",
+        "400",
+        "tablet",
+        "eye"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "AKT-4",
+      "hints": [
+        "rifampicin",
+        "isoniazid",
+        "ethambutol",
+        "pyrazinamide"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "R-Cinex",
+      "hints": [
+        "rifampicin",
+        "isoniazid",
+        "tuberculosis",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Forecox",
+      "hints": [
+        "antitubercular",
+        "fdc",
+        "tuberculosis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Myambutol",
+      "hints": [
+        "ethambutol",
+        "800",
+        "tuberculosis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "PZA-Ciba",
+      "hints": [
+        "pyrazinamide",
+        "750",
+        "tuberculosis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lamisil",
+      "hints": [
+        "terbinafine",
+        "250",
+        "cream",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lulican",
+      "hints": [
+        "luliconazole",
+        "cream",
+        "tinea",
+        "fungal"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lulifin",
+      "hints": [
+        "luliconazole",
+        "cream",
+        "lotion",
+        "fungal"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sertacide",
+      "hints": [
+        "sertaconazole",
+        "cream",
+        "tinea",
+        "fungal"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Onabet",
+      "hints": [
+        "sertaconazole",
+        "cream",
+        "powder",
+        "fungal"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Abzorb",
+      "hints": [
+        "clotrimazole",
+        "dusting",
+        "powder",
+        "fungal"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Candid",
+      "hints": [
+        "clotrimazole",
+        "cream",
+        "mouth",
+        "paint"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ketomac",
+      "hints": [
+        "ketoconazole",
+        "shampoo",
+        "cream",
+        "dandruff"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Scalpe Plus",
+      "hints": [
+        "ketoconazole",
+        "zinc",
+        "pyrithione",
+        "shampoo"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Permite",
+      "hints": [
+        "permethrin",
+        "5%",
+        "scabies",
+        "cream"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Scabper",
+      "hints": [
+        "permethrin",
+        "lotion",
+        "scabies",
+        "cream"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Banocide",
+      "hints": [
+        "diethylcarbamazine",
+        "eosinophilia",
+        "filariasis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Hetrazan",
+      "hints": [
+        "diethylcarbamazine",
+        "100",
+        "filariasis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Telma H",
+      "hints": [
+        "telmisartan",
+        "hydrochlorothiazide",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Telma AM",
+      "hints": [
+        "telmisartan",
+        "amlodipine",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Telma CT",
+      "hints": [
+        "telmisartan",
+        "chlorthalidone",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tazloc H",
+      "hints": [
+        "telmisartan",
+        "hydrochlorothiazide",
+        "bp",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tazloc AM",
+      "hints": [
+        "telmisartan",
+        "amlodipine",
+        "bp",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Telvas",
+      "hints": [
+        "telmisartan",
+        "40",
+        "80",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Olmezest",
+      "hints": [
+        "olmesartan",
+        "20",
+        "40",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Olsar",
+      "hints": [
+        "olmesartan",
+        "20",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Losacar",
+      "hints": [
+        "losartan",
+        "50",
+        "h",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Azilsartan",
+      "hints": [
+        "edular",
+        "arb",
+        "hypertension",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Abel",
+      "hints": [
+        "azilsartan",
+        "40",
+        "80",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Amlopres",
+      "hints": [
+        "amlodipine",
+        "5",
+        "at",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Calaptin",
+      "hints": [
+        "verapamil",
+        "40",
+        "80",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cilny",
+      "hints": [
+        "cilnidipine",
+        "10",
+        "20",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Benidipine",
+      "hints": [
+        "benitowa",
+        "calcium",
+        "channel",
+        "hypertension"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Metpure XL",
+      "hints": [
+        "metoprolol",
+        "succinate",
+        "25",
+        "50"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Starpress XL",
+      "hints": [
+        "metoprolol",
+        "25",
+        "50",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Aten",
+      "hints": [
+        "atenolol",
+        "25",
+        "50",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tenormin",
+      "hints": [
+        "atenolol",
+        "50",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Carloc",
+      "hints": [
+        "carvedilol",
+        "3.125",
+        "6.25",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nebistar",
+      "hints": [
+        "nebivolol",
+        "5",
+        "2.5",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Chlorthalidone",
+      "hints": [
+        "ctd",
+        "thalidone",
+        "diuretic",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Natrilix",
+      "hints": [
+        "indapamide",
+        "sr",
+        "1.5",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tide",
+      "hints": [
+        "torsemide",
+        "10",
+        "20",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Torsinex",
+      "hints": [
+        "torsemide",
+        "10",
+        "20",
+        "diuretic"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Conivaptan",
+      "hints": [
+        "hyponatremia",
+        "siadh",
+        "vaptan",
+        "iv"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tolvaptan",
+      "hints": [
+        "hyponatremia",
+        "15",
+        "30",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ecosprin AV",
+      "hints": [
+        "aspirin",
+        "atorvastatin",
+        "capsule",
+        "cardiac"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ecosprin Gold",
+      "hints": [
+        "aspirin",
+        "atorvastatin",
+        "clopidogrel",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Atorva Gold",
+      "hints": [
+        "atorvastatin",
+        "aspirin",
+        "clopidogrel",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rosuvas CV",
+      "hints": [
+        "rosuvastatin",
+        "clopidogrel",
+        "capsule",
+        "cardiac"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rosuvas Gold",
+      "hints": [
+        "rosuvastatin",
+        "aspirin",
+        "clopidogrel",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rozat",
+      "hints": [
+        "rosuvastatin",
+        "10",
+        "20",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lipvas",
+      "hints": [
+        "atorvastatin",
+        "10",
+        "20",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Modlip",
+      "hints": [
+        "atorvastatin",
+        "10",
+        "20",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Saroglitazar",
+      "hints": [
+        "lipaglyn",
+        "triglycerides",
+        "nafld",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lipaglyn",
+      "hints": [
+        "saroglitazar",
+        "4",
+        "fatty",
+        "liver"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Strocit",
+      "hints": [
+        "citicoline",
+        "500",
+        "stroke",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Somazina",
+      "hints": [
+        "citicoline",
+        "500",
+        "syrup",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nootropil",
+      "hints": [
+        "piracetam",
+        "800",
+        "400",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glycomet GP",
+      "hints": [
+        "glimepiride",
+        "metformin",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glycomet Trio",
+      "hints": [
+        "glimepiride",
+        "metformin",
+        "voglibose",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Amaryl M",
+      "hints": [
+        "glimepiride",
+        "metformin",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gemer",
+      "hints": [
+        "glimepiride",
+        "metformin",
+        "1",
+        "2"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glizid M",
+      "hints": [
+        "gliclazide",
+        "metformin",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Reclide MR",
+      "hints": [
+        "gliclazide",
+        "30",
+        "60",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Istamet",
+      "hints": [
+        "sitagliptin",
+        "metformin",
+        "50/500",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zita Met",
+      "hints": [
+        "teneligliptin",
+        "metformin",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tenefit",
+      "hints": [
+        "teneligliptin",
+        "20",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dynaglipt",
+      "hints": [
+        "teneligliptin",
+        "20",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Onglyza",
+      "hints": [
+        "saxagliptin",
+        "5",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Trajenta Duo",
+      "hints": [
+        "linagliptin",
+        "metformin",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Remogliflozin",
+      "hints": [
+        "remo",
+        "sglt2",
+        "diabetes",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Canagliflozin",
+      "hints": [
+        "invokana",
+        "sglt2",
+        "diabetes",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Invokana",
+      "hints": [
+        "canagliflozin",
+        "100",
+        "300",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rybelsus",
+      "hints": [
+        "semaglutide",
+        "oral",
+        "3",
+        "7"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Victoza",
+      "hints": [
+        "liraglutide",
+        "glp1",
+        "diabetes",
+        "pen"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Trulicity",
+      "hints": [
+        "dulaglutide",
+        "weekly",
+        "glp1",
+        "pen"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mounjaro",
+      "hints": [
+        "tirzepatide",
+        "weekly",
+        "diabetes",
+        "pen"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fiasp",
+      "hints": [
+        "insulin",
+        "aspart",
+        "ultra-rapid",
+        "pen"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Toujeo",
+      "hints": [
+        "insulin",
+        "glargine",
+        "u300",
+        "pen"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Actrapid",
+      "hints": [
+        "regular",
+        "insulin",
+        "short-acting",
+        "units"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Insulatard",
+      "hints": [
+        "nph",
+        "insulin",
+        "intermediate",
+        "units"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Montair FX",
+      "hints": [
+        "montelukast",
+        "fexofenadine",
+        "allergy",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Montek AB",
+      "hints": [
+        "montelukast",
+        "acebrophylline",
+        "asthma",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "AB Phylline",
+      "hints": [
+        "acebrophylline",
+        "100",
+        "copd",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Acebrophylline",
+      "hints": [
+        "bronchodilator",
+        "copd",
+        "asthma",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Bilastine",
+      "hints": [
+        "bilasure",
+        "allergy",
+        "urticaria",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Bilasure",
+      "hints": [
+        "bilastine",
+        "20",
+        "allergy",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ebastine",
+      "hints": [
+        "ebast",
+        "allergy",
+        "rhinitis",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rupatadine",
+      "hints": [
+        "rupahist",
+        "allergy",
+        "urticaria",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Desloratadine",
+      "hints": [
+        "deslor",
+        "allergy",
+        "rhinitis",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Loratadine",
+      "hints": [
+        "lorfast",
+        "allergy",
+        "urticaria",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Symbicort",
+      "hints": [
+        "budesonide",
+        "formoterol",
+        "turbuhaler",
+        "asthma"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Trimbow",
+      "hints": [
+        "beclomethasone",
+        "formoterol",
+        "glycopyrronium",
+        "inhaler"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Trelegy",
+      "hints": [
+        "fluticasone",
+        "umeclidinium",
+        "vilanterol",
+        "copd"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glycopyrronium",
+      "hints": [
+        "lama",
+        "copd",
+        "rotacaps",
+        "inhaler"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Breathezy",
+      "hints": [
+        "inhaler",
+        "spacer",
+        "asthma",
+        "copd"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "TusQ",
+      "hints": [
+        "cough",
+        "dextromethorphan",
+        "lozenges",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Corex DX",
+      "hints": [
+        "dextromethorphan",
+        "chlorpheniramine",
+        "cough",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zedex",
+      "hints": [
+        "bromhexine",
+        "dextromethorphan",
+        "cough",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Kofarest",
+      "hints": [
+        "ambroxol",
+        "levosalbutamol",
+        "cough",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Bro-Zedex",
+      "hints": [
+        "terbutaline",
+        "bromhexine",
+        "guaifenesin",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cheston Cold",
+      "hints": [
+        "cetirizine",
+        "phenylephrine",
+        "paracetamol",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Solvin Cold",
+      "hints": [
+        "chlorpheniramine",
+        "phenylephrine",
+        "paracetamol",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Duonase",
+      "hints": [
+        "azelastine",
+        "fluticasone",
+        "nasal",
+        "spray"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Furamist",
+      "hints": [
+        "fluticasone",
+        "furoate",
+        "nasal",
+        "spray"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nasoclear",
+      "hints": [
+        "saline",
+        "nasal",
+        "drops",
+        "spray"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ciplox-D",
+      "hints": [
+        "ciprofloxacin",
+        "dexamethasone",
+        "ear",
+        "eye"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Candibiotic",
+      "hints": [
+        "clotrimazole",
+        "chloramphenicol",
+        "ear",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Solwax",
+      "hints": [
+        "paradichlorobenzene",
+        "cerumen",
+        "ear",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Waxolve",
+      "hints": [
+        "cerumen",
+        "wax",
+        "ear",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tobramycin",
+      "hints": [
+        "toba",
+        "eye",
+        "drops",
+        "conjunctivitis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gatifloxacin",
+      "hints": [
+        "gatiquin",
+        "eye",
+        "drops",
+        "conjunctivitis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Olopatadine",
+      "hints": [
+        "pataday",
+        "winolap",
+        "allergic",
+        "conjunctivitis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nepafenac",
+      "hints": [
+        "nevanac",
+        "eye",
+        "drops",
+        "nsaid"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pred Forte",
+      "hints": [
+        "prednisolone",
+        "acetate",
+        "eye",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tropicamide",
+      "hints": [
+        "fundoscopy",
+        "mydriatic",
+        "eye",
+        "drops"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Timolol",
+      "hints": [
+        "glaucoma",
+        "eye",
+        "drops",
+        "iop"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Latanoprost",
+      "hints": [
+        "glaucoma",
+        "prostaglandin",
+        "eye",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Brimonidine",
+      "hints": [
+        "glaucoma",
+        "alpha",
+        "eye",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dorzolamide",
+      "hints": [
+        "glaucoma",
+        "carbonic",
+        "eye",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Systane",
+      "hints": [
+        "lubricant",
+        "dry",
+        "eye",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Adapalene",
+      "hints": [
+        "adaferin",
+        "acne",
+        "retinoid",
+        "gel"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Benzoyl peroxide",
+      "hints": [
+        "benzac",
+        "acne",
+        "gel",
+        "wash"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Isotretinoin",
+      "hints": [
+        "sotret",
+        "acne",
+        "nodulocystic",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tacrolimus",
+      "hints": [
+        "topical",
+        "eczema",
+        "vitiligo",
+        "ointment"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Calcipotriol",
+      "hints": [
+        "psoriasis",
+        "vitamin",
+        "ointment",
+        "plaque"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fusidic acid",
+      "hints": [
+        "fucidin",
+        "impetigo",
+        "cream",
+        "topical"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Halobetasol",
+      "hints": [
+        "halovate",
+        "psoriasis",
+        "cream",
+        "steroid"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fluticasone cream",
+      "hints": [
+        "flutivate",
+        "eczema",
+        "dermatitis",
+        "topical"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Desonide",
+      "hints": [
+        "desowen",
+        "mild",
+        "steroid",
+        "cream"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Minoxidil",
+      "hints": [
+        "tugain",
+        "morr",
+        "alopecia",
+        "solution"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Finasteride",
+      "hints": [
+        "finpecia",
+        "proscar",
+        "alopecia",
+        "bph"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dutasteride",
+      "hints": [
+        "dutas",
+        "prostate",
+        "bph",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mirabegron",
+      "hints": [
+        "mirago",
+        "overactive",
+        "bladder",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Solifenacin",
+      "hints": [
+        "vesicare",
+        "urgency",
+        "incontinence",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tolterodine",
+      "hints": [
+        "roliten",
+        "detrusor",
+        "overactivity",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Darifenacin",
+      "hints": [
+        "overactive",
+        "bladder",
+        "urgency",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Flavoxate",
+      "hints": [
+        "urispas",
+        "dysuria",
+        "bladder",
+        "spasm"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Urispas",
+      "hints": [
+        "flavoxate",
+        "200",
+        "uti",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Citralka",
+      "hints": [
+        "disodium",
+        "hydrogen",
+        "citrate",
+        "alkalizer"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Alkasol",
+      "hints": [
+        "urine",
+        "alkalizer",
+        "dysuria",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "K-Cit",
+      "hints": [
+        "potassium",
+        "citrate",
+        "renal",
+        "stones"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Escitalopram",
+      "hints": [
+        "nexito",
+        "cipralex",
+        "anxiety",
+        "ssri"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sertraline",
+      "hints": [
+        "serta",
+        "daxid",
+        "depression",
+        "ssri"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Fluoxetine",
+      "hints": [
+        "fludac",
+        "prozac",
+        "depression",
+        "ssri"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Paroxetine",
+      "hints": [
+        "paxidep",
+        "cr",
+        "anxiety",
+        "ssri"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Mirtazapine",
+      "hints": [
+        "mirnite",
+        "insomnia",
+        "depression",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Trazodone",
+      "hints": [
+        "trazalon",
+        "insomnia",
+        "depression",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zolpidem",
+      "hints": [
+        "zolfresh",
+        "stilnox",
+        "insomnia",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Eszopiclone",
+      "hints": [
+        "eszo",
+        "insomnia",
+        "sleep",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Clonazepam",
+      "hints": [
+        "petril",
+        "lonazep",
+        "anxiety",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Alprazolam",
+      "hints": [
+        "alprax",
+        "restyl",
+        "anxiety",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Etizolam",
+      "hints": [
+        "etilaam",
+        "etizola",
+        "anxiety",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Quetiapine",
+      "hints": [
+        "qutipin",
+        "seroquel",
+        "bipolar",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Olanzapine",
+      "hints": [
+        "oleanz",
+        "oliza",
+        "psychosis",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Risperidone",
+      "hints": [
+        "risdone",
+        "sizodon",
+        "psychosis",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Aripiprazole",
+      "hints": [
+        "arpizol",
+        "abilify",
+        "bipolar",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lithium carbonate",
+      "hints": [
+        "licab",
+        "bipolar",
+        "mania",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Desvenlafaxine",
+      "hints": [
+        "d-veniz",
+        "depression",
+        "snri",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Melatonin",
+      "hints": [
+        "meloset",
+        "sleep",
+        "jet",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dolo-650",
+      "hints": [
+        "paracetamol",
+        "650",
+        "fever",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pan-40",
+      "hints": [
+        "pantoprazole",
+        "40",
+        "acidity",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Augmentin-625",
+      "hints": [
+        "amoxicillin",
+        "clavulanate",
+        "625",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zerodol-P",
+      "hints": [
+        "aceclofenac",
+        "paracetamol",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zerodol-SP",
+      "hints": [
+        "aceclofenac",
+        "paracetamol",
+        "serratiopeptidase",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zerodol-TH",
+      "hints": [
+        "aceclofenac",
+        "thiocolchicoside",
+        "spasm",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Hifenac-P",
+      "hints": [
+        "aceclofenac",
+        "paracetamol",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Hifenac-D",
+      "hints": [
+        "aceclofenac",
+        "serratiopeptidase",
+        "swelling",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Signoflam",
+      "hints": [
+        "aceclofenac",
+        "paracetamol",
+        "serratiopeptidase",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Aldigesic-P",
+      "hints": [
+        "aceclofenac",
+        "paracetamol",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ibugesic Plus",
+      "hints": [
+        "ibuprofen",
+        "paracetamol",
+        "fever",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Brufen-400",
+      "hints": [
+        "ibuprofen",
+        "400",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Flexon",
+      "hints": [
+        "ibuprofen",
+        "paracetamol",
+        "pain",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Keto-DT",
+      "hints": [
+        "ketorolac",
+        "10",
+        "dental",
+        "pain"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ketorol",
+      "hints": [
+        "ketorolac",
+        "10",
+        "injection",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Voveran SR",
+      "hints": [
+        "diclofenac",
+        "100",
+        "sr",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nucoxia-MR",
+      "hints": [
+        "etoricoxib",
+        "thiocolchicoside",
+        "spasm",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Etoshine-MR",
+      "hints": [
+        "etoricoxib",
+        "thiocolchicoside",
+        "back",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tendocare",
+      "hints": [
+        "collagen",
+        "chondroitin",
+        "tendon",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cartigen",
+      "hints": [
+        "glucosamine",
+        "osteoarthritis",
+        "knee",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lubrijoint",
+      "hints": [
+        "glucosamine",
+        "diacerein",
+        "osteoarthritis",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gemcal Plus",
+      "hints": [
+        "calcitriol",
+        "calcium",
+        "vitamin",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Shelcal-HD",
+      "hints": [
+        "calcium",
+        "500",
+        "vitamin",
+        "d3"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Shelcal-XT",
+      "hints": [
+        "calcium",
+        "vitamin",
+        "d3",
+        "methylcobalamin"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Calcirol",
+      "hints": [
+        "cholecalciferol",
+        "60000",
+        "sachet",
+        "granules"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "D-Rise",
+      "hints": [
+        "cholecalciferol",
+        "60000",
+        "capsule",
+        "sachet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Osteofos",
+      "hints": [
+        "alendronate",
+        "70",
+        "weekly",
+        "osteoporosis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zoldria",
+      "hints": [
+        "zoledronic",
+        "acid",
+        "5mg",
+        "infusion"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Bonmax PTH",
+      "hints": [
+        "teriparatide",
+        "osteoporosis",
+        "pen",
+        "subcutaneous"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Prolia",
+      "hints": [
+        "denosumab",
+        "60",
+        "osteoporosis",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Susten",
+      "hints": [
+        "progesterone",
+        "200",
+        "400",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Duphaston",
+      "hints": [
+        "dydrogesterone",
+        "10",
+        "pregnancy",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dydroboon",
+      "hints": [
+        "dydrogesterone",
+        "10",
+        "luteal",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Regestrone",
+      "hints": [
+        "norethisterone",
+        "5",
+        "menorrhagia",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Primolut-N",
+      "hints": [
+        "norethisterone",
+        "5",
+        "cycles",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Meprate",
+      "hints": [
+        "medroxyprogesterone",
+        "10",
+        "amenorrhea",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Deviry",
+      "hints": [
+        "medroxyprogesterone",
+        "10",
+        "withdrawal",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Doxinate",
+      "hints": [
+        "doxylamine",
+        "pyridoxine",
+        "vomiting",
+        "pregnancy"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vomidox",
+      "hints": [
+        "doxylamine",
+        "pyridoxine",
+        "nausea",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pause",
+      "hints": [
+        "tranexamic",
+        "acid",
+        "500",
+        "menorrhagia"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Trapic",
+      "hints": [
+        "tranexamic",
+        "acid",
+        "500",
+        "bleeding"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Texakind",
+      "hints": [
+        "tranexamic",
+        "acid",
+        "500",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Letroz",
+      "hints": [
+        "letrozole",
+        "2.5",
+        "ovulation",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Siphene",
+      "hints": [
+        "clomiphene",
+        "50",
+        "100",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cabgolin",
+      "hints": [
+        "cabergoline",
+        "0.5",
+        "prolactin",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Caberlin",
+      "hints": [
+        "cabergoline",
+        "0.5",
+        "hyperprolactinemia",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sevista",
+      "hints": [
+        "ormeloxifene",
+        "60",
+        "menorrhagia",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Duvadilan",
+      "hints": [
+        "isoxsuprine",
+        "10",
+        "40",
+        "sr"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lobet",
+      "hints": [
+        "labetalol",
+        "100",
+        "pregnancy",
+        "hypertension"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Labet",
+      "hints": [
+        "labetalol",
+        "100",
+        "preeclampsia",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Aldomet",
+      "hints": [
+        "methyldopa",
+        "250",
+        "pregnancy",
+        "hypertension"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cerviprime",
+      "hints": [
+        "dinoprostone",
+        "gel",
+        "cervical",
+        "induction"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Methergine",
+      "hints": [
+        "methylergometrine",
+        "0.125",
+        "postpartum",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pitocin",
+      "hints": [
+        "oxytocin",
+        "units",
+        "labor",
+        "infusion"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Syntocinon",
+      "hints": [
+        "oxytocin",
+        "labor",
+        "postpartum",
+        "injection"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Orofer FCM",
+      "hints": [
+        "ferric",
+        "carboxymaltose",
+        "iv",
+        "iron"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Encifer",
+      "hints": [
+        "iron",
+        "sucrose",
+        "iv",
+        "anemia"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Jectocos",
+      "hints": [
+        "iron",
+        "sorbitol",
+        "im",
+        "anemia"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Renerve Plus",
+      "hints": [
+        "methylcobalamin",
+        "alpha",
+        "lipoic",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Nurokind-LC",
+      "hints": [
+        "methylcobalamin",
+        "levocarnitine",
+        "folic",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Maxmala",
+      "hints": [
+        "pregabalin",
+        "methylcobalamin",
+        "neuropathy",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pregabid-M",
+      "hints": [
+        "pregabalin",
+        "methylcobalamin",
+        "75",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gabapin-NT",
+      "hints": [
+        "gabapentin",
+        "nortriptyline",
+        "neuropathy",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gabaneuron",
+      "hints": [
+        "gabapentin",
+        "methylcobalamin",
+        "neuropathy",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Duzela",
+      "hints": [
+        "duloxetine",
+        "20",
+        "30",
+        "60"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Aricep",
+      "hints": [
+        "donepezil",
+        "5",
+        "10",
+        "dementia"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Admenta",
+      "hints": [
+        "memantine",
+        "5",
+        "10",
+        "dementia"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rizact",
+      "hints": [
+        "rizatriptan",
+        "10",
+        "5",
+        "migraine"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vasograin",
+      "hints": [
+        "ergotamine",
+        "caffeine",
+        "migraine",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Migranil",
+      "hints": [
+        "ergotamine",
+        "migraine",
+        "tablet",
+        "headache"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Naxdom",
+      "hints": [
+        "naproxen",
+        "domperidone",
+        "migraine",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Headset",
+      "hints": [
+        "sumatriptan",
+        "naproxen",
+        "migraine",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Topamac",
+      "hints": [
+        "topiramate",
+        "25",
+        "50",
+        "migraine"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lacosam",
+      "hints": [
+        "lacosamide",
+        "50",
+        "100",
+        "epilepsy"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Briviact",
+      "hints": [
+        "brivaracetam",
+        "50",
+        "100",
+        "seizure"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lamitor",
+      "hints": [
+        "lamotrigine",
+        "25",
+        "50",
+        "100"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Lametec",
+      "hints": [
+        "lamotrigine",
+        "25",
+        "50",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Pramipex",
+      "hints": [
+        "pramipexole",
+        "0.25",
+        "0.5",
+        "parkinson"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ropark",
+      "hints": [
+        "ropinirole",
+        "0.5",
+        "1",
+        "parkinson"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rasagil",
+      "hints": [
+        "rasagiline",
+        "1",
+        "0.5",
+        "parkinson"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Entacom",
+      "hints": [
+        "entacapone",
+        "200",
+        "parkinson",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Amantrel",
+      "hints": [
+        "amantadine",
+        "100",
+        "dyskinesia",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Modafil",
+      "hints": [
+        "modafinil",
+        "100",
+        "200",
+        "sleep"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Modalert",
+      "hints": [
+        "modafinil",
+        "100",
+        "200",
+        "narcolepsy"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rilutek",
+      "hints": [
+        "riluzole",
+        "50",
+        "als",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dolo drops",
+      "hints": [
+        "paracetamol",
+        "pediatric",
+        "fever",
+        "ml"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Calpol drops",
+      "hints": [
+        "paracetamol",
+        "infant",
+        "fever",
+        "ml"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "T-98",
+      "hints": [
+        "paracetamol",
+        "pediatric",
+        "drops",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Meftal-P",
+      "hints": [
+        "mefenamic",
+        "pediatric",
+        "suspension",
+        "fever"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Augmentin DDS",
+      "hints": [
+        "amoxicillin",
+        "clavulanate",
+        "pediatric",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Clavam BID",
+      "hints": [
+        "amoxicillin",
+        "clavulanate",
+        "pediatric",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zifi-50",
+      "hints": [
+        "cefixime",
+        "dry",
+        "syrup",
+        "pediatric"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zifi-100",
+      "hints": [
+        "cefixime",
+        "dry",
+        "syrup",
+        "pediatric"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Azithral-200",
+      "hints": [
+        "azithromycin",
+        "liquid",
+        "pediatric",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Atarax drops",
+      "hints": [
+        "hydroxyzine",
+        "pediatric",
+        "itching",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Montair-LC Kid",
+      "hints": [
+        "montelukast",
+        "levocetirizine",
+        "pediatric",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ascoril-D",
+      "hints": [
+        "dextromethorphan",
+        "phenylephrine",
+        "cough",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ascoril-LS",
+      "hints": [
+        "levosalbutamol",
+        "ambroxol",
+        "guaifenesin",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Asthalin syrup",
+      "hints": [
+        "salbutamol",
+        "pediatric",
+        "wheeze",
+        "syrup"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tonoferon",
+      "hints": [
+        "iron",
+        "folic",
+        "b12",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zincovit drops",
+      "hints": [
+        "multivitamin",
+        "zinc",
+        "pediatric",
+        "drops"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Becosules-Z",
+      "hints": [
+        "vitamin",
+        "b-complex",
+        "zinc",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cobadex CZS",
+      "hints": [
+        "vitamin",
+        "b-complex",
+        "zinc",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "A to Z NS",
+      "hints": [
+        "multivitamin",
+        "antioxidant",
+        "minerals",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Shelcal-M",
+      "hints": [
+        "calcium",
+        "magnesium",
+        "zinc",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glimiprex",
+      "hints": [
+        "glimepiride",
+        "1",
+        "2",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glimisave",
+      "hints": [
+        "glimepiride",
+        "metformin",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Gluconorm-SR",
+      "hints": [
+        "metformin",
+        "500",
+        "1000",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Zoryl-M",
+      "hints": [
+        "glimepiride",
+        "metformin",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Vildapride",
+      "hints": [
+        "vildagliptin",
+        "50",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Galvus Met",
+      "hints": [
+        "vildagliptin",
+        "metformin",
+        "50/500",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Sitagliptin-M",
+      "hints": [
+        "sitagliptin",
+        "metformin",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Xigduo",
+      "hints": [
+        "dapagliflozin",
+        "metformin",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Jardiance Met",
+      "hints": [
+        "empagliflozin",
+        "metformin",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Oxra",
+      "hints": [
+        "dapagliflozin",
+        "10",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dapavel",
+      "hints": [
+        "dapagliflozin",
+        "10",
+        "diabetes",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Telmikind-H",
+      "hints": [
+        "telmisartan",
+        "hydrochlorothiazide",
+        "bp",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Telmikind-AM",
+      "hints": [
+        "telmisartan",
+        "amlodipine",
+        "bp",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tazloc-CT",
+      "hints": [
+        "telmisartan",
+        "chlorthalidone",
+        "bp",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Met-XL",
+      "hints": [
+        "metoprolol",
+        "succinate",
+        "25",
+        "50"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Metocard-XL",
+      "hints": [
+        "metoprolol",
+        "25",
+        "50",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Prolomet-XL",
+      "hints": [
+        "metoprolol",
+        "25",
+        "50",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cardivas",
+      "hints": [
+        "carvedilol",
+        "3.125",
+        "6.25",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Concor-AM",
+      "hints": [
+        "bisoprolol",
+        "amlodipine",
+        "hypertension",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Ecosprin-150",
+      "hints": [
+        "aspirin",
+        "150",
+        "antiplatelet",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Deplatt-A",
+      "hints": [
+        "clopidogrel",
+        "aspirin",
+        "75",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Clopivas-AP",
+      "hints": [
+        "clopidogrel",
+        "aspirin",
+        "75",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Prasita",
+      "hints": [
+        "prasugrel",
+        "10",
+        "5",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Axcer",
+      "hints": [
+        "ticagrelor",
+        "90",
+        "60",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Xarelto-20",
+      "hints": [
+        "rivaroxaban",
+        "20",
+        "anticoagulant",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Rivarox",
+      "hints": [
+        "rivaroxaban",
+        "10",
+        "15",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Dabigo",
+      "hints": [
+        "dabigatran",
+        "110",
+        "150",
+        "capsule"
+      ],
+      "entityType": "TREATMENT"
+    }
+  ]
+}

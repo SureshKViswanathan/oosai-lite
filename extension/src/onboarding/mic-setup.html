@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>OOSAI-Lite Microphone Setup</title>
+  <link rel="stylesheet" href="./mic-setup.css" />
+</head>
+<body>
+  <main class="card">
+    <div class="badge">100% Local &bull; Zero Audio Leaves Your Browser</div>
+    <h1 id="heading">Allow Microphone Once</h1>
+    <p id="desc" class="desc">
+      OOSAI-Lite captures your microphone inside the browser extension so voice typing works smoothly
+      across all hospital EMR and radiology web apps (including plain HTTP intranet sites) without
+      repeated per-site prompts.
+    </p>
+    <div class="actions">
+      <button id="btnAllow" class="primary" type="button">Allow Microphone Access</button>
+    </div>
+    <div id="status" class="status" role="status"></div>
+    <p class="hint">
+      Speech recognition runs completely offline in WebAssembly inside this browser. No audio is ever uploaded.
+    </p>
+  </main>
+  <script type="module" src="./mic-setup.js"></script>
+</body>
+</html>

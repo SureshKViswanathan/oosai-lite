@@ -1,0 +1,1047 @@
+/**
+ * Offline In-Browser Multi-Tier Speech-to-Text Engine (WebGPU + CPU WASM)
+ * - Catalog-driven multi-tier STT (whisper-large-v3-turbo WebGPU, whisper-small CPU,
+ *   moonshine-base Lite CPU, whisper-base.en / whisper-tiny.en legacy & fallback)
+ * - Strictly enforces CPU-safe dtypes (never q4/q4f16 on wasm) via shared/modelCatalog.js
+ * - 1-clip startup WebGPU sanity probe & automatic fallback ladder + device.lost recovery
+ * - Offline OPFS / CacheStorage custom cache (env.allowRemoteModels = false, env.useCustomCache = true)
+ * - Single-JSEP ONNX Runtime Web WASM paths (${location.origin}/vendor/ort/) — zero extApi.runtime requirement
+ * - Quality guard: supportsPromptBias guard, multilingual <|startofprev|>, max_target_positions clamp,
+ *   fresh LogitsProcessorList with GeneratedOnlyRepetitionGuardProcessor, temperature fallback (>2.4),
+ *   silence artifact filtering, rolling session context, and 150 ms forced-split overlap deduplication
+ * - Audio NEVER leaves the browser!
+ */
+
+import { pipeline, env, LogitsProcessorList } from '@huggingface/transformers';
+import {
+  getModelSpec,
+  getFilesForVariant,
+  assertCpuSafeDtype,
+  isQuantizedWebGpuOnlyDtype,
+} from '../../../shared/modelCatalog.js';
+import {
+  Callable,
+  GeneratedOnlyRepetitionGuardProcessor,
+  computeTextCompressionRatio,
+  filterWhisperSilenceArtifacts,
+  deduplicateSplitOverlap,
+  buildRollingContextPrompt,
+} from '../../../shared/sttQualityGuard.js';
+import { createTransformersCustomCache } from '../common/modelCacheManager.js';
+import { preprocessTranscriptCommands } from '../../../shared/voiceCommands.js';
+
+export const DEFAULT_MODEL_ID = 'Xenova/whisper-base.en';
+export const FALLBACK_MODEL_ID = 'Xenova/whisper-tiny.en';
+const PREFERRED_CPU_FALLBACK_MODEL_ID = 'onnx-community/whisper-small';
+const REPETITION_COMPRESSION_THRESHOLD = 2.4;
+const TEMP_FALLBACK_SCHEDULE = [0, 0.2, 0.4];
+
+let transcriberPromise = null;
+let loadedRequestKey = '';
+let loadedBackendUrl = null;
+let requestedModelId = DEFAULT_MODEL_ID;
+let activeModelId = DEFAULT_MODEL_ID;
+let activeVariantKey = 'cpu-q8';
+let activeDevice = 'wasm';
+let activeDtype = 'q8';
+let activeModelType = 'whisper';
+let activeSupportsPromptBias = true;
+let degradedFromWebGpu = false;
+let webgpuDeviceLost = false;
+let modelReady = false;
+let hasInitializedOnce = false;
+let activeThreads = 1;
+let transcriptionQueue = Promise.resolve();
+let cachedPromptKey = '';
+let cachedPromptPipe = null;
+let cachedDecoderInputIds = null;
+let rollingTailText = '';
+let lastCustomCache = null;
+let lastBudgetMB;
+let lastOrtDir = '';
+let lastEnsureCachedFn = null;
+let lastPinnedModelIds = [];
+const watchedGpuDevices = new WeakSet();
+
+function normalizeModelId(modelId) {
+  const s = String(modelId || '').trim();
+  if (!s) return DEFAULT_MODEL_ID;
+  const spec = getModelSpec(s);
+  if (spec && spec.role === 'stt') {
+    return spec.id;
+  }
+  return DEFAULT_MODEL_ID;
+}
+
+function resolveOrtDir(customOrtDir = '') {
+  const explicit = String(customOrtDir || '').trim();
+  if (explicit) {
+    return explicit.endsWith('/') ? explicit : `${explicit}/`;
+  }
+  if (
+    typeof location !== 'undefined' &&
+    location.origin &&
+    location.origin !== 'null' &&
+    /^(?:chrome-extension|moz-extension|safari-web-extension|https?):$/i.test(location.protocol || '')
+  ) {
+    return `${location.origin}/vendor/ort/`;
+  }
+  const extRuntime = (globalThis.browser || globalThis.chrome)?.runtime;
+  if (typeof extRuntime?.getURL === 'function') {
+    return extRuntime.getURL('vendor/ort/');
+  }
+  return './vendor/ort/';
+}
+
+export function computeOptimalWasmThreads() {
+  const isolated = Boolean(globalThis.crossOriginIsolated);
+  const hasSab = typeof SharedArrayBuffer !== 'undefined';
+  if (!isolated || !hasSab) return 1;
+  const hw = Number(globalThis.navigator?.hardwareConcurrency || 1);
+  if (!Number.isFinite(hw) || hw < 1) return 1;
+  return Math.min(4, Math.max(1, Math.floor(hw)));
+}
+
+export function isSttReady() {
+  return modelReady;
+}
+
+export function resetSessionContext() {
+  rollingTailText = '';
+}
+
+export function getSttRuntimeInfo() {
+  return {
+    sttReady: modelReady,
+    modelId: activeModelId,
+    variantKey: activeVariantKey,
+    dtype: activeDtype,
+    runtimeBackend: activeDevice,
+    degradedFromWebGpu,
+    supportsPromptBias: activeSupportsPromptBias,
+    modelType: activeModelType,
+    engine: `${activeModelId.split('/').pop()}-${activeDevice}`,
+    sttThreads: modelReady ? activeThreads : computeOptimalWasmThreads(),
+    crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
+    sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined',
+  };
+}
+
+function attachWebGpuDeviceLostWatcher(gpuDevice) {
+  if (!gpuDevice || typeof gpuDevice !== 'object') return;
+  if (watchedGpuDevices.has(gpuDevice)) return;
+  if (gpuDevice.lost && typeof gpuDevice.lost.then === 'function') {
+    watchedGpuDevices.add(gpuDevice);
+    gpuDevice.lost.then(
+      (info) => {
+        if (activeDevice === 'webgpu') {
+          console.warn(
+            '[sttEngine] WebGPU device lost; resetting pipeline for automatic WASM fallback:',
+            info?.message || info?.reason || 'unknown'
+          );
+          webgpuDeviceLost = true;
+          degradedFromWebGpu = true;
+          transcriberPromise = null;
+          loadedRequestKey = '';
+          modelReady = false;
+          cachedPromptKey = '';
+          cachedPromptPipe = null;
+          cachedDecoderInputIds = null;
+        }
+      },
+      () => {
+        // Ignore lost-promise rejection
+      }
+    );
+  }
+}
+
+class WebGpuNaNProbeProcessor extends Callable {
+  constructor() {
+    super();
+    this.detectedNaN = false;
+  }
+
+  _call(_inputIds, logits) {
+    if (this.detectedNaN) return logits;
+    const data = logits?.[0]?.data ?? logits?.data;
+    if (data && typeof data.length === 'number') {
+      for (let i = 0; i < data.length; i++) {
+        if (Number.isNaN(data[i])) {
+          this.detectedNaN = true;
+          break;
+        }
+      }
+    }
+    return logits;
+  }
+}
+
+async function runWebGpuSanityProbe(pipe) {
+  const probeAudio = new Float32Array(8000); // 0.5 s @ 16 kHz
+  const nanProbe = new WebGpuNaNProbeProcessor();
+  const lp = new LogitsProcessorList();
+  lp.push(nanProbe);
+
+  const output = await pipe(probeAudio, {
+    max_new_tokens: 16,
+    return_timestamps: false,
+    logits_processor: lp,
+  });
+
+  if (nanProbe.detectedNaN) {
+    throw new Error('WebGPU startup sanity probe detected NaN logits');
+  }
+  if (!output || typeof output.text !== 'string') {
+    throw new Error('WebGPU startup sanity probe returned invalid output');
+  }
+  if (webgpuDeviceLost) {
+    throw new Error('WebGPU device lost during startup sanity probe');
+  }
+}
+
+export function normalizeTransformersProgress(info, fallbackModelId) {
+  if (!info || typeof info !== 'object') return null;
+
+  if (
+    typeof info.phase === 'string' &&
+    (info.phase === 'ready' ||
+      (Number.isFinite(Number(info.totalBytes)) && Number(info.totalBytes) > 0))
+  ) {
+    return info;
+  }
+
+  const status = String(info.status || '').toLowerCase();
+  const modelId = info.name || fallbackModelId || '';
+  const file = info.file || null;
+
+  if (status === 'ready') {
+    const totalBytes =
+      Number.isFinite(Number(info.total)) && Number(info.total) > 0 ? Number(info.total) : 0;
+    const loadedBytes =
+      Number.isFinite(Number(info.loaded)) && Number(info.loaded) > 0
+        ? Number(info.loaded)
+        : totalBytes;
+    return {
+      modelId,
+      file,
+      loadedBytes,
+      totalBytes,
+      pct: 100,
+      phase: 'ready',
+    };
+  }
+
+  // Per-file 'done' events from transformers.js must NOT emit phase:'ready' / pct:100
+  // (doing so causes UI progress bars to flash 100% and hide mid-model download).
+  if (status === 'done') {
+    return null;
+  }
+
+  if (status === 'progress') {
+    const totalBytes = Number(info.total);
+    if (!Number.isFinite(totalBytes) || totalBytes <= 0) {
+      return null;
+    }
+    const rawLoaded = Number(info.loaded);
+    const loadedBytes = Number.isFinite(rawLoaded) && rawLoaded >= 0 ? rawLoaded : 0;
+    const rawPct = Number(info.progress);
+    const pct = Number.isFinite(rawPct)
+      ? Math.max(0, Math.min(100, Math.round(rawPct)))
+      : Math.max(0, Math.min(100, Math.round((loadedBytes / totalBytes) * 100)));
+    return {
+      modelId,
+      file,
+      loadedBytes,
+      totalBytes,
+      pct,
+      phase: 'downloading',
+    };
+  }
+
+  return null;
+}
+
+async function createSttPipeline(cleanBackend, plan, threads, opts = {}) {
+  const { modelId, device, dtype, useExternalData } = plan;
+
+  // Hard invariant: CPU WASM MUST strictly reject q4 / q4f16
+  assertCpuSafeDtype(device, dtype);
+
+  // Enforce strict offline / intranet-only execution with custom OPFS/CacheStorage cache
+  env.allowRemoteModels = false;
+  env.allowLocalModels = true;
+  env.localModelPath = cleanBackend ? `${cleanBackend}/api/v1/models/` : './models/';
+  env.useCustomCache = true;
+  env.useBrowserCache = false;
+  env.customCache =
+    opts.customCache ||
+    lastCustomCache ||
+    createTransformersCustomCache(cleanBackend, {
+      budgetMB: opts.budgetMB ?? lastBudgetMB,
+      pinnedModelIds: Array.isArray(opts.pinnedModelIds) ? opts.pinnedModelIds : lastPinnedModelIds,
+    });
+
+  // Point ONNX Runtime Web strictly to single-JSEP same-origin WASM binaries (never CDN!)
+  const ortDir = resolveOrtDir(opts.ortDir || lastOrtDir);
+  if (env.backends?.onnx?.wasm) {
+    env.backends.onnx.wasm.wasmPaths = {
+      mjs: `${ortDir}ort-wasm-simd-threaded.jsep.mjs`,
+      wasm: `${ortDir}ort-wasm-simd-threaded.jsep.wasm`,
+    };
+    env.backends.onnx.wasm.numThreads = threads;
+    env.backends.onnx.wasm.proxy = false;
+  }
+
+  const pipelineOpts = {
+    dtype,
+    device,
+    local_files_only: true,
+    progress_callback: (info) => {
+      if (typeof opts.onProgress !== 'function') return;
+      const normalized = normalizeTransformersProgress(info, modelId);
+      if (normalized) opts.onProgress(normalized);
+    },
+  };
+  if (useExternalData) {
+    pipelineOpts.use_external_data_format = useExternalData;
+  }
+
+  const pipe = await pipeline('automatic-speech-recognition', modelId, pipelineOpts);
+
+  if (device === 'webgpu') {
+    attachWebGpuDeviceLostWatcher(env.backends?.onnx?.webgpu?.device);
+    await runWebGpuSanityProbe(pipe);
+    attachWebGpuDeviceLostWatcher(env.backends?.onnx?.webgpu?.device);
+  }
+
+  return pipe;
+}
+
+async function loadPipelineWithThreadFallback(cleanBackend, plan, desiredThreads, opts) {
+  if (plan.device !== 'wasm') {
+    activeThreads = 1;
+    return createSttPipeline(cleanBackend, plan, 1, opts);
+  }
+
+  try {
+    activeThreads = desiredThreads;
+    return await createSttPipeline(cleanBackend, plan, desiredThreads, opts);
+  } catch (err) {
+    if (desiredThreads > 1) {
+      activeThreads = 1;
+      return await createSttPipeline(cleanBackend, plan, 1, opts);
+    }
+    throw err;
+  }
+}
+
+function buildCandidateLoadPlans(desiredModel, opts = {}) {
+  const spec = getModelSpec(desiredModel);
+  const requestedVariant = opts.variantKey || null;
+  const variantInfo = getFilesForVariant(desiredModel, requestedVariant);
+
+  const primaryVariantKey = variantInfo?.variantKey || requestedVariant || 'cpu-q8';
+  const primaryDevice = String(opts.device || variantInfo?.variant?.device || 'wasm')
+    .trim()
+    .toLowerCase();
+  const primaryDtype =
+    opts.dtype || variantInfo?.variant?.dtype || (primaryDevice === 'wasm' ? 'q8' : 'q4f16');
+  const primaryExternalData =
+    opts.useExternalData ??
+    opts.use_external_data_format ??
+    variantInfo?.variant?.useExternalData ??
+    false;
+
+  // Fail fast if caller explicitly asked for an unsafe CPU WASM dtype (q4 / q4f16)
+  assertCpuSafeDtype(primaryDevice, primaryDtype);
+
+  const plans = [];
+  const seen = new Set();
+  const pushPlan = (p) => {
+    if (p.device === 'wasm' && isQuantizedWebGpuOnlyDtype(p.dtype)) return;
+    const key = `${p.modelId}|${p.device}|${JSON.stringify(p.dtype)}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    plans.push(p);
+  };
+
+  const skipWebGpu = Boolean(opts.forceWasmFallback || degradedFromWebGpu);
+
+  if (primaryDevice === 'webgpu' && !skipWebGpu) {
+    pushPlan({
+      modelId: desiredModel,
+      variantKey: primaryVariantKey,
+      device: 'webgpu',
+      dtype: primaryDtype,
+      useExternalData: primaryExternalData,
+    });
+
+    // WebGPU fallback ladder: q4f16/fp16 -> q4f16/q4f16 -> q4/q4
+    if (spec?.variants) {
+      for (const vk of ['webgpu-fp16-compact', 'webgpu-fp32']) {
+        const v = spec.variants[vk];
+        if (v && v.device === 'webgpu') {
+          pushPlan({
+            modelId: desiredModel,
+            variantKey: vk,
+            device: 'webgpu',
+            dtype: v.dtype,
+            useExternalData: v.useExternalData ?? false,
+          });
+        }
+      }
+    }
+  } else if (primaryDevice === 'wasm') {
+    pushPlan({
+      modelId: desiredModel,
+      variantKey: primaryVariantKey,
+      device: 'wasm',
+      dtype: primaryDtype,
+      useExternalData: primaryExternalData,
+    });
+  }
+
+  // CPU WASM (q8) fallbacks
+  if (spec?.variants?.['cpu-q8']) {
+    const cpuVar = spec.variants['cpu-q8'];
+    pushPlan({
+      modelId: spec.id,
+      variantKey: 'cpu-q8',
+      device: 'wasm',
+      dtype: cpuVar.dtype || 'q8',
+      useExternalData: cpuVar.useExternalData ?? false,
+    });
+  }
+
+  const cpuFallbackLadder =
+    desiredModel === FALLBACK_MODEL_ID
+      ? [FALLBACK_MODEL_ID]
+      : desiredModel === DEFAULT_MODEL_ID
+        ? [DEFAULT_MODEL_ID, FALLBACK_MODEL_ID]
+        : [PREFERRED_CPU_FALLBACK_MODEL_ID, DEFAULT_MODEL_ID, FALLBACK_MODEL_ID];
+
+  for (const fbId of cpuFallbackLadder) {
+    const fbVar = getFilesForVariant(fbId, 'cpu-q8');
+    pushPlan({
+      modelId: fbId,
+      variantKey: fbVar?.variantKey || 'cpu-q8',
+      device: 'wasm',
+      dtype: fbVar?.variant?.dtype || 'q8',
+      useExternalData: fbVar?.variant?.useExternalData ?? false,
+    });
+  }
+
+  return plans;
+}
+
+export async function initWasmStt(backendUrl, optionsOrProgress = null) {
+  const opts =
+    typeof optionsOrProgress === 'function'
+      ? { onProgress: optionsOrProgress }
+      : optionsOrProgress && typeof optionsOrProgress === 'object'
+        ? optionsOrProgress
+        : {};
+  const cleanBackend = String(backendUrl || 'http://127.0.0.1:8787').replace(/\/+$/, '');
+  const desiredModel = normalizeModelId(opts.modelId);
+
+  if (opts.customCache) lastCustomCache = opts.customCache;
+  if (opts.budgetMB !== undefined) lastBudgetMB = opts.budgetMB;
+  if (opts.ortDir) lastOrtDir = opts.ortDir;
+  if (typeof opts.ensureCachedFn === 'function') lastEnsureCachedFn = opts.ensureCachedFn;
+  else if (opts.ensureCachedFn === null) lastEnsureCachedFn = null;
+  if (Array.isArray(opts.pinnedModelIds)) lastPinnedModelIds = [...opts.pinnedModelIds];
+  if (opts.forceWebGpuRetry) {
+    degradedFromWebGpu = false;
+    webgpuDeviceLost = false;
+  }
+
+  const hasExplicitVariantOverride = Boolean(
+    opts.variantKey || opts.device || opts.dtype || opts.forceWasmFallback || opts.forceWebGpuRetry
+  );
+  const requestKey = JSON.stringify({
+    cleanBackend,
+    desiredModel,
+    variantKey: opts.variantKey || '',
+    device: opts.device || '',
+    dtype: opts.dtype || '',
+  });
+
+  if (
+    transcriberPromise &&
+    !webgpuDeviceLost &&
+    (loadedRequestKey === requestKey ||
+      (!hasExplicitVariantOverride &&
+        loadedBackendUrl === cleanBackend &&
+        requestedModelId === desiredModel))
+  ) {
+    return transcriberPromise;
+  }
+
+  if (loadedBackendUrl !== cleanBackend || requestedModelId !== desiredModel) {
+    rollingTailText = '';
+  }
+
+  loadedBackendUrl = cleanBackend;
+  requestedModelId = desiredModel;
+  loadedRequestKey = requestKey;
+  hasInitializedOnce = true;
+  modelReady = false;
+  cachedPromptKey = '';
+  cachedPromptPipe = null;
+  cachedDecoderInputIds = null;
+
+  // Validate caller-supplied device/dtype and build fallback ladder BEFORE starting async promise
+  const candidatePlans = buildCandidateLoadPlans(desiredModel, opts);
+  const desiredThreads = computeOptimalWasmThreads();
+
+  transcriberPromise = (async () => {
+    let primaryErr = null;
+    let triedWebGpu = false;
+    const ensureFn =
+      opts.ensureCachedFn !== undefined ? opts.ensureCachedFn : lastEnsureCachedFn;
+
+    for (let i = 0; i < candidatePlans.length; i++) {
+      const plan = candidatePlans[i];
+      if (plan.device === 'webgpu') {
+        triedWebGpu = true;
+      }
+      try {
+        if (typeof ensureFn === 'function') {
+          await ensureFn(plan.modelId, plan.variantKey);
+        }
+        const pipe = await loadPipelineWithThreadFallback(cleanBackend, plan, desiredThreads, opts);
+        if (triedWebGpu && plan.device === 'wasm') {
+          degradedFromWebGpu = true;
+        }
+        webgpuDeviceLost = false;
+        activeModelId = plan.modelId;
+        activeVariantKey = plan.variantKey;
+        activeDevice = plan.device;
+        activeDtype = plan.dtype;
+        const spec = getModelSpec(plan.modelId);
+        activeModelType = String(pipe?.model?.config?.model_type || 'whisper').toLowerCase();
+        activeSupportsPromptBias =
+          spec?.supportsPromptBias !== false && activeModelType !== 'moonshine';
+        modelReady = true;
+        return pipe;
+      } catch (err) {
+        if (err?.name === 'AbortError' || err?.code === 'ABORT_ERR') {
+          throw err;
+        }
+        if (err?.code === 'MODEL_BUDGET_EXCEEDED' && i === 0 && plan.device === 'wasm') {
+          throw err;
+        }
+        if (!primaryErr) primaryErr = err;
+        console.warn(
+          `[sttEngine] Failed loading ${plan.modelId} (${plan.variantKey}/${plan.device}):`,
+          err?.message || err
+        );
+      }
+    }
+
+    throw primaryErr || new Error(`Failed to initialize STT model ${desiredModel}`);
+  })().catch((err) => {
+    transcriberPromise = null;
+    loadedRequestKey = '';
+    modelReady = false;
+    throw err;
+  });
+
+  return transcriberPromise;
+}
+
+export function resolveSupportsPromptBias(pipe, modelId = activeModelId) {
+  const spec = getModelSpec(modelId);
+  if (spec && spec.supportsPromptBias === false) return false;
+  const modelType = String(pipe?.model?.config?.model_type || '').toLowerCase();
+  if (modelType === 'moonshine') return false;
+  return true;
+}
+
+export function resolveMaxTargetPositions(pipe, modelId = activeModelId) {
+  const spec = getModelSpec(modelId);
+  const cfgVal = Number(
+    pipe?.model?.config?.max_target_positions ??
+      pipe?.model?.generation_config?.max_length ??
+      spec?.maxTargetPositions ??
+      448
+  );
+  return Number.isFinite(cfgVal) && cfgVal >= 32 ? cfgVal : 448;
+}
+
+/**
+ * Builds and caches Whisper `<|startofprev|> ... <|startoftranscript|> [<|en|> <|transcribe|>] <|notimestamps|>`
+ * decoder_input_ids for medical/radiology vocabulary biasing (supported by @huggingface/transformers v3).
+ */
+export function buildWhisperPromptDecoderIds(pipe, promptText, modelId = activeModelId) {
+  if (!resolveSupportsPromptBias(pipe, modelId)) return null;
+
+  const clean = String(promptText || '').trim();
+  if (!clean) return null;
+
+  const key = `${modelId}|${clean}`;
+  if (pipe === cachedPromptPipe && key === cachedPromptKey) return cachedDecoderInputIds;
+
+  try {
+    const tokenizer = pipe?.tokenizer;
+    const genCfg = pipe?.model?.generation_config;
+    if (!tokenizer || !genCfg || typeof tokenizer.encode !== 'function') {
+      return null;
+    }
+
+    const addedTokenEntry =
+      typeof tokenizer.added_tokens_map?.get === 'function'
+        ? tokenizer.added_tokens_map.get('<|startofprev|>')?.id
+        : tokenizer.added_tokens_map?.['<|startofprev|>'];
+    const startOfPrev =
+      genCfg.prev_sot_token_id ??
+      addedTokenEntry ??
+      tokenizer.model?.tokens_to_ids?.get?.('<|startofprev|>') ??
+      tokenizer.encode('<|startofprev|>', { add_special_tokens: false })?.[0];
+    const sot = genCfg.decoder_start_token_id;
+    const noTs = genCfg.no_timestamps_token_id;
+
+    if (!Number.isInteger(startOfPrev) || !Number.isInteger(sot) || !Number.isInteger(noTs)) {
+      return null;
+    }
+
+    const rawEos = genCfg.eos_token_id ?? pipe?.model?.config?.eos_token_id;
+    const eosTokenId = Array.isArray(rawEos)
+      ? Number(rawEos[0])
+      : Number.isInteger(Number(rawEos))
+        ? Number(rawEos)
+        : 50257;
+
+    const promptTokens = tokenizer
+      .encode(clean, { add_special_tokens: false })
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n >= 0 && n < eosTokenId)
+      .slice(0, 150);
+
+    if (promptTokens.length === 0) return null;
+
+    const isMultilingual = Boolean(genCfg.is_multilingual || genCfg.lang_to_id);
+    let ids;
+    if (isMultilingual) {
+      const langId =
+        genCfg.lang_to_id?.['<|en|>'] ??
+        genCfg.lang_to_id?.en ??
+        tokenizer.model?.tokens_to_ids?.get?.('<|en|>');
+      const taskId =
+        genCfg.task_to_id?.transcribe ??
+        tokenizer.model?.tokens_to_ids?.get?.('<|transcribe|>');
+      if (!Number.isInteger(langId) || !Number.isInteger(taskId)) {
+        return null;
+      }
+      ids = [startOfPrev, ...promptTokens, sot, langId, taskId, noTs];
+    } else {
+      ids = [startOfPrev, ...promptTokens, sot, noTs];
+    }
+
+    if (!ids.every(Number.isInteger)) return null;
+
+    cachedPromptPipe = pipe;
+    cachedPromptKey = key;
+    cachedDecoderInputIds = ids;
+    return ids;
+  } catch {
+    return null;
+  }
+}
+
+async function runWithTemperatureFallback(decodeFn) {
+  let bestText = '';
+  let bestRatio = Infinity;
+
+  for (const temperature of TEMP_FALLBACK_SCHEDULE) {
+    const candidate = await decodeFn(temperature);
+    const ratio = computeTextCompressionRatio(candidate);
+    if (ratio < bestRatio) {
+      bestRatio = ratio;
+      bestText = candidate;
+    }
+    if (ratio <= REPETITION_COMPRESSION_THRESHOLD) {
+      return candidate;
+    }
+  }
+
+  return bestText;
+}
+
+async function decodeSegment(pipe, seg, basePrompt = '', opts = {}) {
+  const segSec = seg.length / 16000;
+  const modelType = String(pipe?.model?.config?.model_type || '').toLowerCase();
+  const maxTargetPositions = resolveMaxTargetPositions(pipe, activeModelId);
+
+  // Branch 1: Moonshine (no <|startofprev|>, explicit max_new_tokens >= 16 override for <1s clips)
+  if (modelType === 'moonshine') {
+    const requestedMoonshine = Math.max(16, Math.ceil(segSec * 8));
+    const maxNewTokens = Math.min(Math.max(16, maxTargetPositions - 4), requestedMoonshine);
+    const text = await runWithTemperatureFallback(async (temperature) => {
+      const output = await pipe(seg, {
+        max_new_tokens: Math.max(16, maxNewTokens),
+        return_timestamps: false,
+        ...(temperature > 0
+          ? { do_sample: true, temperature }
+          : { do_sample: false, temperature: 0 }),
+      });
+      return String(output?.text || '');
+    });
+    return { text, usedPromptBias: false };
+  }
+
+  // Branch 2: Whisper with prompt biasing (only when supportsPromptBias !== false)
+  const canPromptBias = resolveSupportsPromptBias(pipe, activeModelId);
+  const requestedMaxNewTokens = Math.min(220, Math.max(64, Math.ceil(segSec * 12)));
+
+  let effectivePrompt = '';
+  if (canPromptBias && !opts.skipPrompt && (basePrompt || rollingTailText)) {
+    const tokenizerEncodeFn =
+      typeof pipe?.tokenizer?.encode === 'function'
+        ? (t) => pipe.tokenizer.encode(t, { add_special_tokens: false })
+        : undefined;
+    effectivePrompt = buildRollingContextPrompt(basePrompt, rollingTailText, {
+      maxTotalTokens: 150,
+      tokenizerEncodeFn,
+    });
+  }
+
+  const promptIds = effectivePrompt ? buildWhisperPromptDecoderIds(pipe, effectivePrompt) : null;
+  if (
+    promptIds &&
+    typeof pipe?.processor === 'function' &&
+    typeof pipe?.model?.generate === 'function'
+  ) {
+    const maxNewTokens = Math.min(
+      requestedMaxNewTokens,
+      Math.max(16, maxTargetPositions - 4 - promptIds.length)
+    );
+    try {
+      const features = await pipe.processor(seg);
+      const text = await runWithTemperatureFallback(async (temperature) => {
+        const logitsProcessor = new LogitsProcessorList();
+        logitsProcessor.push(
+          new GeneratedOnlyRepetitionGuardProcessor(promptIds.length, {
+            noRepeatNgramSize: 4,
+            repetitionPenalty: 1.12,
+          })
+        );
+
+        const generated = await pipe.model.generate({
+          inputs: features.input_features,
+          decoder_input_ids: promptIds,
+          max_new_tokens: maxNewTokens,
+          return_timestamps: false,
+          no_repeat_ngram_size: 0,
+          repetition_penalty: 1.0,
+          logits_processor: logitsProcessor,
+          ...(temperature > 0
+            ? { do_sample: true, temperature }
+            : { do_sample: false, temperature: 0 }),
+        });
+
+        const seqTensor = Array.isArray(generated) ? generated[0] : generated?.[0] ?? generated;
+        const rawIds = seqTensor?.tolist ? seqTensor.tolist().map(Number) : [];
+        const speechIds = rawIds.length > promptIds.length ? rawIds.slice(promptIds.length) : rawIds;
+        return String(pipe.tokenizer.decode(speechIds, { skip_special_tokens: true }) || '');
+      });
+      return { text, usedPromptBias: true };
+    } catch (err) {
+      if (activeDevice === 'webgpu' || webgpuDeviceLost) {
+        throw err;
+      }
+      // Safe fallback to unprompted pipeline decoding if prompt conditioning fails on CPU runtime
+    }
+  }
+
+  // Branch 3: Whisper without prompt bias (distil-medium.en, distil-small.en, or empty prompt)
+  const clampedMaxNewTokens = Math.min(requestedMaxNewTokens, Math.max(16, maxTargetPositions - 4));
+  const genCfg = pipe?.model?.generation_config;
+  const initTokensLen = Boolean(genCfg?.is_multilingual || genCfg?.lang_to_id) ? 4 : 2;
+
+  const text = await runWithTemperatureFallback(async (temperature) => {
+    const logitsProcessor = new LogitsProcessorList();
+    logitsProcessor.push(
+      new GeneratedOnlyRepetitionGuardProcessor(initTokensLen, {
+        noRepeatNgramSize: 4,
+        repetitionPenalty: 1.12,
+      })
+    );
+
+    const output = await pipe(seg, {
+      max_new_tokens: clampedMaxNewTokens,
+      return_timestamps: false,
+      no_repeat_ngram_size: 0,
+      repetition_penalty: 1.0,
+      logits_processor: logitsProcessor,
+      ...(temperature > 0
+        ? { do_sample: true, temperature }
+        : { do_sample: false, temperature: 0 }),
+    });
+    return String(output?.text || '');
+  });
+
+  return { text, usedPromptBias: false };
+}
+
+const RESIDUAL_COMMAND_LINE_RE =
+  /^(?:actually\s+|sorry\s+|wait\s+|please\s+|okay\s+|ok\s+)?(?:remove|delete|cancel|clear|omit|drop)\s+\S+(?:\s+\S+){0,5}[.!?,;\s]*$/i;
+
+function appendRollingTail(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return;
+
+  const { cleanedText } = preprocessTranscriptCommands(raw);
+  const filteredLines = String(cleanedText || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !RESIDUAL_COMMAND_LINE_RE.test(line));
+  const clean = filteredLines
+    .join(' ')
+    .replace(/\s*\.\s*(?:\.\s*)+/g, '. ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!clean || /^[\s.,;:!?]+$/.test(clean)) return;
+
+  const combined = rollingTailText ? `${rollingTailText} ${clean}` : clean;
+  const words = combined.split(/\s+/);
+  rollingTailText = words.length > 80 ? words.slice(words.length - 80).join(' ') : combined;
+}
+
+/**
+ * Split long 16kHz audio (>18s) at natural low-energy silence pauses (between sentences)
+ * so Whisper decodes clean 10-18s windows without 30s stride hallucination ("[Music]").
+ */
+export function segmentAudioBySilence(
+  audio16k,
+  targetMinSec = 10,
+  targetMaxSec = 18,
+  hardMaxSec = 24,
+  overlapMs = 0
+) {
+  const sr = 16000;
+  if (audio16k.length <= hardMaxSec * sr) {
+    return [audio16k];
+  }
+
+  const frameSize = 320; // 20ms
+  const numFrames = Math.floor(audio16k.length / frameSize);
+  const frameRms = new Float32Array(numFrames);
+  for (let f = 0; f < numFrames; f++) {
+    let sq = 0;
+    const base = f * frameSize;
+    for (let j = 0; j < frameSize; j++) {
+      const v = audio16k[base + j];
+      sq += v * v;
+    }
+    frameRms[f] = Math.sqrt(sq / frameSize);
+  }
+
+  const overlapSamples = Math.max(0, Math.round((Number(overlapMs || 0) / 1000) * sr));
+  const segments = [];
+  let startSample = 0;
+  while (startSample < audio16k.length) {
+    const remaining = audio16k.length - startSample;
+    if (remaining <= hardMaxSec * sr) {
+      segments.push(audio16k.subarray(startSample));
+      break;
+    }
+
+    const searchStartFrame = Math.floor((startSample + targetMinSec * sr) / frameSize);
+    const searchEndFrame = Math.min(
+      numFrames - 1,
+      Math.floor((startSample + targetMaxSec * sr) / frameSize)
+    );
+
+    // Find the quietest 160ms window (8 consecutive frames) inside [targetMinSec, targetMaxSec]
+    let bestFrame = searchEndFrame;
+    let bestEnergy = Infinity;
+    for (let f = searchStartFrame; f <= searchEndFrame - 8; f++) {
+      let avg = 0;
+      for (let k = 0; k < 8; k++) avg += frameRms[f + k];
+      avg /= 8;
+      if (avg < bestEnergy) {
+        bestEnergy = avg;
+        bestFrame = f + 4;
+      }
+    }
+
+    const splitSample = Math.max(startSample + frameSize, bestFrame * frameSize);
+    segments.push(audio16k.subarray(startSample, splitSample));
+    // Only back up by overlapSamples on forced splits inside continuous speech (bestEnergy >= 0.015).
+    // On a clean silence pause (bestEnergy < 0.015), start cleanly inside the quiet window at splitSample
+    // so we don't capture a clipped trailing phoneme from the prior word followed by silence.
+    const isSilencePause = Number.isFinite(bestEnergy) && bestEnergy < 0.015;
+    startSample = isSilencePause
+      ? splitSample
+      : Math.max(startSample + frameSize, splitSample - overlapSamples);
+  }
+
+  return segments;
+}
+
+/**
+ * Transcribe 16kHz mono Float32Array PCM entirely in-browser via WebGPU or WASM STT.
+ * Calls are serialized through a lightweight queue so ORT sessions never overlap.
+ */
+export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrProgress = null) {
+  const opts =
+    typeof optionsOrProgress === 'function'
+      ? { onProgress: optionsOrProgress }
+      : optionsOrProgress && typeof optionsOrProgress === 'object'
+        ? optionsOrProgress
+        : {};
+
+  const run = async () => {
+    const t0 = performance.now();
+    const resolvedModelOption =
+      opts.modelId ?? (hasInitializedOnce ? requestedModelId : DEFAULT_MODEL_ID);
+    const initOpts = {
+      modelId: resolvedModelOption,
+      variantKey: opts.variantKey,
+      device: opts.device,
+      dtype: opts.dtype,
+      budgetMB: opts.budgetMB,
+      ortDir: opts.ortDir,
+      customCache: opts.customCache,
+      ...(opts.ensureCachedFn !== undefined ? { ensureCachedFn: opts.ensureCachedFn } : {}),
+      ...(Array.isArray(opts.pinnedModelIds) ? { pinnedModelIds: opts.pinnedModelIds } : {}),
+      onProgress: opts.onProgress,
+    };
+
+    let pipe = await initWasmStt(backendUrl, initOpts);
+
+    if (opts.resetContext === true) {
+      resetSessionContext();
+    }
+
+    const audio = float32Pcm16k instanceof Float32Array ? float32Pcm16k : new Float32Array(float32Pcm16k);
+    if (audio.length < 800) {
+      return {
+        text: '',
+        latencyMs: 0,
+        durationSec: 0,
+        segmentsDecoded: 0,
+        engine: `${activeModelId.split('/').pop()}-${activeDevice}`,
+        modelId: activeModelId,
+        variantKey: activeVariantKey,
+        runtimeBackend: activeDevice,
+        degradedFromWebGpu,
+        sttThreads: activeThreads,
+        crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
+        usedPromptBias: false,
+      };
+    }
+
+    const basePrompt = opts.skipPrompt ? '' : String(opts.initialPrompt || '').trim();
+    const segments = segmentAudioBySilence(audio, 10, 18, 22, 150);
+    const parts = [];
+    let usedPromptBias = false;
+
+    for (const seg of segments) {
+      if (seg.length < 800) continue;
+
+      let decoded;
+      try {
+        if (webgpuDeviceLost && activeDevice === 'webgpu') {
+          throw new Error('WebGPU device lost before decode');
+        }
+        decoded = await decodeSegment(pipe, seg, basePrompt, opts);
+      } catch (err) {
+        if (activeDevice === 'webgpu' || webgpuDeviceLost) {
+          console.warn(
+            '[sttEngine] WebGPU runtime decode error; falling back to CPU WASM:',
+            err?.message || err
+          );
+          degradedFromWebGpu = true;
+          webgpuDeviceLost = false;
+          transcriberPromise = null;
+          loadedRequestKey = '';
+          modelReady = false;
+          cachedPromptKey = '';
+          cachedPromptPipe = null;
+          cachedDecoderInputIds = null;
+          pipe = await initWasmStt(backendUrl, {
+            ...initOpts,
+            forceWasmFallback: true,
+          });
+          decoded = await decodeSegment(pipe, seg, basePrompt, opts);
+        } else {
+          throw err;
+        }
+      }
+
+      if (decoded.usedPromptBias) usedPromptBias = true;
+
+      let chunkText = filterWhisperSilenceArtifacts(String(decoded.text || ''));
+      if (chunkText) {
+        if (parts.length > 0) {
+          chunkText = deduplicateSplitOverlap(parts[parts.length - 1], chunkText);
+        } else if (opts.previousSegmentText) {
+          chunkText = deduplicateSplitOverlap(opts.previousSegmentText, chunkText);
+        }
+      }
+
+      if (chunkText) {
+        parts.push(chunkText);
+        if (!opts.skipPrompt) {
+          appendRollingTail(chunkText);
+        }
+      }
+    }
+
+    const text = parts.join(' ').replace(/\s+/g, ' ').trim();
+    const latencyMs = Math.round(performance.now() - t0);
+    const durationSec = +(audio.length / 16000).toFixed(2);
+
+    return {
+      text,
+      latencyMs,
+      durationSec,
+      segmentsDecoded: segments.length,
+      engine: `${activeModelId.split('/').pop()}-${activeDevice}`,
+      modelId: activeModelId,
+      variantKey: activeVariantKey,
+      runtimeBackend: activeDevice,
+      degradedFromWebGpu,
+      sttThreads: activeThreads,
+      crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
+      usedPromptBias,
+    };
+  };
+
+  const task = transcriptionQueue.then(run, run);
+  transcriptionQueue = task.catch(() => {});
+  return task;
+}
+
+/**
+ * Compact Int16 PCM Base64 codec for fast local extension IPC (never sent over network!).
+ */
+export function encodeFloat32ToInt16Base64(float32) {
+  const int16 = new Int16Array(float32.length);
+  for (let i = 0; i < float32.length; i++) {
+    const s = Math.max(-1, Math.min(1, float32[i]));
+    int16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+  }
+  const bytes = new Uint8Array(int16.buffer);
+  let bin = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+  }
+  return btoa(bin);
+}
+
+export function decodeInt16Base64ToFloat32(base64) {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const int16 = new Int16Array(bytes.buffer);
+  const float32 = new Float32Array(int16.length);
+  for (let i = 0; i < int16.length; i++) {
+    float32[i] = int16[i] / 32768;
+  }
+  return float32;
+}

@@ -1,0 +1,1147 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-21T13:10:34.694Z",
+  "sampleRate": 16000,
+  "noiseDb": 15,
+  "clipCount": 28,
+  "clips": [
+    {
+      "id": "op_01_rishi",
+      "category": "op_prescription",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/benchmark/op_01_rishi.wav",
+      "durationSec": 10.92,
+      "cleanText": "Prescribe tablet Dolo 650 mg twice daily after food for 5 days and capsule Pan 40 mg once daily before breakfast.",
+      "medicalTerms": [
+        "Dolo 650",
+        "Pan 40"
+      ],
+      "entities": [
+        {
+          "text": "Dolo 650",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "650 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "twice daily",
+          "type": "FREQUENCY",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Pan 40",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "40 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "once daily",
+          "type": "FREQUENCY",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "op_02_aman",
+      "category": "op_prescription",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/benchmark/op_02_aman.wav",
+      "durationSec": 9.55,
+      "cleanText": "Start tablet Augmentin 625 mg twice daily for 5 days for acute tonsillitis, and tablet Azithral 500 mg once daily.",
+      "medicalTerms": [
+        "Augmentin 625",
+        "tonsillitis",
+        "Azithral 500"
+      ],
+      "entities": [
+        {
+          "text": "Augmentin 625",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "625 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "twice daily",
+          "type": "FREQUENCY",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "acute tonsillitis",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Azithral 500",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "500 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "once daily",
+          "type": "FREQUENCY",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "op_03_tara",
+      "category": "op_prescription",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/benchmark/op_03_tara.wav",
+      "durationSec": 10.14,
+      "cleanText": "Continue tablet Telma 40 mg every morning and tablet Glycomet 500 mg twice daily with meals for hypertension and type 2 diabetes mellitus.",
+      "medicalTerms": [
+        "Telma 40",
+        "Glycomet 500",
+        "hypertension",
+        "diabetes mellitus"
+      ],
+      "entities": [
+        {
+          "text": "Telma 40",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "40 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Glycomet 500",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "500 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "twice daily",
+          "type": "FREQUENCY",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "hypertension",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "type 2 diabetes mellitus",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "op_04_rishi",
+      "category": "op_prescription",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/benchmark/op_04_rishi.wav",
+      "durationSec": 10.96,
+      "cleanText": "Add tablet Atorva 20 mg at bedtime and tablet Ecosprin 75 mg once daily after lunch for dyslipidemia and coronary artery disease.",
+      "medicalTerms": [
+        "Atorva 20",
+        "Ecosprin 75",
+        "dyslipidemia",
+        "coronary artery disease"
+      ],
+      "entities": [
+        {
+          "text": "Atorva 20",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "20 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Ecosprin 75",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "75 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "once daily",
+          "type": "FREQUENCY",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "dyslipidemia",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "coronary artery disease",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "op_05_aman",
+      "category": "op_prescription",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/benchmark/op_05_aman.wav",
+      "durationSec": 9.68,
+      "cleanText": "Advise tablet Montair LC at night for allergic rhinitis, tablet Shelcal 500 mg once daily, and capsule Becosules daily for 30 days.",
+      "medicalTerms": [
+        "Montair LC",
+        "allergic rhinitis",
+        "Shelcal 500",
+        "Becosules"
+      ],
+      "entities": [
+        {
+          "text": "Montair LC",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "allergic rhinitis",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Shelcal 500",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "500 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "once daily",
+          "type": "FREQUENCY",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Becosules",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "op_06_tara",
+      "category": "op_prescription",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/benchmark/op_06_tara.wav",
+      "durationSec": 11.61,
+      "cleanText": "Medication reconciliation: tablet Metformin 500 mg twice daily, tablet Amlodipine 5 mg once daily, and tablet Atorvastatin 20 mg at night.",
+      "medicalTerms": [
+        "Metformin",
+        "Amlodipine",
+        "Atorvastatin"
+      ],
+      "entities": [
+        {
+          "text": "Metformin",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "500 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "twice daily",
+          "type": "FREQUENCY",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Amlodipine",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "5 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "once daily",
+          "type": "FREQUENCY",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Atorvastatin",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "20 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "op_07_samantha",
+      "category": "op_prescription",
+      "voice": "Samantha",
+      "wavPath": "tests/e2e/audio/benchmark/op_07_samantha.wav",
+      "durationSec": 10.78,
+      "cleanText": "Patient presents with acute gastroenteritis; prescribe capsule Pan 40 mg before breakfast and tablet Dolo 650 mg SOS for fever.",
+      "medicalTerms": [
+        "gastroenteritis",
+        "Pan 40",
+        "Dolo 650",
+        "fever"
+      ],
+      "entities": [
+        {
+          "text": "acute gastroenteritis",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Pan 40",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "40 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Dolo 650",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "650 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "fever",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "op_08_daniel",
+      "category": "op_prescription",
+      "voice": "Daniel",
+      "wavPath": "tests/e2e/audio/benchmark/op_08_daniel.wav",
+      "durationSec": 11.63,
+      "cleanText": "Chronic kidney disease stage 3; adjust Glycomet 500 mg, continue Amlodipine 5 mg and Telma 40 mg, check serum creatinine.",
+      "medicalTerms": [
+        "chronic kidney disease",
+        "Glycomet 500",
+        "Amlodipine",
+        "Telma 40",
+        "serum creatinine"
+      ],
+      "entities": [
+        {
+          "text": "Chronic kidney disease",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Glycomet 500",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "500 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Amlodipine",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "5 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Telma 40",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "40 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "serum creatinine",
+          "type": "TEST",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "op_09_rishi",
+      "category": "op_prescription",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/benchmark/op_09_rishi.wav",
+      "durationSec": 10.44,
+      "cleanText": "Upper respiratory tract infection with wheezing; start Augmentin 625 mg twice daily and Montair LC once at bedtime.",
+      "medicalTerms": [
+        "upper respiratory tract infection",
+        "wheezing",
+        "Augmentin 625",
+        "Montair LC"
+      ],
+      "entities": [
+        {
+          "text": "Upper respiratory tract infection",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "wheezing",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Augmentin 625",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "625 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "twice daily",
+          "type": "FREQUENCY",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Montair LC",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "op_10_aman",
+      "category": "op_prescription",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/benchmark/op_10_aman.wav",
+      "durationSec": 9.76,
+      "cleanText": "Post angioplasty prophylaxis: continue Ecosprin 75 mg, Atorvastatin 40 mg, and Metformin 500 mg after food.",
+      "medicalTerms": [
+        "angioplasty",
+        "Ecosprin 75",
+        "Atorvastatin",
+        "Metformin"
+      ],
+      "entities": [
+        {
+          "text": "angioplasty",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Ecosprin 75",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "75 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Atorvastatin",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "40 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "Metformin",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "500 mg",
+          "type": "DOSAGE",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "rad_01_rishi",
+      "category": "radiology",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/benchmark/rad_01_rishi.wav",
+      "durationSec": 8.61,
+      "cleanText": "Chest X-ray shows mild right pleural effusion with blunting of the right costophrenic angle and mild cardiomegaly.",
+      "medicalTerms": [
+        "pleural effusion",
+        "costophrenic",
+        "cardiomegaly"
+      ],
+      "entities": [
+        {
+          "text": "Chest X-ray",
+          "type": "TEST",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "pleural effusion",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "costophrenic angle",
+          "type": "ANATOMY",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "cardiomegaly",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "rad_02_aman",
+      "category": "radiology",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/benchmark/rad_02_aman.wav",
+      "durationSec": 7.35,
+      "cleanText": "Emergency chest radiograph reveals a large left pneumothorax with mediastinal shift and right basal hydropneumothorax.",
+      "medicalTerms": [
+        "pneumothorax",
+        "mediastinal shift",
+        "hydropneumothorax"
+      ],
+      "entities": [
+        {
+          "text": "chest radiograph",
+          "type": "TEST",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "pneumothorax",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "mediastinal shift",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "hydropneumothorax",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "rad_03_tara",
+      "category": "radiology",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/benchmark/rad_03_tara.wav",
+      "durationSec": 7.96,
+      "cleanText": "HRCT chest demonstrates cylindrical bronchiectasis in the bilateral lower lobes and prominent subcarinal lymphadenopathy.",
+      "medicalTerms": [
+        "bronchiectasis",
+        "subcarinal lymphadenopathy"
+      ],
+      "entities": [
+        {
+          "text": "HRCT chest",
+          "type": "TEST",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "bronchiectasis",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "bilateral lower lobes",
+          "type": "ANATOMY",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "subcarinal lymphadenopathy",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "rad_04_samantha",
+      "category": "radiology",
+      "voice": "Samantha",
+      "wavPath": "tests/e2e/audio/benchmark/rad_04_samantha.wav",
+      "durationSec": 8.32,
+      "cleanText": "Multiparametric MRI prostate shows a 14 millimeter peripheral zone lesion scored PI-RADS 4 with restricted diffusion.",
+      "medicalTerms": [
+        "prostate",
+        "PI-RADS 4",
+        "restricted diffusion"
+      ],
+      "entities": [
+        {
+          "text": "MRI prostate",
+          "type": "TEST",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "prostate",
+          "type": "ANATOMY",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "peripheral zone lesion",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "PI-RADS 4",
+          "type": "MEASUREMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "restricted diffusion",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "rad_05_daniel",
+      "category": "radiology",
+      "voice": "Daniel",
+      "wavPath": "tests/e2e/audio/benchmark/rad_05_daniel.wav",
+      "durationSec": 9.83,
+      "cleanText": "Bilateral screening mammogram reveals a circumscribed oval mass in the left breast categorized as BI-RADS 3, recommend 6 month follow up.",
+      "medicalTerms": [
+        "mammogram",
+        "BI-RADS 3"
+      ],
+      "entities": [
+        {
+          "text": "mammogram",
+          "type": "TEST",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "oval mass",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "left breast",
+          "type": "ANATOMY",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "BI-RADS 3",
+          "type": "MEASUREMENT",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "rad_06_rishi",
+      "category": "radiology",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/benchmark/rad_06_rishi.wav",
+      "durationSec": 9.48,
+      "cleanText": "MRI lumbar spine shows L4-L5 disc desiccation with broad based posterior disc bulge causing mild neural foraminal narrowing.",
+      "medicalTerms": [
+        "L4-L5 disc desiccation",
+        "disc bulge",
+        "foraminal narrowing"
+      ],
+      "entities": [
+        {
+          "text": "MRI lumbar spine",
+          "type": "TEST",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "L4-L5 disc desiccation",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "disc bulge",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "neural foraminal narrowing",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "rad_07_aman",
+      "category": "radiology",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/benchmark/rad_07_aman.wav",
+      "durationSec": 8.77,
+      "cleanText": "CT pulmonary angiography is negative for pulmonary embolism, no pleural effusion, and sharp bilateral costophrenic angles.",
+      "medicalTerms": [
+        "pulmonary embolism",
+        "pleural effusion",
+        "costophrenic"
+      ],
+      "entities": [
+        {
+          "text": "CT pulmonary angiography",
+          "type": "TEST",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "pulmonary embolism",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "pleural effusion",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "costophrenic angles",
+          "type": "ANATOMY",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "rad_08_tara",
+      "category": "radiology",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/benchmark/rad_08_tara.wav",
+      "durationSec": 7.32,
+      "cleanText": "Follow up chest X-ray shows resolution of pneumothorax and persistent mild cardiomegaly with clear lung fields.",
+      "medicalTerms": [
+        "pneumothorax",
+        "cardiomegaly"
+      ],
+      "entities": [
+        {
+          "text": "chest X-ray",
+          "type": "TEST",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "pneumothorax",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "cardiomegaly",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "rad_09_samantha",
+      "category": "radiology",
+      "voice": "Samantha",
+      "wavPath": "tests/e2e/audio/benchmark/rad_09_samantha.wav",
+      "durationSec": 11.15,
+      "cleanText": "Contrast CT thorax shows traction bronchiectasis, subcarinal lymphadenopathy measuring 16 millimeters, and minimal left hydropneumothorax.",
+      "medicalTerms": [
+        "bronchiectasis",
+        "subcarinal lymphadenopathy",
+        "hydropneumothorax"
+      ],
+      "entities": [
+        {
+          "text": "Contrast CT thorax",
+          "type": "TEST",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "bronchiectasis",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "subcarinal lymphadenopathy",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "hydropneumothorax",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "rad_10_daniel",
+      "category": "radiology",
+      "voice": "Daniel",
+      "wavPath": "tests/e2e/audio/benchmark/rad_10_daniel.wav",
+      "durationSec": 8.94,
+      "cleanText": "MRI lumbar spine notes L4-L5 disc desiccation without significant spinal canal stenosis and normal conus medullaris.",
+      "medicalTerms": [
+        "L4-L5 disc desiccation",
+        "spinal canal stenosis"
+      ],
+      "entities": [
+        {
+          "text": "MRI lumbar spine",
+          "type": "TEST",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "L4-L5 disc desiccation",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "spinal canal stenosis",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "vit_01_rishi",
+      "category": "vitals",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/benchmark/vit_01_rishi.wav",
+      "durationSec": 13.66,
+      "cleanText": "Vitals recorded in triage: SpO2 98% on room air, BP 130/84, pulse 86 beats per minute, temperature 99.4 degrees.",
+      "medicalTerms": [
+        "SpO2 98%",
+        "BP 130/84"
+      ],
+      "entities": [
+        {
+          "text": "SpO2 98%",
+          "type": "MEASUREMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "BP 130/84",
+          "type": "MEASUREMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "pulse 86",
+          "type": "MEASUREMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "temperature 99.4",
+          "type": "MEASUREMENT",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "vit_02_aman",
+      "category": "vitals",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/benchmark/vit_02_aman.wav",
+      "durationSec": 10.21,
+      "cleanText": "Follow up vitals: BP 130/84, SpO2 98%, random blood sugar 142, body weight 72 kilograms.",
+      "medicalTerms": [
+        "BP 130/84",
+        "SpO2 98%"
+      ],
+      "entities": [
+        {
+          "text": "BP 130/84",
+          "type": "MEASUREMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "SpO2 98%",
+          "type": "MEASUREMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "random blood sugar",
+          "type": "TEST",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "vit_03_tara",
+      "category": "vitals",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/benchmark/vit_03_tara.wav",
+      "durationSec": 9.46,
+      "cleanText": "Resting BP 130/84, SpO2 98% on room air, respiratory rate 18 per minute, pulse 78 per minute.",
+      "medicalTerms": [
+        "BP 130/84",
+        "SpO2 98%"
+      ],
+      "entities": [
+        {
+          "text": "BP 130/84",
+          "type": "MEASUREMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "SpO2 98%",
+          "type": "MEASUREMENT",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "vit_04_samantha",
+      "category": "vitals",
+      "voice": "Samantha",
+      "wavPath": "tests/e2e/audio/benchmark/vit_04_samantha.wav",
+      "durationSec": 9.05,
+      "cleanText": "Post nebulization vitals improved to SpO2 98% and BP 130/84 with clear bilateral air entry.",
+      "medicalTerms": [
+        "SpO2 98%",
+        "BP 130/84"
+      ],
+      "entities": [
+        {
+          "text": "nebulization",
+          "type": "TREATMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "SpO2 98%",
+          "type": "MEASUREMENT",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "BP 130/84",
+          "type": "MEASUREMENT",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "neg_01_rishi",
+      "category": "negated_family",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/benchmark/neg_01_rishi.wav",
+      "durationSec": 8.88,
+      "cleanText": "Patient reports dry cough for 4 days, has no chest pain, denies dyspnea, and father had diabetes mellitus.",
+      "medicalTerms": [
+        "dry cough",
+        "chest pain",
+        "dyspnea",
+        "diabetes mellitus"
+      ],
+      "entities": [
+        {
+          "text": "dry cough",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        },
+        {
+          "text": "chest pain",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "dyspnea",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "diabetes mellitus",
+          "type": "PROBLEM",
+          "assertion": "FAMILY"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "neg_02_aman",
+      "category": "negated_family",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/benchmark/neg_02_aman.wav",
+      "durationSec": 7.12,
+      "cleanText": "Denies fever or chills, no orthopnea or pedal edema, mother had hypertension and ischemic heart disease.",
+      "medicalTerms": [
+        "fever",
+        "chills",
+        "orthopnea",
+        "pedal edema",
+        "hypertension",
+        "ischemic heart disease"
+      ],
+      "entities": [
+        {
+          "text": "fever",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "chills",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "orthopnea",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "pedal edema",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "hypertension",
+          "type": "PROBLEM",
+          "assertion": "FAMILY"
+        },
+        {
+          "text": "ischemic heart disease",
+          "type": "PROBLEM",
+          "assertion": "FAMILY"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "neg_03_tara",
+      "category": "negated_family",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/benchmark/neg_03_tara.wav",
+      "durationSec": 8.03,
+      "cleanText": "No chest pain, no palpitations, denies dyspnea on exertion; family history shows father had diabetes mellitus.",
+      "medicalTerms": [
+        "chest pain",
+        "palpitations",
+        "dyspnea",
+        "diabetes mellitus"
+      ],
+      "entities": [
+        {
+          "text": "chest pain",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "palpitations",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "dyspnea",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "diabetes mellitus",
+          "type": "PROBLEM",
+          "assertion": "FAMILY"
+        }
+      ],
+      "noiseDb": 15
+    },
+    {
+      "id": "neg_04_daniel",
+      "category": "negated_family",
+      "voice": "Daniel",
+      "wavPath": "tests/e2e/audio/benchmark/neg_04_daniel.wav",
+      "durationSec": 9.65,
+      "cleanText": "Chest examination shows no pneumothorax, no pleural effusion, denies hemoptysis, and complains of mild generalized weakness.",
+      "medicalTerms": [
+        "pneumothorax",
+        "pleural effusion",
+        "hemoptysis",
+        "generalized weakness"
+      ],
+      "entities": [
+        {
+          "text": "pneumothorax",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "pleural effusion",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "hemoptysis",
+          "type": "PROBLEM",
+          "assertion": "NEGATED"
+        },
+        {
+          "text": "generalized weakness",
+          "type": "PROBLEM",
+          "assertion": "PRESENT"
+        }
+      ],
+      "noiseDb": 15
+    }
+  ]
+}

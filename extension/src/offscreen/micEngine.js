@@ -1,0 +1,1301 @@
+/**
+ * Extension-Context Live Microphone Capture + Offline WASM VAD + Progressive Whisper Engine
+ * Runs strictly inside the browser extension's own secure origin (Chrome Offscreen Document
+ * with USER_MEDIA, or Firefox/Safari extension capture context):
+ *  - Works on plain-HTTP hospital intranet & radiology apps without insecure-origin flags!
+ *  - Single extension-level microphone permission (zero per-site mic prompts!)
+ *  - Audio NEVER leaves the browser!
+ *
+ * Supports:
+ *  - 'voice-typing' / 'dictation-panel': responsive progressive pause-triggered transcription
+ *  - 'smart-fill': OneHealth OP structured dictation with offline voice-command spotting
+ *    (start, pause, resume, restart, remove, stop), progressive caching & raw PCM compaction
+ */
+
+import { extApi } from '../common/browserApi.js';
+import {
+  MIC_PROFILES,
+  createHighPassFilter80Hz,
+  getMicConstraints,
+  normalizeRmsToTarget,
+  resampleTo16kAntiAliased,
+  trimSilence,
+} from '../common/audioDsp.js';
+import { SileroVadProcessor } from '../wasm/sileroVad.js';
+import { deduplicateSplitOverlap } from '../../../shared/sttQualityGuard.js';
+import {
+  RecordingState,
+  VoiceCommand,
+  VoiceSessionController,
+  detectVoiceCommand,
+} from '../../../shared/voiceCommands.js';
+import {
+  OfflineCommandSegmenter,
+  ProgressiveTranscriptionTracker,
+  RecordedAudioTimeline,
+  detectTrailingLifecycleCommand,
+  inspectProgressiveTranscriptForCommands,
+} from '../../../shared/offlineVoiceSpotter.js';
+import { DEFAULT_MODEL_ID } from '../../../shared/modelCatalog.js';
+
+function isPermissionError(err) {
+  const name = String(err?.name || '');
+  const msg = String(err?.message || '');
+  return (
+    name === 'NotAllowedError' ||
+    name === 'PermissionDeniedError' ||
+    name === 'SecurityError' ||
+    /permission|not allowed|dismissed/i.test(msg)
+  );
+}
+
+export class ExtensionMicEngine {
+  constructor(emitEvent, sttBridge = null) {
+    this.emitEvent = typeof emitEvent === 'function' ? emitEvent : () => {};
+    this._transcribePcmFn =
+      typeof sttBridge?.transcribePcm === 'function'
+        ? sttBridge.transcribePcm
+        : async () => {
+            throw new Error('ExtensionMicEngine requires sttBridge.transcribePcm worker callback');
+          };
+    this._getSttRuntimeInfoFn =
+      typeof sttBridge?.getRuntimeInfo === 'function'
+        ? sttBridge.getRuntimeInfo
+        : () => ({
+            sttReady: false,
+            modelId: this.modelId || DEFAULT_MODEL_ID,
+            engine: `${String(this.modelId || DEFAULT_MODEL_ID).split('/').pop()}-wasm`,
+            sttThreads: 1,
+            runtimeBackend: 'wasm',
+            crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
+          });
+
+    this.sessionId = null;
+    this.mode = null; // 'voice-typing' | 'dictation-panel' | 'smart-fill'
+    this.backendUrl = 'http://127.0.0.1:8787';
+    this.modelId = DEFAULT_MODEL_ID;
+    this.variantKey = null;
+    this.budgetMB = undefined;
+    this.pinnedModelIds = [];
+    this.initialPrompt = '';
+    this.micProfile = 'standard';
+    this.startedAt = 0;
+
+    this.mediaStream = null;
+    this.audioContext = null;
+    this.sourceNode = null;
+    this.workletNode = null;
+    this.fallbackNode = null;
+    this.silentGainNode = null;
+    this.captureMode = null;
+    this.micGeneration = 0;
+    this.lastLevelSentAt = 0;
+
+    this.hpf = null;
+    this.hpfSampleRate = 0;
+    this.sileroVad =
+      sttBridge?.vadProcessor ||
+      new SileroVadProcessor({
+        startThreshold: MIC_PROFILES.standard.vadStartProb,
+        endThreshold: MIC_PROFILES.standard.vadEndProb,
+        preRollMs: 320,
+        hangoverMs: 900,
+        sampleRate: 16000,
+      });
+    this._wasVadSpeech = false;
+
+    this.session = new VoiceSessionController((evt) => {
+      this.emitEvent({
+        kind: 'state_change',
+        sessionId: this.sessionId,
+        mode: this.mode,
+        state: evt.state,
+        command: evt.command,
+      });
+    });
+
+    this.audioTimeline = new RecordedAudioTimeline();
+    this.progressiveTracker = new ProgressiveTranscriptionTracker(this.audioTimeline);
+    this.commandSegmenter = new OfflineCommandSegmenter({
+      sampleRate: 16000,
+      preRollMs: 320,
+      silenceHangoverMs: 520,
+      minUtteranceMs: 200,
+      maxShortCommandMs: 3600,
+      tailWindowMs: 2600,
+    });
+
+    this.handsFreeEnabled = false;
+    this.vadChain = Promise.resolve();
+    this.spotterQueue = [];
+    this.progressiveQueue = [];
+    this.sttWorkerBusy = false;
+    this.workerEpoch = 0;
+    this.spottedCommands = [];
+    this.spottedCommandsTotal = 0;
+    this.stoppingPromise = null;
+    this._lastProgressiveTextBySegment = new Map();
+    this._postRestartCarriedText = '';
+  }
+
+  _getRuntimeBackend() {
+    const info = this._getSttRuntimeInfoFn();
+    return info?.runtimeBackend === 'webgpu' ? 'webgpu' : 'wasm';
+  }
+
+  _syncVadHangover(runtimeBackend = this._getRuntimeBackend()) {
+    const hangoverMs = runtimeBackend === 'webgpu' ? 650 : 900;
+    this.sileroVad.setHangoverMs(hangoverMs);
+    return hangoverMs;
+  }
+
+  _getSettleTimeoutMs(runtimeBackend = this._getRuntimeBackend()) {
+    return runtimeBackend === 'webgpu' ? 8000 : 20000;
+  }
+
+  _buildSttTranscribeOpts(extra = {}) {
+    return {
+      modelId: this.modelId,
+      variantKey: this.variantKey,
+      ...(this.budgetMB !== undefined ? { budgetMB: this.budgetMB } : {}),
+      ...(Array.isArray(this.pinnedModelIds) && this.pinnedModelIds.length > 0
+        ? { pinnedModelIds: this.pinnedModelIds }
+        : {}),
+      ...extra,
+    };
+  }
+
+  _configureTrackerForMode(mode) {
+    this.audioTimeline.reset();
+    this._lastProgressiveTextBySegment.clear();
+    if (mode === 'smart-fill') {
+      this.progressiveTracker = new ProgressiveTranscriptionTracker(this.audioTimeline, {
+        sampleRate: 16000,
+        minSegmentMs: 2500,
+        minSpeechMs: 450,
+        silenceSplitMs: 300,
+        commandFlushSilenceMs: 350,
+        minCommandSpeechMs: 180,
+        maxSegmentMs: 16000,
+        hardMaxMs: 20000,
+        splitOverlapMs: 150,
+        preRollMs: 320,
+        compactGuardMs: 15000,
+      });
+    } else {
+      // Responsive pause-triggered transcription with 14s/18s coalescing & 150ms forced-split overlap
+      this.progressiveTracker = new ProgressiveTranscriptionTracker(this.audioTimeline, {
+        sampleRate: 16000,
+        minSegmentMs: 750,
+        minSpeechMs: 260,
+        silenceSplitMs: 200,
+        maxSegmentMs: 14000,
+        hardMaxMs: 18000,
+        splitOverlapMs: 150,
+        preRollMs: 320,
+        compactGuardMs: 3000,
+      });
+    }
+  }
+
+  async _loadWorklet(audioContext) {
+    const workletUrl =
+      typeof location !== 'undefined' &&
+      /^(?:chrome-extension|moz-extension|safari-web-extension):$/i.test(location.protocol)
+        ? `${location.origin}/content/pcmWorkletProcessor.js`
+        : extApi?.runtime?.getURL
+          ? extApi.runtime.getURL('content/pcmWorkletProcessor.js')
+          : '../content/pcmWorkletProcessor.js';
+
+    await audioContext.audioWorklet.addModule(workletUrl);
+  }
+
+  async _openMicStream() {
+    if (this.mediaStream && this.audioContext) {
+      if (this.audioContext.state === 'suspended') {
+        await this.audioContext.resume().catch(() => {});
+      }
+      return { ok: true, captureMode: this.captureMode };
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      return { ok: false, code: 'MIC_UNAVAILABLE', error: 'Microphone API unavailable in this browser context' };
+    }
+
+    const gen = ++this.micGeneration;
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: getMicConstraints(this.micProfile),
+      });
+    } catch (err) {
+      if (isPermissionError(err)) {
+        return {
+          ok: false,
+          code: 'MIC_PERMISSION_REQUIRED',
+          error: 'Microphone permission is required for OOSAI-Lite. Please allow access once.',
+        };
+      }
+      return { ok: false, code: 'MIC_ERROR', error: err?.message || 'Unable to access microphone' };
+    }
+
+    if (gen !== this.micGeneration) {
+      try { stream.getTracks().forEach((t) => t.stop()); } catch {}
+      return { ok: false, code: 'CANCELLED', error: 'Microphone start cancelled' };
+    }
+
+    try {
+      this.mediaStream = stream;
+      const AudioCtx = globalThis.AudioContext || globalThis.webkitAudioContext;
+      this.audioContext = new AudioCtx();
+      if (this.audioContext.state === 'suspended') {
+        await this.audioContext.resume().catch(() => {});
+      }
+
+      this.sourceNode = this.audioContext.createMediaStreamSource(this.mediaStream);
+      this.silentGainNode = this.audioContext.createGain();
+      this.silentGainNode.gain.value = 0;
+
+      let workletReady = false;
+      if (this.audioContext.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
+        try {
+          await this._loadWorklet(this.audioContext);
+          this.workletNode = new AudioWorkletNode(this.audioContext, 'oosai-pcm-processor', {
+            numberOfInputs: 1,
+            numberOfOutputs: 1,
+            channelCount: 1,
+            processorOptions: { frameMs: 85 },
+          });
+          this.workletNode.port.onmessage = (event) => {
+            if (event.data?.type === 'pcm' && event.data.samples) {
+              this._onIncomingPcm(event.data.samples, event.data.sampleRate || this.audioContext?.sampleRate || 48000);
+            }
+          };
+          this.sourceNode.connect(this.workletNode);
+          this.workletNode.connect(this.silentGainNode);
+          this.silentGainNode.connect(this.audioContext.destination);
+          this.captureMode = 'audio-worklet';
+          workletReady = true;
+        } catch (err) {
+          try { this.workletNode?.disconnect(); } catch {}
+          this.workletNode = null;
+          console.warn('[OOSAI-Lite offscreen] AudioWorkletNode fallback:', err?.message || err);
+        }
+      }
+
+      if (!workletReady) {
+        this.fallbackNode = this.audioContext.createScriptProcessor(4096, 1, 1);
+        this.fallbackNode.onaudioprocess = (ev) => {
+          const input = ev.inputBuffer.getChannelData(0);
+          const copy = new Float32Array(input.length);
+          copy.set(input);
+          this._onIncomingPcm(copy, this.audioContext?.sampleRate || 48000);
+        };
+        this.sourceNode.connect(this.fallbackNode);
+        this.fallbackNode.connect(this.silentGainNode);
+        this.silentGainNode.connect(this.audioContext.destination);
+        this.captureMode = 'script-processor-fallback';
+      }
+
+      return { ok: true, captureMode: this.captureMode };
+    } catch (err) {
+      this._closeMicStream();
+      return { ok: false, code: 'AUDIO_INIT_ERROR', error: err?.message || String(err) };
+    }
+  }
+
+  _closeMicStream() {
+    this.micGeneration++;
+    if (this.workletNode) {
+      try {
+        this.workletNode.port.postMessage({ type: 'stop' });
+        this.workletNode.port.onmessage = null;
+        this.workletNode.disconnect();
+      } catch {}
+    }
+    if (this.fallbackNode) {
+      try {
+        this.fallbackNode.onaudioprocess = null;
+        this.fallbackNode.disconnect();
+      } catch {}
+    }
+    try { this.sourceNode?.disconnect(); } catch {}
+    try { this.silentGainNode?.disconnect(); } catch {}
+    try { this.mediaStream?.getTracks()?.forEach((t) => t.stop()); } catch {}
+    try { this.audioContext?.close(); } catch {}
+
+    this.workletNode = null;
+    this.fallbackNode = null;
+    this.sourceNode = null;
+    this.silentGainNode = null;
+    this.mediaStream = null;
+    this.audioContext = null;
+    this.captureMode = null;
+    this.hpf = null;
+    this.hpfSampleRate = 0;
+  }
+
+  async start({
+    sessionId,
+    mode = 'voice-typing',
+    backendUrl = 'http://127.0.0.1:8787',
+    modelId = DEFAULT_MODEL_ID,
+    variantKey = null,
+    budgetMB,
+    pinnedModelIds = [],
+    initialPrompt = '',
+    handsFree = false,
+    micProfile = 'standard',
+  }) {
+    const nextMicProfile = micProfile === 'headset' ? 'headset' : 'standard';
+
+    // Cleanly stop any prior session first
+    if (this.mediaStream && (!handsFree || this.mode !== mode || this.micProfile !== nextMicProfile)) {
+      await this.abort();
+    }
+
+    this.sessionId = sessionId || `sess-${Date.now()}`;
+    this.mode = mode;
+    this.backendUrl = backendUrl || 'http://127.0.0.1:8787';
+    this.modelId = modelId || DEFAULT_MODEL_ID;
+    this.variantKey = variantKey ? String(variantKey) : null;
+    this.budgetMB =
+      budgetMB !== undefined && budgetMB !== null && Number.isFinite(Number(budgetMB))
+        ? Number(budgetMB)
+        : undefined;
+    this.pinnedModelIds = Array.from(
+      new Set(
+        [
+          this.modelId,
+          'onnx-community/silero-vad',
+          ...(Array.isArray(pinnedModelIds) ? pinnedModelIds : []),
+        ].filter(Boolean)
+      )
+    );
+    this.initialPrompt = String(initialPrompt || '');
+    this.handsFreeEnabled = Boolean(handsFree);
+    this.micProfile = nextMicProfile;
+    this.workerEpoch++;
+    this.spotterQueue = [];
+    this.progressiveQueue = [];
+    this._lastProgressiveTextBySegment.clear();
+    this._postRestartCarriedText = '';
+    this._wasVadSpeech = false;
+    if (this.hpf) this.hpf.reset();
+    this.commandSegmenter.reset();
+    this._configureTrackerForMode(mode);
+    this.session.reset();
+
+    const profileCfg = MIC_PROFILES[this.micProfile] || MIC_PROFILES.standard;
+    this.sileroVad.setThresholds(profileCfg.vadStartProb, profileCfg.vadEndProb);
+    this._syncVadHangover();
+    this.sileroVad.reset();
+
+    if (mode === 'smart-fill') {
+      this.spottedCommands = [];
+      this.spottedCommandsTotal = 0;
+    }
+
+    const [micRes] = await Promise.all([
+      this._openMicStream(),
+      this.sileroVad
+        .init(this.backendUrl, {
+          force: !this.sileroVad.session && Boolean(this.backendUrl),
+          cacheOptions: {
+            ...(this.budgetMB !== undefined ? { budgetMB: this.budgetMB } : {}),
+            pinnedModelIds: this.pinnedModelIds,
+          },
+        })
+        .catch(() => null),
+    ]);
+    if (!micRes.ok) {
+      this.sessionId = null;
+      this.mode = null;
+      this.handsFreeEnabled = false;
+      return micRes;
+    }
+
+    if (!handsFree) {
+      this.startedAt = Date.now();
+      this.session.dispatch(VoiceCommand.START);
+    }
+
+    return {
+      ok: true,
+      sessionId: this.sessionId,
+      mode: this.mode,
+      state: this.session.state,
+      captureMode: micRes.captureMode,
+      handsFreeEnabled: this.handsFreeEnabled,
+      micProfile: this.micProfile,
+      vadEngine: this.sileroVad.engine,
+      vadHangoverMs: this.sileroVad.hangoverMs,
+      ...this._getSttRuntimeInfoFn(),
+    };
+  }
+
+  pause() {
+    if (!this.sessionId) return { ok: false, error: 'No active dictation session' };
+    const tr = this.session.dispatch(VoiceCommand.PAUSE);
+    this.commandSegmenter.reset();
+    this.sileroVad.reset();
+    this._wasVadSpeech = false;
+    return { ok: tr.accepted, state: this.session.state, reason: tr.reason };
+  }
+
+  resume() {
+    if (!this.sessionId) return { ok: false, error: 'No active dictation session' };
+    const tr = this.session.dispatch(VoiceCommand.RESUME);
+    this.commandSegmenter.reset();
+    this.sileroVad.reset();
+    this._wasVadSpeech = false;
+    return { ok: tr.accepted, state: this.session.state, reason: tr.reason };
+  }
+
+  restart() {
+    if (!this.sessionId) return { ok: false, error: 'No active dictation session' };
+    this.workerEpoch++;
+    this.spotterQueue = [];
+    this.progressiveQueue = [];
+    this._lastProgressiveTextBySegment.clear();
+    this._postRestartCarriedText = '';
+    this._wasVadSpeech = false;
+    if (this.hpf) this.hpf.reset();
+    this.commandSegmenter.reset();
+    this.sileroVad.reset();
+    this._configureTrackerForMode(this.mode);
+    const tr = this.session.dispatch(VoiceCommand.RESTART);
+    this.startedAt = Date.now();
+    return { ok: tr.accepted, state: this.session.state, reason: tr.reason };
+  }
+
+  setMode(nextMode) {
+    if (!this.sessionId) return { ok: false, error: 'No active dictation session' };
+    const allowed = nextMode === 'dictation-panel' || nextMode === 'voice-typing';
+    if (!allowed || this.mode === 'smart-fill') {
+      return { ok: false, error: 'Live mode switch is supported only between voice-typing and dictation-panel' };
+    }
+    this.mode = nextMode;
+    for (const job of this.progressiveQueue) {
+      if (job && job.mode !== 'smart-fill') {
+        job.mode = nextMode;
+      }
+    }
+    return { ok: true, sessionId: this.sessionId, mode: this.mode, state: this.session.state };
+  }
+
+  async abort() {
+    this.workerEpoch++;
+    this.spotterQueue = [];
+    this.progressiveQueue = [];
+    this._lastProgressiveTextBySegment.clear();
+    this._postRestartCarriedText = '';
+    this._wasVadSpeech = false;
+    this.handsFreeEnabled = false;
+    this.commandSegmenter.reset();
+    this.sileroVad.reset();
+    this._closeMicStream();
+    this.audioTimeline.reset();
+    this.progressiveTracker.reset();
+    this.session.reset();
+    this.sessionId = null;
+    this.mode = null;
+    this.variantKey = null;
+    this.budgetMB = undefined;
+    this.pinnedModelIds = [];
+    return { ok: true };
+  }
+
+  async stop({ keepHandsFree = false, emitResultEvent = true } = {}) {
+    if (this.stoppingPromise) return this.stoppingPromise;
+    if (!this.sessionId) return { ok: true, alreadyStopped: true, tailChunks: [] };
+
+    const activeSessionId = this.sessionId;
+    const activeMode = this.mode;
+    const epochAtStop = this.workerEpoch;
+    const durationMs = this.startedAt ? Math.max(0, Date.now() - this.startedAt) : 0;
+
+    const runStop = async () => {
+      const canStop = this.session.canExecute(VoiceCommand.STOP);
+      if (canStop) {
+        this.session.dispatch(VoiceCommand.STOP);
+      }
+
+      if (!keepHandsFree) {
+        this.handsFreeEnabled = false;
+        this._closeMicStream();
+      } else {
+        this.commandSegmenter.reset();
+        this.sileroVad.reset();
+        this._wasVadSpeech = false;
+      }
+
+      this.spotterQueue = [];
+      this.progressiveQueue = [];
+
+      // Wait for pending VAD chain frames to flush
+      await this.vadChain.catch(() => {});
+
+      if (activeMode === 'smart-fill') {
+        try {
+          const result = await this._finalizeSmartFillSession(activeSessionId, epochAtStop, durationMs, {
+            emitResultEvent,
+          });
+          return { ...result, smartFillResult: result };
+        } finally {
+          this.session.markProcessingComplete();
+          if (!keepHandsFree) {
+            this.sessionId = null;
+            this.mode = null;
+          }
+        }
+      }
+
+      // Voice Typing / Dictation Panel: await in-flight progressive jobs with adaptive backend timeout
+      await this.progressiveTracker.settleInFlight(this._getSettleTimeoutMs()).catch(() => {});
+
+      const tailSegments = this.audioTimeline.exportSegmentsWithMeta();
+      const { plan } = this.progressiveTracker.buildPostStopPlan(tailSegments);
+      let tailLatencyMs = 0;
+      let tailText = '';
+      const tailChunks = [];
+      let sttMeta = this._getSttRuntimeInfoFn();
+      const trimThresh = 0.006;
+
+      for (const step of plan) {
+        if (step.type !== 'transcribe_pcm' || !step.pcm || step.pcm.length < 1600) continue;
+        const trimmed = trimSilence(step.pcm, trimThresh);
+        if (trimmed.length < 1600) continue; // < 0.1s speech
+        const normalizedUtterance = normalizeRmsToTarget(trimmed);
+        const sttRes = await this._transcribePcmFn(
+          normalizedUtterance,
+          this.backendUrl,
+          this._buildSttTranscribeOpts({ initialPrompt: this.initialPrompt })
+        );
+        if (sttRes?.runtimeBackend) {
+          this._syncVadHangover(sttRes.runtimeBackend);
+        }
+        tailLatencyMs += Number(sttRes?.latencyMs || 0);
+        sttMeta = { ...sttMeta, modelId: sttRes.modelId || sttMeta.modelId, engine: sttRes.engine || sttMeta.engine };
+        let chunk = String(sttRes?.text || '').trim();
+        if (chunk && step.hasOverlapPrefix && step.previousText) {
+          chunk = deduplicateSplitOverlap(step.previousText, chunk);
+        }
+        if (chunk) {
+          tailText = tailText ? `${tailText} ${chunk}` : chunk;
+          const chunkEvent = {
+            kind: 'transcript_chunk',
+            sessionId: activeSessionId,
+            mode: activeMode,
+            text: chunk,
+            latencyMs: sttRes.latencyMs || 0,
+            durationSec: sttRes.durationSec || 0,
+            modelId: sttRes.modelId || this.modelId,
+            engine: sttRes.engine || sttMeta.engine,
+            usedPromptBias: Boolean(sttRes.usedPromptBias),
+            isFinal: true,
+          };
+          tailChunks.push(chunkEvent);
+          // Only push via side-channel event when stop() wasn't initiated by caller awaiting the response
+          if (emitResultEvent) {
+            this.emitEvent(chunkEvent);
+          }
+        }
+      }
+
+      this.audioTimeline.reset();
+      this.progressiveTracker.reset();
+      this._lastProgressiveTextBySegment.clear();
+      this.session.markProcessingComplete();
+      this.session.reset();
+      this.sessionId = null;
+      this.mode = null;
+
+      if (emitResultEvent) {
+        this.emitEvent({
+          kind: 'session_stopped',
+          sessionId: activeSessionId,
+          mode: activeMode,
+          durationMs,
+          tailLatencyMs,
+          modelId: sttMeta.modelId,
+          engine: sttMeta.engine,
+        });
+      }
+
+      return {
+        ok: true,
+        sessionId: activeSessionId,
+        mode: activeMode,
+        durationMs,
+        tailText,
+        tailChunks,
+        tailLatencyMs,
+        modelId: sttMeta.modelId,
+        engine: sttMeta.engine,
+      };
+    };
+
+    const task = runStop().finally(() => {
+      if (this.stoppingPromise === task) this.stoppingPromise = null;
+    });
+    this.stoppingPromise = task;
+    return task;
+  }
+
+  async _finalizeSmartFillSession(activeSessionId, epochAtStop, durationMs, { emitResultEvent = true } = {}) {
+    await this.progressiveTracker.settleInFlight(this._getSettleTimeoutMs()).catch(() => {});
+    const timelineItems = this.audioTimeline.exportSegmentsWithMeta();
+    const audioSegs = timelineItems.filter((it) => it.type === 'audio' && it.totalSamples > 0);
+    const totalSamples = audioSegs.reduce((acc, s) => acc + s.totalSamples, 0);
+    const sttMeta = this._getSttRuntimeInfoFn();
+    const carriedRestartText = this._postRestartCarriedText;
+    this._postRestartCarriedText = '';
+
+    if (totalSamples < 800 && !carriedRestartText) {
+      const emptyPayload = {
+        kind: 'smart_fill_result',
+        sessionId: activeSessionId,
+        ok: true,
+        empty: true,
+        transcript: '',
+        durationMs,
+        modelId: sttMeta.modelId,
+        engine: sttMeta.engine,
+        vadEngine: this.sileroVad.engine,
+      };
+      if (emitResultEvent) this.emitEvent(emptyPayload);
+      return emptyPayload;
+    }
+
+    const { plan, reusedSegments } = this.progressiveTracker.buildPostStopPlan(timelineItems);
+    let sttLatencyMs = 0;
+    let modelIdUsed = this.modelId;
+    let engineUsed = sttMeta.engine;
+    let sttThreads = sttMeta.sttThreads;
+    let crossOriginIsolated = sttMeta.crossOriginIsolated;
+    const assembledParts = [];
+    if (carriedRestartText) {
+      assembledParts.push(carriedRestartText);
+    }
+    const trailingRemoves = [];
+    const trimThresh = 0.006;
+
+    for (const step of plan) {
+      if (step.type === 'remove') {
+        assembledParts.push(`Remove ${step.target}.`);
+      } else if (step.type === 'cached_text') {
+        if (step.text) assembledParts.push(step.text);
+      } else if (step.type === 'transcribe_pcm' && step.pcm && step.pcm.length >= 800) {
+        const trimmed = trimSilence(step.pcm, trimThresh);
+        if (trimmed.length >= 800) {
+          const normalizedUtterance = normalizeRmsToTarget(trimmed);
+          const res = await this._transcribePcmFn(
+            normalizedUtterance,
+            this.backendUrl,
+            this._buildSttTranscribeOpts({ initialPrompt: this.initialPrompt })
+          );
+          if (res?.runtimeBackend) {
+            this._syncVadHangover(res.runtimeBackend);
+          }
+          sttLatencyMs += Number(res?.latencyMs || 0);
+          modelIdUsed = res.modelId || modelIdUsed;
+          engineUsed = res.engine || engineUsed;
+          sttThreads = res.sttThreads || sttThreads;
+          crossOriginIsolated = Boolean(res.crossOriginIsolated);
+          let partText = String(res?.text || '').trim();
+          if (partText && step.hasOverlapPrefix && step.previousText) {
+            partText = deduplicateSplitOverlap(step.previousText, partText);
+          }
+          if (partText) {
+            // Strip any trailing "stop recording" command from post-stop tail audio
+            const tailCmd = inspectProgressiveTranscriptForCommands(partText, RecordingState.RECORDING);
+            if (tailCmd && tailCmd.command === VoiceCommand.STOP) {
+              partText = tailCmd.isStandalone ? '' : String(tailCmd.cleanedText || '').trim();
+            }
+          }
+          if (partText) assembledParts.push(partText);
+        }
+      }
+    }
+
+    for (const r of this.session.inlineRemoves || []) {
+      if (!r.anchoredInTimeline && r.target) {
+        trailingRemoves.push(r.target);
+      }
+    }
+
+    const transcript = assembledParts.join(' ').replace(/\s+/g, ' ').trim();
+    const audioDurationSec = +(totalSamples / 16000).toFixed(2);
+
+    this.audioTimeline.reset();
+    this.progressiveTracker.reset();
+    this._lastProgressiveTextBySegment.clear();
+
+    const payload = {
+      kind: 'smart_fill_result',
+      sessionId: activeSessionId,
+      ok: true,
+      transcript,
+      trailingRemoves,
+      durationMs,
+      audioDurationSec,
+      sttLatencyMs,
+      progressiveSegmentsReused: reusedSegments,
+      modelId: modelIdUsed,
+      engine: engineUsed,
+      sttThreads,
+      crossOriginIsolated,
+      vadEngine: this.sileroVad.engine,
+    };
+    if (emitResultEvent) {
+      this.emitEvent(payload);
+    }
+    void epochAtStop;
+    return payload;
+  }
+
+  _onIncomingPcm(samples, sampleRate) {
+    const state = this.session.state;
+    if (state === RecordingState.PROCESSING) return;
+
+    const sr = Number(sampleRate) > 0 ? Number(sampleRate) : this.audioContext?.sampleRate || 48000;
+    if (!this.hpf || this.hpfSampleRate !== sr) {
+      this.hpf = createHighPassFilter80Hz(sr);
+      this.hpfSampleRate = sr;
+    }
+
+    const filtered = this.hpf.process(samples);
+    const resampled = resampleTo16kAntiAliased(filtered, sr);
+    if (resampled.length === 0) return;
+
+    let frameRef = null;
+    if (state === RecordingState.RECORDING) {
+      frameRef = this.audioTimeline.appendFrame(resampled);
+    }
+
+    const shouldProcess =
+      state === RecordingState.RECORDING ||
+      (this.mode === 'smart-fill' &&
+        (state === RecordingState.PAUSED ||
+          (this.handsFreeEnabled && (state === RecordingState.IDLE || state === RecordingState.STOPPED))));
+
+    if (!shouldProcess) return;
+
+    const epoch = this.workerEpoch;
+    const activeSessionId = this.sessionId;
+    const activeMode = this.mode;
+
+    this.vadChain = this.vadChain
+      .then(async () => {
+        if (epoch !== this.workerEpoch) return;
+        const curState = this.session.state;
+        if (curState === RecordingState.PROCESSING) return;
+
+        const vadRes = await this.sileroVad.processSamples(resampled);
+        const rms = vadRes.rms;
+        const isSpeech = Boolean(vadRes.isSpeech);
+        const prevVadSpeech = this._wasVadSpeech;
+        this._wasVadSpeech = isSpeech;
+
+        const now = Date.now();
+        if (now - this.lastLevelSentAt >= 110) {
+          this.lastLevelSentAt = now;
+          this.emitEvent({
+            kind: 'level',
+            sessionId: activeSessionId,
+            rms: curState === RecordingState.PAUSED ? +(rms * 0.35).toFixed(4) : +rms.toFixed(4),
+          });
+        }
+
+        // Consume 320 ms pre-roll ring on speech onset so quiet consonant onsets aren't clipped
+        let onsetPreRoll = null;
+        if (!prevVadSpeech && isSpeech) {
+          onsetPreRoll = this.sileroVad.consumePreRoll();
+        }
+
+        // 1. Smart-fill command spotter runs ONLY when PAUSED or handsFree (IDLE / STOPPED);
+        //    during RECORDING, single-pass spotting inspects _processProgressive's transcript!
+        if (activeMode === 'smart-fill' && curState !== RecordingState.RECORDING) {
+          if (onsetPreRoll && onsetPreRoll.length > 0 && this.commandSegmenter.preRollLength === 0) {
+            this.commandSegmenter.pushFrame(onsetPreRoll, false);
+          }
+          const utterance = this.commandSegmenter.pushFrame(resampled, isSpeech);
+          if (utterance) {
+            this._enqueueSpotter({
+              ...utterance,
+              segmentId: frameRef?.segmentId || null,
+              segmentEndSample: frameRef?.endSample || 0,
+              epoch,
+              sessionId: activeSessionId,
+              stateAtCapture: curState,
+            });
+          }
+        }
+
+        // 2. Progressive silence-delimited transcription during RECORDING (both modes!)
+        if (curState === RecordingState.RECORDING && frameRef) {
+          const progJob = this.progressiveTracker.observeFrame(frameRef, resampled.length, isSpeech);
+          if (progJob) {
+            this._enqueueProgressive({
+              ...progJob,
+              workerEpoch: epoch,
+              sessionId: activeSessionId,
+              mode: activeMode,
+            });
+          }
+        }
+      })
+      .catch(() => {});
+  }
+
+  _enqueueSpotter(candidate) {
+    if (this.spotterQueue.length >= 4) {
+      this.spotterQueue.shift();
+    }
+    this.spotterQueue.push(candidate);
+    if (!this.sttWorkerBusy) this._drainQueues();
+  }
+
+  _enqueueProgressive(job) {
+    if (this.progressiveQueue.length >= 6) {
+      const dropped = this.progressiveQueue.shift();
+      this.progressiveTracker.failJob(dropped.segmentId, dropped.jobId);
+    }
+    this.progressiveQueue.push(job);
+    if (!this.sttWorkerBusy) this._drainQueues();
+  }
+
+  async _drainQueues() {
+    this.sttWorkerBusy = true;
+    try {
+      while (this.spotterQueue.length > 0 || this.progressiveQueue.length > 0) {
+        if (this.spotterQueue.length > 0) {
+          const cand = this.spotterQueue.shift();
+          await this._processSpotter(cand);
+          continue;
+        }
+        if (this.progressiveQueue.length > 0) {
+          const job = this.progressiveQueue.shift();
+          await this._processProgressive(job);
+        }
+      }
+    } finally {
+      this.sttWorkerBusy = false;
+    }
+  }
+
+  _isSpotterCommandAllowed(state, command) {
+    if (command === VoiceCommand.START) return state === RecordingState.IDLE || state === RecordingState.STOPPED;
+    if (command === VoiceCommand.PAUSE) return state === RecordingState.RECORDING;
+    if (command === VoiceCommand.RESUME) return state === RecordingState.PAUSED;
+    if (command === VoiceCommand.RESTART) {
+      return state === RecordingState.RECORDING || state === RecordingState.PAUSED || state === RecordingState.STOPPED;
+    }
+    if (command === VoiceCommand.STOP) return state === RecordingState.RECORDING || state === RecordingState.PAUSED;
+    if (command === VoiceCommand.REMOVE) return state === RecordingState.RECORDING || state === RecordingState.PAUSED;
+    return false;
+  }
+
+  _recordAndEmitSmartFillCommand({ command, raw, target = null, transcript = '', stateBefore, sessionId }) {
+    this.spottedCommandsTotal++;
+    const cmdRecord = {
+      command,
+      raw,
+      target: target || null,
+      transcript,
+      stateBefore,
+      at: Date.now(),
+    };
+    this.spottedCommands.push(cmdRecord);
+    if (this.spottedCommands.length > 200) {
+      this.spottedCommands.splice(0, this.spottedCommands.length - 200);
+    }
+
+    this.emitEvent({
+      kind: 'smart_fill_command',
+      sessionId,
+      ...cmdRecord,
+    });
+  }
+
+  async _processSpotter(candidate) {
+    if (candidate.epoch !== this.workerEpoch) return;
+    if (this.session.state === RecordingState.PROCESSING) return;
+    if (this.session.state === RecordingState.RECORDING) return;
+
+    const trimmed = trimSilence(candidate.pcm, 0.006);
+    if (trimmed.length < 800) return;
+
+    const normalizedUtterance = normalizeRmsToTarget(trimmed);
+    const sttRes = await this._transcribePcmFn(
+      normalizedUtterance,
+      this.backendUrl,
+      this._buildSttTranscribeOpts({ skipPrompt: true })
+    ).catch(() => null);
+    if (sttRes?.runtimeBackend) {
+      this._syncVadHangover(sttRes.runtimeBackend);
+    }
+    if (!sttRes?.text || candidate.epoch !== this.workerEpoch) return;
+
+    const curState = this.session.state;
+    if (curState === RecordingState.PROCESSING || curState === RecordingState.RECORDING) return;
+
+    const detected = candidate.isTailOnly
+      ? detectTrailingLifecycleCommand(sttRes.text)
+      : detectVoiceCommand(sttRes.text) || detectTrailingLifecycleCommand(sttRes.text);
+    if (!detected || !this._isSpotterCommandAllowed(curState, detected.command)) return;
+
+    this._recordAndEmitSmartFillCommand({
+      command: detected.command,
+      raw: detected.raw,
+      target: detected.target || null,
+      transcript: sttRes.text,
+      stateBefore: curState,
+      sessionId: candidate.sessionId,
+    });
+
+    if (detected.command === VoiceCommand.REMOVE) {
+      let anchored = false;
+      if (curState === RecordingState.PAUSED) {
+        anchored = this.audioTimeline.insertRemoveAtCurrentEnd(detected.target);
+      }
+      this.session.dispatch(VoiceCommand.REMOVE, {
+        target: detected.target,
+        anchoredInTimeline: anchored,
+      });
+      return;
+    }
+
+    if (detected.command === VoiceCommand.START) {
+      this.startedAt = Date.now();
+      this._configureTrackerForMode('smart-fill');
+      this.commandSegmenter.reset();
+      this.sileroVad.reset();
+      this._wasVadSpeech = false;
+      this.session.dispatch(VoiceCommand.START);
+    } else if (detected.command === VoiceCommand.PAUSE) {
+      this.pause();
+    } else if (detected.command === VoiceCommand.RESUME) {
+      this.resume();
+    } else if (detected.command === VoiceCommand.RESTART) {
+      this.restart();
+    } else if (detected.command === VoiceCommand.STOP) {
+      await this.stop({ keepHandsFree: this.handsFreeEnabled });
+    }
+  }
+
+  _prepareProgressiveAudio(job) {
+    if (this.sileroVad.engine === 'silero-v5' && typeof job.firstSpeechSample === 'number') {
+      const preRollSamples = Math.round((320 / 1000) * 16000); // 5120 samples
+      const onsetRel = Math.max(0, job.firstSpeechSample - job.bufStart - preRollSamples);
+      if (onsetRel > 0 && job.pcm.length - onsetRel >= 1200) {
+        const skippedHasSpeech = trimSilence(job.pcm.subarray(0, onsetRel), 0.008).length > 0;
+        if (!skippedHasSpeech) {
+          return job.pcm.subarray(onsetRel);
+        }
+      }
+    }
+    return trimSilence(job.pcm, 0.006);
+  }
+
+  _dedupChunkAgainstPrevious(segmentId, rawText, hasOverlapPrefix) {
+    let text = String(rawText || '').trim();
+    if (!text) return '';
+    if (hasOverlapPrefix) {
+      const prev = this._lastProgressiveTextBySegment.get(segmentId);
+      if (prev) {
+        text = deduplicateSplitOverlap(prev, text);
+      }
+    }
+    return text;
+  }
+
+  async _processProgressive(job) {
+    if (job.workerEpoch !== this.workerEpoch) {
+      this.progressiveTracker.failJob(job.segmentId, job.jobId);
+      return;
+    }
+    if (this.session.state !== RecordingState.RECORDING) {
+      this.progressiveTracker.failJob(job.segmentId, job.jobId);
+      return;
+    }
+
+    const audioToTranscribe = this._prepareProgressiveAudio(job);
+    if (audioToTranscribe.length < 1200) {
+      this.progressiveTracker.completeJob(job.segmentId, job.jobId, job.epoch, {
+        text: '',
+        latencyMs: 0,
+        durationSec: 0,
+      });
+      return;
+    }
+
+    const normalizedUtterance = normalizeRmsToTarget(audioToTranscribe);
+    const promise = this._transcribePcmFn(
+      normalizedUtterance,
+      this.backendUrl,
+      this._buildSttTranscribeOpts({ initialPrompt: this.initialPrompt })
+    ).catch(() => null);
+
+    this.progressiveTracker.attachJobPromise(job.segmentId, job.jobId, promise);
+    const sttRes = await promise;
+    if (sttRes?.runtimeBackend) {
+      this._syncVadHangover(sttRes.runtimeBackend);
+    }
+    if (!sttRes || job.workerEpoch !== this.workerEpoch) {
+      this.progressiveTracker.failJob(job.segmentId, job.jobId);
+      return;
+    }
+
+    const rawText = String(sttRes.text || '').trim();
+    const emitMode =
+      this.sessionId === job.sessionId && (this.mode === 'dictation-panel' || this.mode === 'voice-typing')
+        ? this.mode
+        : job.mode;
+
+    // Single-pass Smart Fill spotting during RECORDING (plus trailing STOP strip during PROCESSING)
+    if (emitMode === 'smart-fill') {
+      const curState = this.session.state;
+
+      // Simultaneous click+voice stop race: if stop() transitioned state to PROCESSING while
+      // this progressive job was in-flight, STILL strip trailing "stop recording" text so
+      // literal "Stop recording." never leaks into the finalized transcript!
+      if (curState === RecordingState.PROCESSING) {
+        let cleanedProcessingText = rawText;
+        if (cleanedProcessingText) {
+          const stopCheck = inspectProgressiveTranscriptForCommands(
+            cleanedProcessingText,
+            RecordingState.RECORDING
+          );
+          if (stopCheck && stopCheck.command === VoiceCommand.STOP) {
+            cleanedProcessingText = stopCheck.isStandalone ? '' : String(stopCheck.cleanedText || '').trim();
+          }
+        }
+        const finalChunk = this._dedupChunkAgainstPrevious(
+          job.segmentId,
+          cleanedProcessingText,
+          job.hasOverlapPrefix
+        );
+        this.progressiveTracker.completeJob(job.segmentId, job.jobId, job.epoch, {
+          ...sttRes,
+          text: finalChunk,
+        });
+        if (finalChunk) {
+          this._lastProgressiveTextBySegment.set(job.segmentId, finalChunk);
+        }
+        return;
+      }
+
+      const detected =
+        rawText && curState === RecordingState.RECORDING
+          ? inspectProgressiveTranscriptForCommands(rawText, curState)
+          : null;
+
+      if (detected && this._isSpotterCommandAllowed(curState, detected.command)) {
+        this._recordAndEmitSmartFillCommand({
+          command: detected.command,
+          raw: detected.raw,
+          target: detected.target || null,
+          transcript: rawText,
+          stateBefore: curState,
+          sessionId: job.sessionId,
+        });
+
+        if (detected.command === VoiceCommand.RESTART) {
+          const carried = detected.afterText || '';
+          const preservedAfterChunks = this.audioTimeline.exportAudioAfterBufferPoint(
+            job.segmentId,
+            job.bufEnd
+          );
+          this.progressiveTracker.completeJob(job.segmentId, job.jobId, job.epoch, {
+            ...sttRes,
+            text: '',
+          });
+          this.restart();
+          let preservedSegId = null;
+          let preservedSamples = 0;
+          let preservedHasSpeech = false;
+          for (const chunk of preservedAfterChunks) {
+            if (chunk && chunk.length > 0) {
+              const ref = this.audioTimeline.appendFrame(chunk);
+              if (ref) {
+                preservedSegId = ref.segmentId;
+                preservedSamples += chunk.length;
+                if (!preservedHasSpeech && trimSilence(chunk, 0.006).length > 0) {
+                  preservedHasSpeech = true;
+                }
+              }
+            }
+          }
+          if (preservedSegId !== null && preservedSamples > 0) {
+            this.progressiveTracker.cursor = {
+              segmentId: preservedSegId,
+              bufStart: 0,
+              overlapSamples: 0,
+              firstSpeechSample: preservedHasSpeech ? 0 : null,
+              speechSamples: preservedHasSpeech ? preservedSamples : 0,
+              trailingSilenceSamples: 0,
+              sawSpeech: preservedHasSpeech,
+            };
+          }
+          if (carried) {
+            this._postRestartCarriedText = carried;
+          }
+          return;
+        }
+
+        if (detected.command === VoiceCommand.REMOVE) {
+          const hasCleanedText = Boolean(detected.cleanedText && detected.cleanedText.trim());
+          if (detected.isStandalone || !hasCleanedText) {
+            this.progressiveTracker.completeJob(job.segmentId, job.jobId, job.epoch, {
+              ...sttRes,
+              text: '',
+            });
+            const anchored = this.audioTimeline.insertRemoveAtBufferRange(
+              job.segmentId,
+              job.bufStart,
+              job.bufEnd,
+              detected.target
+            );
+            this.session.dispatch(VoiceCommand.REMOVE, {
+              target: detected.target,
+              anchoredInTimeline: anchored,
+            });
+          } else {
+            const beforeText = detected.beforeText
+              ? this._dedupChunkAgainstPrevious(
+                  job.segmentId,
+                  detected.beforeText,
+                  job.hasOverlapPrefix
+                )
+              : '';
+            const afterText = detected.afterText || '';
+            const parts = [];
+            if (beforeText) parts.push(beforeText);
+            parts.push(`Remove ${detected.target}.`);
+            if (afterText) parts.push(afterText);
+            const combinedText = parts.join(' ').trim();
+            this.progressiveTracker.completeJob(job.segmentId, job.jobId, job.epoch, {
+              ...sttRes,
+              text: combinedText,
+            });
+            this._lastProgressiveTextBySegment.set(job.segmentId, combinedText);
+            this.session.dispatch(VoiceCommand.REMOVE, {
+              target: detected.target,
+              anchoredInTimeline: true,
+            });
+          }
+          return;
+        }
+
+        // PAUSE or STOP: excise from command start (standalone) or command end (!standalone) through
+        // the end of the timeline so any audio captured during async Whisper decode never leaks!
+        if (detected.isStandalone) {
+          this.progressiveTracker.completeJob(job.segmentId, job.jobId, job.epoch, {
+            ...sttRes,
+            text: '',
+          });
+          this.audioTimeline.exciseFromBufferPointToEnd(job.segmentId, job.bufStart);
+        } else {
+          const cleanPrefix = this._dedupChunkAgainstPrevious(
+            job.segmentId,
+            detected.cleanedText,
+            job.hasOverlapPrefix
+          );
+          this.progressiveTracker.completeJob(job.segmentId, job.jobId, job.epoch, {
+            ...sttRes,
+            text: cleanPrefix,
+          });
+          if (cleanPrefix) {
+            this._lastProgressiveTextBySegment.set(job.segmentId, cleanPrefix);
+          }
+          this.audioTimeline.exciseFromBufferPointToEnd(job.segmentId, job.bufEnd);
+        }
+
+        // Discard any queued progressive jobs captured after the PAUSE/STOP utterance
+        while (this.progressiveQueue.length > 0) {
+          const stale = this.progressiveQueue.shift();
+          this.progressiveTracker.failJob(stale.segmentId, stale.jobId);
+        }
+
+        if (detected.command === VoiceCommand.PAUSE) {
+          this.pause();
+        } else if (detected.command === VoiceCommand.STOP) {
+          await this.stop({ keepHandsFree: this.handsFreeEnabled });
+        }
+        return;
+      }
+
+      const finalSmartFillChunk = this._dedupChunkAgainstPrevious(
+        job.segmentId,
+        rawText,
+        job.hasOverlapPrefix
+      );
+      this.progressiveTracker.completeJob(job.segmentId, job.jobId, job.epoch, {
+        ...sttRes,
+        text: finalSmartFillChunk,
+      });
+      if (finalSmartFillChunk) {
+        this._lastProgressiveTextBySegment.set(job.segmentId, finalSmartFillChunk);
+      }
+      return;
+    }
+
+    // Voice Typing & Dictation Panel: deduplicate forced-split overlap and emit immediately
+    const chunkText = this._dedupChunkAgainstPrevious(
+      job.segmentId,
+      rawText,
+      job.hasOverlapPrefix
+    );
+    const accepted = this.progressiveTracker.completeJob(job.segmentId, job.jobId, job.epoch, {
+      ...sttRes,
+      text: chunkText,
+    });
+    if (accepted && chunkText) {
+      this._lastProgressiveTextBySegment.set(job.segmentId, chunkText);
+      this.emitEvent({
+        kind: 'transcript_chunk',
+        sessionId: job.sessionId,
+        mode: emitMode,
+        text: chunkText,
+        latencyMs: sttRes.latencyMs || 0,
+        durationSec: sttRes.durationSec || 0,
+        modelId: sttRes.modelId || this.modelId,
+        engine: sttRes.engine || '',
+        usedPromptBias: Boolean(sttRes.usedPromptBias),
+        isFinal: false,
+      });
+    }
+  }
+
+  getState() {
+    const retainedSamples = this.audioTimeline.getRetainedPcmSamples();
+    const progStats = this.progressiveTracker.getStats();
+    const jsHeapBytes = Number(globalThis.performance?.memory?.usedJSHeapSize || 0);
+    return {
+      active: Boolean(this.mediaStream),
+      sessionId: this.sessionId,
+      mode: this.mode,
+      ...this.session.getSnapshot(),
+      captureMode: this.captureMode,
+      handsFreeEnabled: this.handsFreeEnabled,
+      micProfile: this.micProfile,
+      vadEngine: this.sileroVad.engine,
+      vadHangoverMs: this.sileroVad.hangoverMs,
+      micActive: Boolean(this.mediaStream),
+      recordedSamples: this.audioTimeline.getTotalRecordedSamples(),
+      retainedPcmSamples: retainedSamples,
+      retainedPcmBytes: retainedSamples * 4,
+      compactedPcmSamples: this.audioTimeline.getCompactedPcmSamples(),
+      progressiveCompletedCount: progStats.completedSegments,
+      progressivePendingCount: progStats.pendingSegments,
+      spotterQueueLen: this.spotterQueue.length,
+      progressiveQueueLen: this.progressiveQueue.length,
+      jsHeapUsedMB: jsHeapBytes > 0 ? +(jsHeapBytes / 1024 / 1024).toFixed(2) : null,
+      spottedCommandsTotal: this.spottedCommandsTotal,
+      spottedCommands: [...this.spottedCommands],
+      ...this._getSttRuntimeInfoFn(),
+    };
+  }
+}

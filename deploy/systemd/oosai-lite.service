@@ -1,0 +1,60 @@
+[Unit]
+Description=OOSAI-Lite Ultra-Thin CPU Intranet Backend (Zero-GPU, Zero-Audio)
+Documentation=file:///opt/oosai-lite/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=oosai
+Group=oosai
+WorkingDirectory=/opt/oosai-lite
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=/etc/oosai-lite/oosai-lite.env
+
+# Validate secrets, enrollment key, proxy config, models, and writable DB dir before starting
+# Note: deploy/install.sh stamps the exact absolute Node 24 binary path into /etc/systemd/system/oosai-lite.service
+ExecStartPre=/usr/bin/env node /opt/oosai-lite/deploy/preflight.mjs --env /etc/oosai-lite/oosai-lite.env
+ExecStart=/usr/bin/env node /opt/oosai-lite/backend/src/server.js
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=60s
+TimeoutStopSec=15s
+KillSignal=SIGTERM
+
+# Resource bounds (typical footprint is ~40-65 MB RSS, 0% GPU)
+MemoryMax=512M
+TasksMax=64
+LimitNOFILE=8192
+
+# Filesystem & privilege hardening
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0027
+
+ReadOnlyPaths=/opt/oosai-lite /etc/oosai-lite
+ReadWritePaths=/var/lib/oosai-lite /var/log/oosai-lite
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=oosai-lite
+
+[Install]
+WantedBy=multi-user.target

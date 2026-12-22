@@ -1,0 +1,4166 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-21T13:44:56.961Z",
+  "clipCount": 28,
+  "chromeHeadedForWebGpu": false,
+  "hardwareProbes": {
+    "dedicatedWorker": {
+      "context": "dedicated-worker",
+      "crossOriginIsolated": true,
+      "sharedArrayBuffer": true,
+      "hardwareConcurrency": 16,
+      "webgpuAvailable": true,
+      "shaderF16": true,
+      "maxBufferSize": 4294967292,
+      "maxStorageBufferBindingSize": 4294967292,
+      "adapterInfo": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": ""
+      }
+    },
+    "mv3OffscreenNestedWorker": {
+      "offscreenCrossOriginIsolated": true,
+      "offscreenSharedArrayBuffer": true,
+      "nestedWorker": {
+        "crossOriginIsolated": true,
+        "sharedArrayBuffer": true,
+        "webgpuAvailable": true,
+        "shaderF16": true,
+        "maxBufferSize": 4294967292
+      }
+    },
+    "singleJsepOrtWasm": {
+      "passed": true,
+      "sileroVadProb": 0.64395,
+      "sileroStateNDims": [
+        2,
+        1,
+        128
+      ],
+      "transformersLogitsDims": [
+        1,
+        12,
+        84
+      ],
+      "jsepFilesRequested": [
+        "ort-wasm-simd-threaded.jsep.mjs",
+        "ort-wasm-simd-threaded.jsep.wasm"
+      ],
+      "forbiddenRequests": []
+    },
+    "nlpWorkerTerminateRam": {
+      "rssBeforeMB": 1224.2,
+      "rssLoadedMB": 2336.3,
+      "rssAfterTerminateMB": 2090.7,
+      "reclaimedMB": 245.6,
+      "passed": true
+    }
+  },
+  "sttSweep": [
+    {
+      "key": "whisper-base.en_q8_wasm4_noprompt",
+      "modelId": "Xenova/whisper-base.en",
+      "device": "wasm",
+      "dtype": "q8",
+      "numThreads": 4,
+      "prompted": false,
+      "loadMs": 469,
+      "wallSec": 20.8,
+      "medTermWer": 0.3374,
+      "relativeWerReductionVsBase": null,
+      "relativeWerReductionVsUnpromptedBase": 0,
+      "totalErrors": 55,
+      "totalRefWords": 163,
+      "byCategory": {
+        "op_prescription": 0.3125,
+        "radiology": 0.3617,
+        "vitals": 0.5,
+        "negated_family": 0.2143
+      },
+      "byVoice": {
+        "Rishi": 0.3261,
+        "Aman": 0.3415,
+        "Tara": 0.4074,
+        "Samantha": 0.3636,
+        "Daniel": 0.2593
+      },
+      "meanRtf": 0.074,
+      "medianRtf": 0.073,
+      "p95Rtf": 0.092,
+      "repetitionCollapses": 0,
+      "sampleTranscripts": [
+        {
+          "id": "op_01_rishi",
+          "text": "prescribed tablet $650mg twice daily after food for 5 days and capsule and 40mg once daily before break fast.",
+          "rtf": 0.063
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star tablet of MENTEL 625mg twice daily for 5 days for acute tonsilitis and tablet as it will 500mg once daily.",
+          "rtf": 0.072
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue tablet telmo 40mg every morning and tablet glycomet 500mg twice daily with mules for hypertension and type 2 diabetes monitors.",
+          "rtf": 0.068
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add tablet at over 20mg at bedtime and tablet ecosprin 75mg once daily after lunch for dyslipidemia and coronary artery disease.",
+          "rtf": 0.065
+        }
+      ],
+      "clips": [
+        {
+          "id": "op_01_rishi",
+          "text": "prescribed tablet $650mg twice daily after food for 5 days and capsule and 40mg once daily before break fast.",
+          "latencyMs": 689,
+          "durationSec": 10.92,
+          "rtf": 0.063,
+          "compressionRatio": 1.16,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star tablet of MENTEL 625mg twice daily for 5 days for acute tonsilitis and tablet as it will 500mg once daily.",
+          "latencyMs": 686,
+          "durationSec": 9.55,
+          "rtf": 0.072,
+          "compressionRatio": 1.18,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue tablet telmo 40mg every morning and tablet glycomet 500mg twice daily with mules for hypertension and type 2 diabetes monitors.",
+          "latencyMs": 687,
+          "durationSec": 10.14,
+          "rtf": 0.068,
+          "compressionRatio": 1.12,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add tablet at over 20mg at bedtime and tablet ecosprin 75mg once daily after lunch for dyslipidemia and coronary artery disease.",
+          "latencyMs": 707,
+          "durationSec": 10.96,
+          "rtf": 0.065,
+          "compressionRatio": 1.14,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_05_aman",
+          "text": "Advise tablet Mantaer LC at night for allergic rhinitis, tablet shell cal 500mg once daily and capsule big swoosh daily for 30 days.",
+          "latencyMs": 714,
+          "durationSec": 9.68,
+          "rtf": 0.074,
+          "compressionRatio": 1.13,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_06_tara",
+          "text": "Medication Reconciliation, tablet met from and 500mg twice daily, tablet unloaded being 5mg once daily and tablet at was sat in 20mg at night.",
+          "latencyMs": 727,
+          "durationSec": 11.61,
+          "rtf": 0.063,
+          "compressionRatio": 1.27,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_07_samantha",
+          "text": "Patient presence with acute gastroenteritis, prescribed capsule pan 40 mg before breakfast and tablet dolo 650 mg SOS for fever.",
+          "latencyMs": 681,
+          "durationSec": 10.78,
+          "rtf": 0.063,
+          "compressionRatio": 1.08,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_08_daniel",
+          "text": "Chronic kidney disease stage 3, adjust glycoma 500mg, continue amloadapine 5mg and telma 40mg, check serum creatinine.",
+          "latencyMs": 718,
+          "durationSec": 11.63,
+          "rtf": 0.062,
+          "compressionRatio": 1.06,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_09_rishi",
+          "text": "Papa respiratory tract infection with wheezing, start ogment in 625 milligrams twice daily and monitor LC once at bedtime.",
+          "latencyMs": 693,
+          "durationSec": 10.44,
+          "rtf": 0.066,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_10_aman",
+          "text": "Host angioplasty prophylaxis continue Ecosprin 75mg out of a statin 40mg and metformin 500mg after food.",
+          "latencyMs": 731,
+          "durationSec": 9.76,
+          "rtf": 0.075,
+          "compressionRatio": 1.06,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_01_rishi",
+          "text": "Chase X-Ray shows mild right plural effusion with blunting off the right costo-frenic angle and mild cardiomegalae.",
+          "latencyMs": 716,
+          "durationSec": 8.61,
+          "rtf": 0.083,
+          "compressionRatio": 1.1,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_02_aman",
+          "text": "Emergency chest radiograph reveals a large left pneumothorax with mediational shift and right basal hydronymophorax.",
+          "latencyMs": 686,
+          "durationSec": 7.35,
+          "rtf": 0.093,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_03_tara",
+          "text": "HR city chest demonstrates cylindrical bronchactuses in the bilateral lower lobes and prominent subcarina lymph adenopathy.",
+          "latencyMs": 691,
+          "durationSec": 7.96,
+          "rtf": 0.087,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_04_samantha",
+          "text": "Multiparametric MRI prostate shows the 14 mm per iphurals Omelesian scored PI rads for with restricted diffusion.",
+          "latencyMs": 682,
+          "durationSec": 8.32,
+          "rtf": 0.082,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_05_daniel",
+          "text": "bilateral screening mammogram reveals a circumscribed oval mass in the left breast categorised as bi-rads 3. Recommend 6-month follow-up.",
+          "latencyMs": 707,
+          "durationSec": 9.83,
+          "rtf": 0.072,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_06_rishi",
+          "text": "MRI Lumba spine shows L4-L5 disc desiccation with broad-based posterior disc bulge causing mild neural-feraminal narrowing.",
+          "latencyMs": 710,
+          "durationSec": 9.48,
+          "rtf": 0.075,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_07_aman",
+          "text": "CCT pulmonary angiography is negative for pulmonary embolism, no plural effusion and sharp bilateral costophrenic angles.",
+          "latencyMs": 667,
+          "durationSec": 8.77,
+          "rtf": 0.076,
+          "compressionRatio": 1.13,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_08_tara",
+          "text": "Follow UP Chest X-Ray shows resolution of pneumothorax and persistent mild cardiomegaly with clear long field.",
+          "latencyMs": 673,
+          "durationSec": 7.32,
+          "rtf": 0.092,
+          "compressionRatio": 1,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_09_samantha",
+          "text": "Contrast CT4-ax shows traction bronchiectasis, subcarina lymphodenipathy measuring 16 mm, and minimal left-hydro-mumithorox.",
+          "latencyMs": 749,
+          "durationSec": 11.15,
+          "rtf": 0.067,
+          "compressionRatio": 1.02,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_10_daniel",
+          "text": "MRI lumbos spine notes L4L5 disc desiccation without significant spinal canals stenosis and normal conous meta laris.",
+          "latencyMs": 701,
+          "durationSec": 8.94,
+          "rtf": 0.078,
+          "compressionRatio": 1.06,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_01_rishi",
+          "text": "Vitals recorded in TRIDGE SPO 298% on room air BP 130 over 84 pulse 86 beats per minute temperature 99.4 degrees",
+          "latencyMs": 693,
+          "durationSec": 13.66,
+          "rtf": 0.051,
+          "compressionRatio": 1.02,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_02_aman",
+          "text": "Follow up vitals, B3-130/84, SPO-298% Random Blood Sugar 142, Body Weight 72kg.",
+          "latencyMs": 692,
+          "durationSec": 10.21,
+          "rtf": 0.068,
+          "compressionRatio": 1.01,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_03_tara",
+          "text": "Resting BP 130/84 SPO 298% on room air, respiratory rate 18/min/12 78/min",
+          "latencyMs": 666,
+          "durationSec": 9.46,
+          "rtf": 0.07,
+          "compressionRatio": 1.06,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_04_samantha",
+          "text": "Post-nebulization vitals improved to SPO 298% MVP 130 over 84 with clear bilateral air entry.",
+          "latencyMs": 667,
+          "durationSec": 9.05,
+          "rtf": 0.074,
+          "compressionRatio": 1.01,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_01_rishi",
+          "text": "Patient reports \"Brykoff\" for four days, has no chest pain, denies dyspnea, and father had diabetes mellitus.",
+          "latencyMs": 708,
+          "durationSec": 8.88,
+          "rtf": 0.08,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_02_aman",
+          "text": "Dini's fever or chills, no orthopnea or federal edema, mother had hypertension and ischemic heart disease.",
+          "latencyMs": 691,
+          "durationSec": 7.12,
+          "rtf": 0.097,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_03_tara",
+          "text": "No chest pain, no palpitations, benny's dyspnea on exertion, family history shows father had diabetes malletus.",
+          "latencyMs": 695,
+          "durationSec": 8.03,
+          "rtf": 0.087,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_04_daniel",
+          "text": "Chest examination shows no pneumothorax, no clear all effusion, denies him artesus, and complains of mild generalized weakness.",
+          "latencyMs": 697,
+          "durationSec": 9.65,
+          "rtf": 0.072,
+          "compressionRatio": 1.02,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        }
+      ]
+    },
+    {
+      "key": "whisper-base.en_q8_wasm4_prompt",
+      "modelId": "Xenova/whisper-base.en",
+      "device": "wasm",
+      "dtype": "q8",
+      "numThreads": 4,
+      "prompted": true,
+      "loadMs": 390,
+      "wallSec": 23.2,
+      "medTermWer": 0.1656,
+      "relativeWerReductionVsBase": 0,
+      "relativeWerReductionVsUnpromptedBase": 0.5092,
+      "totalErrors": 27,
+      "totalRefWords": 163,
+      "byCategory": {
+        "op_prescription": 0.1719,
+        "radiology": 0.1489,
+        "vitals": 0.0417,
+        "negated_family": 0.2857
+      },
+      "byVoice": {
+        "Rishi": 0.1522,
+        "Aman": 0.1707,
+        "Tara": 0.2963,
+        "Samantha": 0.0909,
+        "Daniel": 0.1111
+      },
+      "meanRtf": 0.083,
+      "medianRtf": 0.082,
+      "p95Rtf": 0.108,
+      "repetitionCollapses": 0,
+      "sampleTranscripts": [
+        {
+          "id": "op_01_rishi",
+          "text": "prescribed tablet Dolo 650mg twice daily after food for 5 days and capsule pan 40mg once daily before break fast.",
+          "rtf": 0.07
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star tablet augmentin 625mg twice daily for 5 days for acute tonsilitis and tablet azithral 500mg once daily.",
+          "rtf": 0.081
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue tablet telmo 40mg every morning and tablet glycomet 500mg twice daily with mules for hypertension and type 2 diabetes monitors.",
+          "rtf": 0.077
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Atorvastatin 20mg at bedtime and tablet Ecosprin 75mg once daily after lunch for dyslipidemia and coronary artery disease.",
+          "rtf": 0.073
+        }
+      ],
+      "clips": [
+        {
+          "id": "op_01_rishi",
+          "text": "prescribed tablet Dolo 650mg twice daily after food for 5 days and capsule pan 40mg once daily before break fast.",
+          "latencyMs": 764,
+          "durationSec": 10.92,
+          "rtf": 0.07,
+          "compressionRatio": 1.12,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star tablet augmentin 625mg twice daily for 5 days for acute tonsilitis and tablet azithral 500mg once daily.",
+          "latencyMs": 777,
+          "durationSec": 9.55,
+          "rtf": 0.081,
+          "compressionRatio": 1.2,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue tablet telmo 40mg every morning and tablet glycomet 500mg twice daily with mules for hypertension and type 2 diabetes monitors.",
+          "latencyMs": 781,
+          "durationSec": 10.14,
+          "rtf": 0.077,
+          "compressionRatio": 1.12,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Atorvastatin 20mg at bedtime and tablet Ecosprin 75mg once daily after lunch for dyslipidemia and coronary artery disease.",
+          "latencyMs": 795,
+          "durationSec": 10.96,
+          "rtf": 0.073,
+          "compressionRatio": 1.06,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_05_aman",
+          "text": "Advise tablet Montair LC at night for allergic rhinitis, tablet shellcal 500mg once daily and capsule bixules daily for 30 days.",
+          "latencyMs": 800,
+          "durationSec": 9.68,
+          "rtf": 0.083,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_06_tara",
+          "text": "Medication Reconciliation, tablet metformin 500mg twice daily, tablet uploaded in 5mg once daily and tablet at vasatin 20mg at night.",
+          "latencyMs": 795,
+          "durationSec": 11.61,
+          "rtf": 0.068,
+          "compressionRatio": 1.28,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_07_samantha",
+          "text": "Patient presence with acute gastroenteritis, prescribed capsule Pan 40mg before breakfast and tablet Dolo 650mg SOS for fever",
+          "latencyMs": 753,
+          "durationSec": 10.78,
+          "rtf": 0.07,
+          "compressionRatio": 1.07,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_08_daniel",
+          "text": "Chronic kidney disease stage 3, Adjust Glycomet 500mg, Continue Amlodipine 5mg and Telma 40mg, Chexirim creatinine.",
+          "latencyMs": 822,
+          "durationSec": 11.63,
+          "rtf": 0.071,
+          "compressionRatio": 1.06,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_09_rishi",
+          "text": "Papa Respiratory Tract Infection with Weezing, Start Augmentin 625mg twice daily and Montair LC once at bedtime.",
+          "latencyMs": 781,
+          "durationSec": 10.44,
+          "rtf": 0.075,
+          "compressionRatio": 1.01,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_10_aman",
+          "text": "Post angioplasty prophylaxis, continue Ecosprin 75mg Atorvastatin 40mg and Metformin 500mg after food.",
+          "latencyMs": 814,
+          "durationSec": 9.76,
+          "rtf": 0.083,
+          "compressionRatio": 1.07,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_01_rishi",
+          "text": "Chase X-Racheau's mild right, plural effusion with blunting off the right, costophrenic angle and mild cardiomegaly.",
+          "latencyMs": 837,
+          "durationSec": 8.61,
+          "rtf": 0.097,
+          "compressionRatio": 1.1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_02_aman",
+          "text": "Emergency Chest Radiograph reveals a large left pneumothorax with Mediasptal Shift and Right Basal Hydronymothorax.",
+          "latencyMs": 799,
+          "durationSec": 7.35,
+          "rtf": 0.109,
+          "compressionRatio": 1.08,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_03_tara",
+          "text": "HRCT chest demonstrates cylindrical bronchiectasis in the bilateral lower lobes and prominent subcarinal lymphadenopathy.",
+          "latencyMs": 762,
+          "durationSec": 7.96,
+          "rtf": 0.096,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_04_samantha",
+          "text": "Multiparametric MRI prostate shows the 14 mm per iphural zone lesion scored PI-RADS 4 with restricted diffusion.",
+          "latencyMs": 776,
+          "durationSec": 8.32,
+          "rtf": 0.093,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_05_daniel",
+          "text": "Bilateral screening mammogram reveals a circumscribed oval mass in the left breast categorised as BI-RADS 3. Recommend 6-month follow up!",
+          "latencyMs": 798,
+          "durationSec": 9.83,
+          "rtf": 0.081,
+          "compressionRatio": 1.03,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_06_rishi",
+          "text": "MRI lumbas fine shows L4-L5 disc desiccation with broad based posterior disc bulge causing mild neural pyramidal narrowing.",
+          "latencyMs": 790,
+          "durationSec": 9.48,
+          "rtf": 0.083,
+          "compressionRatio": 1.06,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_07_aman",
+          "text": "CCT pulmonary angiography is negative for pulmonary embolism, no plural effusion and sharp bilateral costophrenic angles.",
+          "latencyMs": 788,
+          "durationSec": 8.77,
+          "rtf": 0.09,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_08_tara",
+          "text": "Follow UP chest X-Rayshows resolution of pneumothorax and persistent mild cardiomegaly with clear long field.",
+          "latencyMs": 799,
+          "durationSec": 7.32,
+          "rtf": 0.109,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_09_samantha",
+          "text": "Contrast CT4-ax shows traction bronchiectasis, subcarinal lymphadenopathy measuring 16 mm and minimal left hydromumothorax.",
+          "latencyMs": 789,
+          "durationSec": 11.15,
+          "rtf": 0.071,
+          "compressionRatio": 1.03,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_10_daniel",
+          "text": "MRI lumbospine notes L4-L5 disc desiccation without significant spinal canals stenosis and normal conous metallaris.",
+          "latencyMs": 808,
+          "durationSec": 8.94,
+          "rtf": 0.09,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_01_rishi",
+          "text": "Vitals recorded in Tridge, SpO2 98% on room air, BP 130/84, pulse 86 beats per minute, temperature 99.4 degrees",
+          "latencyMs": 791,
+          "durationSec": 13.66,
+          "rtf": 0.058,
+          "compressionRatio": 1.02,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_02_aman",
+          "text": "Follow up titles, BP 130/84, SpO2 98% random blood sugar 142, body weight 72 kilogram.",
+          "latencyMs": 756,
+          "durationSec": 10.21,
+          "rtf": 0.074,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_03_tara",
+          "text": "Resting BP 130/84 SpO2 98% on room air, respiratory rate 18 per minute pulse 78 per minute",
+          "latencyMs": 755,
+          "durationSec": 9.46,
+          "rtf": 0.08,
+          "compressionRatio": 1.15,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_04_samantha",
+          "text": "Post-nebulization vitals improved to SpO2 98% MVP 130/84 with clear bilateral air entry.",
+          "latencyMs": 751,
+          "durationSec": 9.05,
+          "rtf": 0.083,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_01_rishi",
+          "text": "Patient reports Bricoph for 4 days, has no chest pain, denies dyspnea and father had diabetes mellitus.",
+          "latencyMs": 749,
+          "durationSec": 8.88,
+          "rtf": 0.084,
+          "compressionRatio": 1.02,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_02_aman",
+          "text": "Dini's fever or chills, no orthopnea or federal edema, mother had hypertension and ischemic heart disease.",
+          "latencyMs": 767,
+          "durationSec": 7.12,
+          "rtf": 0.108,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_03_tara",
+          "text": "Nuchest fame, no palpitations, benny's discnea on exertion, family history shows father had diabetes malletus.",
+          "latencyMs": 786,
+          "durationSec": 8.03,
+          "rtf": 0.098,
+          "compressionRatio": 1.06,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_04_daniel",
+          "text": "Chest examination shows no pneumothorax, no pleural effusion, denies him artesus and complains of mild generalized weakness.",
+          "latencyMs": 763,
+          "durationSec": 9.65,
+          "rtf": 0.079,
+          "compressionRatio": 1.04,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        }
+      ]
+    },
+    {
+      "key": "whisper-large-v3-turbo_q4f16_q4f16_webgpu_prompt",
+      "modelId": "onnx-community/whisper-large-v3-turbo",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "q4f16"
+      },
+      "numThreads": 4,
+      "prompted": true,
+      "loadMs": 835,
+      "wallSec": 44,
+      "medTermWer": 0.0859,
+      "relativeWerReductionVsBase": 0.4813,
+      "relativeWerReductionVsUnpromptedBase": 0.7454,
+      "totalErrors": 14,
+      "totalRefWords": 163,
+      "byCategory": {
+        "op_prescription": 0.0781,
+        "radiology": 0.0851,
+        "vitals": 0.125,
+        "negated_family": 0.0714
+      },
+      "byVoice": {
+        "Rishi": 0.0652,
+        "Aman": 0.0976,
+        "Tara": 0.0741,
+        "Samantha": 0.0909,
+        "Daniel": 0.1111
+      },
+      "meanRtf": 0.158,
+      "medianRtf": 0.154,
+      "p95Rtf": 0.199,
+      "repetitionCollapses": 0,
+      "sampleTranscripts": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescribed tablet dolo 650 mg twice daily after food for 5 days and capsule pan 40 mg once daily before breakfast.",
+          "rtf": 0.138
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star Tablet Augmentin 625 mg twice daily for 5 days for acute tonsillitis, and Tablet Azithral 500 mg once daily",
+          "rtf": 0.157
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue Tablet Telma 40 mg every morning and Tablet Glycomet 500 mg twice daily with meals for hypertension and type 2 diabetes mellitus.",
+          "rtf": 0.147
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add Tablet Atorva 20 mg at bedtime and Tablet Ecosprin 75 mg once daily after Lund for dyslipidemia and coronary artery disease",
+          "rtf": 0.14
+        }
+      ],
+      "clips": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescribed tablet dolo 650 mg twice daily after food for 5 days and capsule pan 40 mg once daily before breakfast.",
+          "latencyMs": 1512,
+          "durationSec": 10.92,
+          "rtf": 0.138,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star Tablet Augmentin 625 mg twice daily for 5 days for acute tonsillitis, and Tablet Azithral 500 mg once daily",
+          "latencyMs": 1496,
+          "durationSec": 9.55,
+          "rtf": 0.157,
+          "compressionRatio": 1.2,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue Tablet Telma 40 mg every morning and Tablet Glycomet 500 mg twice daily with meals for hypertension and type 2 diabetes mellitus.",
+          "latencyMs": 1492,
+          "durationSec": 10.14,
+          "rtf": 0.147,
+          "compressionRatio": 1.12,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add Tablet Atorva 20 mg at bedtime and Tablet Ecosprin 75 mg once daily after Lund for dyslipidemia and coronary artery disease",
+          "latencyMs": 1532,
+          "durationSec": 10.96,
+          "rtf": 0.14,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_05_aman",
+          "text": "Advise Tablet Montair LC at night for allergic rhinitis, Tablet Shelcal 500 mg once daily and Capsule Becosules daily for 30 days",
+          "latencyMs": 1495,
+          "durationSec": 9.68,
+          "rtf": 0.154,
+          "compressionRatio": 1.14,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_06_tara",
+          "text": "Medication reconciliation: Tablet Metformin 500 mg twice daily, tablet Amlodipine 5 mg once daily and tablet Advastatin 20 mg at night",
+          "latencyMs": 1513,
+          "durationSec": 11.61,
+          "rtf": 0.13,
+          "compressionRatio": 1.24,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_07_samantha",
+          "text": "Patient presence with acute gastroenteritis, prescribed capsule pan 40 mg before breakfast and tablet dolo 650 mg SOS for fever.",
+          "latencyMs": 1457,
+          "durationSec": 10.78,
+          "rtf": 0.135,
+          "compressionRatio": 1.08,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_08_daniel",
+          "text": "Chronic kidney disease stage 3, adjust glycomate 500 mg, continuamlodipine 5 mg and Telma 40 mg. Check serum creatinine",
+          "latencyMs": 1487,
+          "durationSec": 11.63,
+          "rtf": 0.128,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_09_rishi",
+          "text": "Upper respiratory tract infection with wheezing Start Augment in 625 mg twice daily and monitor LC once at bedtime",
+          "latencyMs": 1443,
+          "durationSec": 10.44,
+          "rtf": 0.138,
+          "compressionRatio": 1.04,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_10_aman",
+          "text": "Post-angioplasty prophylaxis, continue Ecosprin 75 mg, Atorvastatin 40 mg, and Metformin 500 mg after food.",
+          "latencyMs": 1505,
+          "durationSec": 9.76,
+          "rtf": 0.154,
+          "compressionRatio": 1.08,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_01_rishi",
+          "text": "Chase X-ray shows mild right pleural effusion with blunting of the right caustrophrenic angle and mild cardiomegaly",
+          "latencyMs": 1474,
+          "durationSec": 8.61,
+          "rtf": 0.171,
+          "compressionRatio": 1.1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_02_aman",
+          "text": "Emergency chest radiograph reveals a large left pneumothorax with mediastinal shift and right basal hydroneumothorax.",
+          "latencyMs": 1459,
+          "durationSec": 7.35,
+          "rtf": 0.199,
+          "compressionRatio": 1.11,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_03_tara",
+          "text": "HRCT chest demonstrates cylindrical bronchiectasis in the bilateral lower lobes and prominent subcarinal lymphadenopathy.",
+          "latencyMs": 1455,
+          "durationSec": 7.96,
+          "rtf": 0.183,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_04_samantha",
+          "text": "Multiparametric MRI prostate shows a 14 mm peripheral zone lesion scored PI-RADS 4 with restricted diffusion",
+          "latencyMs": 1444,
+          "durationSec": 8.32,
+          "rtf": 0.174,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_05_daniel",
+          "text": "Bilateral screening mammogram reveals a circumscribed oval mass in the left breast categorized as BI-RADS 3. Recommend 6 month follow up",
+          "latencyMs": 1481,
+          "durationSec": 9.83,
+          "rtf": 0.151,
+          "compressionRatio": 1.03,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_06_rishi",
+          "text": "MRI lumbar spine shows L4-L5 disc desiccation with broad based posterior disc bulge causing mild neural foraminal narrowing.",
+          "latencyMs": 1466,
+          "durationSec": 9.48,
+          "rtf": 0.155,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_07_aman",
+          "text": "CCT pulmonary angiography is negative for pulmonary embolism, no pleural effusion and sharp bilateral caustrophrenic angle.",
+          "latencyMs": 1489,
+          "durationSec": 8.77,
+          "rtf": 0.17,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_08_tara",
+          "text": "FOLO-UP chest X-ray shows resolution of pneumothorax and persistent mild cardiomegaly with clear lung field",
+          "latencyMs": 1468,
+          "durationSec": 7.32,
+          "rtf": 0.201,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_09_samantha",
+          "text": "Contrast CT thorax shows traction bronchiectasis, subcarinal lymphadenopathy measuring 16 mm and minimal left hydromumothorax",
+          "latencyMs": 1524,
+          "durationSec": 11.15,
+          "rtf": 0.137,
+          "compressionRatio": 1.07,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_10_daniel",
+          "text": "MRI lumbar spine notes L4-L5 disc desiccation without significant spinal canal stenosis and normal conus medallaris.",
+          "latencyMs": 1480,
+          "durationSec": 8.94,
+          "rtf": 0.166,
+          "compressionRatio": 1.06,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_01_rishi",
+          "text": "Vitals recorded in Tridge, SpO2 98% on room air, BP-130/84, pulse 86 beats per minute, temperature 99.4 degrees",
+          "latencyMs": 1503,
+          "durationSec": 13.66,
+          "rtf": 0.11,
+          "compressionRatio": 1.02,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_02_aman",
+          "text": "Follow-up vitals: B3 130/84, SpO2 98% Random blood sugar 142, body weight 72 kg",
+          "latencyMs": 1464,
+          "durationSec": 10.21,
+          "rtf": 0.143,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_03_tara",
+          "text": "Resting BP-180/84, SpO2 98% on room air, respiratory rate 18 per minute, pulse 78 per minute.",
+          "latencyMs": 1493,
+          "durationSec": 9.46,
+          "rtf": 0.158,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_04_samantha",
+          "text": "Post-nebulization vitals improved to SpO2 98% MVP 130/84 with clear bilateral air entry",
+          "latencyMs": 1454,
+          "durationSec": 9.05,
+          "rtf": 0.161,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_01_rishi",
+          "text": "Patient reports dry cough for 4 days, has no chest pain, denies dyspnea and father had diabetes mellitus.",
+          "latencyMs": 1466,
+          "durationSec": 8.88,
+          "rtf": 0.165,
+          "compressionRatio": 1.03,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_02_aman",
+          "text": "Denise fever or chills, no orthopnea or feral edema, mother had hypertension and ischemic heart disease.",
+          "latencyMs": 1462,
+          "durationSec": 7.12,
+          "rtf": 0.205,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_03_tara",
+          "text": "No chest pain, no palpitations, Denny's dyspnea on exertion, family history shows father had diabetes mellitus.",
+          "latencyMs": 1508,
+          "durationSec": 8.03,
+          "rtf": 0.188,
+          "compressionRatio": 1.04,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_04_daniel",
+          "text": "Chest examination shows no pneumothorax, no pleural effusion, denies hematosis and complains of mild generalized weakness",
+          "latencyMs": 1474,
+          "durationSec": 9.65,
+          "rtf": 0.153,
+          "compressionRatio": 1.04,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        }
+      ]
+    },
+    {
+      "key": "whisper-large-v3-turbo_q4f16_fp16_webgpu_prompt",
+      "modelId": "onnx-community/whisper-large-v3-turbo",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4f16",
+        "decoder_model_merged": "fp16"
+      },
+      "numThreads": 4,
+      "prompted": true,
+      "loadMs": 1067,
+      "wallSec": 46,
+      "medTermWer": 0.0736,
+      "relativeWerReductionVsBase": 0.5556,
+      "relativeWerReductionVsUnpromptedBase": 0.7819,
+      "totalErrors": 12,
+      "totalRefWords": 163,
+      "byCategory": {
+        "op_prescription": 0.0781,
+        "radiology": 0.0638,
+        "vitals": 0.0833,
+        "negated_family": 0.0714
+      },
+      "byVoice": {
+        "Rishi": 0.0435,
+        "Aman": 0.0976,
+        "Tara": 0.037,
+        "Samantha": 0.0909,
+        "Daniel": 0.1111
+      },
+      "meanRtf": 0.165,
+      "medianRtf": 0.163,
+      "p95Rtf": 0.207,
+      "repetitionCollapses": 0,
+      "sampleTranscripts": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescribed tablet dolo 650 mg twice daily after food for 5 days and capsule pan 40 mg once daily before breakfast.",
+          "rtf": 0.136
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star Tablet Augmentin 625 mg twice daily for 5 days for acute tonsillitis, and Tablet Azithral 500 mg once daily.",
+          "rtf": 0.162
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue Tablet Telma 40 mg every morning and Tablet Glycomet 500 mg twice daily with meals for hypertension and type 2 diabetes mellitus.",
+          "rtf": 0.153
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add Tablet Atorva 20 mg at bedtime and Tablet Ecosprin 75 mg once daily after Lund for dyslipidemia and coronary artery disease",
+          "rtf": 0.144
+        }
+      ],
+      "clips": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescribed tablet dolo 650 mg twice daily after food for 5 days and capsule pan 40 mg once daily before breakfast.",
+          "latencyMs": 1491,
+          "durationSec": 10.92,
+          "rtf": 0.136,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star Tablet Augmentin 625 mg twice daily for 5 days for acute tonsillitis, and Tablet Azithral 500 mg once daily.",
+          "latencyMs": 1544,
+          "durationSec": 9.55,
+          "rtf": 0.162,
+          "compressionRatio": 1.2,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue Tablet Telma 40 mg every morning and Tablet Glycomet 500 mg twice daily with meals for hypertension and type 2 diabetes mellitus.",
+          "latencyMs": 1546,
+          "durationSec": 10.14,
+          "rtf": 0.153,
+          "compressionRatio": 1.12,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add Tablet Atorva 20 mg at bedtime and Tablet Ecosprin 75 mg once daily after Lund for dyslipidemia and coronary artery disease",
+          "latencyMs": 1574,
+          "durationSec": 10.96,
+          "rtf": 0.144,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_05_aman",
+          "text": "Advise Tablet Montair LC at night for allergic rhinitis, Tablet Shelcal 500 mg once daily, and Capsule Becosules daily for 30 days",
+          "latencyMs": 1574,
+          "durationSec": 9.68,
+          "rtf": 0.163,
+          "compressionRatio": 1.14,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_06_tara",
+          "text": "Medication reconciliation: Tablet Metformin 500 mg twice daily, tablet Amlodipine 5 mg once daily and tablet Advastatin 20 mg at night",
+          "latencyMs": 1593,
+          "durationSec": 11.61,
+          "rtf": 0.137,
+          "compressionRatio": 1.24,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_07_samantha",
+          "text": "Patient presence with acute gastroenteritis, prescribed capsule pan 40 mg before breakfast and tablet dolo 650 mg SOS for fever",
+          "latencyMs": 1571,
+          "durationSec": 10.78,
+          "rtf": 0.146,
+          "compressionRatio": 1.08,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_08_daniel",
+          "text": "Chronic kidney disease stage 3, adjust glycomate 500 mg, continuamlodipine 5 mg and Telma 40 mg. Check serum creatinine",
+          "latencyMs": 1609,
+          "durationSec": 11.63,
+          "rtf": 0.138,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_09_rishi",
+          "text": "Upper respiratory tract infection with wheezing, start Augment in 625 mg twice daily and monitor LC once at bedtime.",
+          "latencyMs": 1537,
+          "durationSec": 10.44,
+          "rtf": 0.147,
+          "compressionRatio": 1.04,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_10_aman",
+          "text": "Post-Angioplasty prophylaxis, continue Ecosprin 75 mg, Atorvastatin 40 mg and Metformin 500 mg after food.",
+          "latencyMs": 1562,
+          "durationSec": 9.76,
+          "rtf": 0.16,
+          "compressionRatio": 1.08,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_01_rishi",
+          "text": "Chase X-ray shows mild right pleural effusion with blunting of the right costophrenic angle and mild cardiomegaly.",
+          "latencyMs": 1531,
+          "durationSec": 8.61,
+          "rtf": 0.178,
+          "compressionRatio": 1.1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_02_aman",
+          "text": "Emergency Chest Radiograph reveals a large left pneumothorax with mediastinal shift and right basal hydroneumothorax.",
+          "latencyMs": 1525,
+          "durationSec": 7.35,
+          "rtf": 0.208,
+          "compressionRatio": 1.11,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_03_tara",
+          "text": "HRCT chest demonstrates cylindrical bronchiectasis in the bilateral lower lobes and prominent subcarinal lymphadenopathy.",
+          "latencyMs": 1564,
+          "durationSec": 7.96,
+          "rtf": 0.196,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_04_samantha",
+          "text": "Multiparametric MRI prostate shows a 14 mm peripheral zone lesion scored PI-RADS 4 with restricted diffusion",
+          "latencyMs": 1526,
+          "durationSec": 8.32,
+          "rtf": 0.184,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_05_daniel",
+          "text": "Bilateral screening mammogram reveals a circumscribed oval mass in the left breast categorized as BI-RADS 3. Recommend 6 month follow up",
+          "latencyMs": 1600,
+          "durationSec": 9.83,
+          "rtf": 0.163,
+          "compressionRatio": 1.03,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_06_rishi",
+          "text": "MRI lumbar spine shows L4-L5 disc desiccation with broad based posterior disc bulge causing mild neural foraminal narrowing.",
+          "latencyMs": 1585,
+          "durationSec": 9.48,
+          "rtf": 0.167,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_07_aman",
+          "text": "CCT pulmonary angiography is negative for pulmonary embolism, no pleural effusion and sharp bilateral caustrophrenic angle.",
+          "latencyMs": 1546,
+          "durationSec": 8.77,
+          "rtf": 0.176,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_08_tara",
+          "text": "FOLO-UP chest X-ray shows resolution of pneumothorax and persistent mild cardiomegaly with clear lung field",
+          "latencyMs": 1514,
+          "durationSec": 7.32,
+          "rtf": 0.207,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_09_samantha",
+          "text": "Contrast CT thorax shows traction bronchiectasis, subcarinal lymphadenopathy measuring 16 mm and minimal left hydromumothorax",
+          "latencyMs": 1569,
+          "durationSec": 11.15,
+          "rtf": 0.141,
+          "compressionRatio": 1.07,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_10_daniel",
+          "text": "MRI lumbar spine notes L4-L5 disc desiccation without significant spinal canal stenosis and normal conus medallaris.",
+          "latencyMs": 1537,
+          "durationSec": 8.94,
+          "rtf": 0.172,
+          "compressionRatio": 1.06,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_01_rishi",
+          "text": "Vitals recorded in Tridge, SpO2 98% on room air, BP 130/84, pulse 86 beats per minute, temperature 99.4 degrees",
+          "latencyMs": 1567,
+          "durationSec": 13.66,
+          "rtf": 0.115,
+          "compressionRatio": 1.02,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_02_aman",
+          "text": "Follow-up vitals: B3 130/84, SpO2 98% Random Blood Sugar 142, Body Weight 72 kg",
+          "latencyMs": 1522,
+          "durationSec": 10.21,
+          "rtf": 0.149,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_03_tara",
+          "text": "Resting BP 130/84, SpO2 98% on room air, respiratory rate 18 per minute, pulse 78 per minute",
+          "latencyMs": 1506,
+          "durationSec": 9.46,
+          "rtf": 0.159,
+          "compressionRatio": 1.14,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_04_samantha",
+          "text": "Post-nebulization vitals improved to SpO2 98% MVP 130/84 with clear bilateral air entry",
+          "latencyMs": 1485,
+          "durationSec": 9.05,
+          "rtf": 0.164,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_01_rishi",
+          "text": "Patient reports dry cough for 4 days, has no chest pain, denies dyspnea and father had diabetes mellitus.",
+          "latencyMs": 1509,
+          "durationSec": 8.88,
+          "rtf": 0.17,
+          "compressionRatio": 1.03,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_02_aman",
+          "text": "Denise fever or chills, no orthopnea or feral edema, mother had hypertension and ischemic heart disease.",
+          "latencyMs": 1520,
+          "durationSec": 7.12,
+          "rtf": 0.214,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_03_tara",
+          "text": "No chest pain, no palpitations, Denny's dyspnea on exertion Family history shows father had diabetes mellitus",
+          "latencyMs": 1518,
+          "durationSec": 8.03,
+          "rtf": 0.189,
+          "compressionRatio": 1.03,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_04_daniel",
+          "text": "Chest examination shows no pneumothorax, no pleural effusion, denies hematosis and complains of mild generalized weakness.",
+          "latencyMs": 1618,
+          "durationSec": 9.65,
+          "rtf": 0.168,
+          "compressionRatio": 1.04,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        }
+      ]
+    },
+    {
+      "key": "whisper-large-v3-turbo_q4_q4_webgpu_prompt",
+      "modelId": "onnx-community/whisper-large-v3-turbo",
+      "device": "webgpu",
+      "dtype": {
+        "encoder_model": "q4",
+        "decoder_model_merged": "q4"
+      },
+      "numThreads": 4,
+      "prompted": true,
+      "loadMs": 1333,
+      "wallSec": 55.2,
+      "medTermWer": 0.0675,
+      "relativeWerReductionVsBase": 0.5924,
+      "relativeWerReductionVsUnpromptedBase": 0.7999,
+      "totalErrors": 11,
+      "totalRefWords": 163,
+      "byCategory": {
+        "op_prescription": 0.0469,
+        "radiology": 0.0851,
+        "vitals": 0.0833,
+        "negated_family": 0.0714
+      },
+      "byVoice": {
+        "Rishi": 0.0217,
+        "Aman": 0.0976,
+        "Tara": 0.037,
+        "Samantha": 0.0909,
+        "Daniel": 0.1111
+      },
+      "meanRtf": 0.197,
+      "medianRtf": 0.196,
+      "p95Rtf": 0.237,
+      "repetitionCollapses": 0,
+      "sampleTranscripts": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescribed Tablet Dolo 650 mg twice daily after food for 5 days and Capsule Pan 40 mg once daily before breakfast.",
+          "rtf": 0.152
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star Tablet Augmentin 625 mg twice daily for 5 days for acute tonsillitis, and Tablet Azithral 500 mg once daily.",
+          "rtf": 0.186
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue Tablet Telma 40 mg every morning and Tablet Glycomet 500 mg twice daily with meals for hypertension and type 2 diabetes mellitus.",
+          "rtf": 0.176
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add Tablet Atorva 20 mg at bedtime and Tablet Ecosprin 75 mg once daily after lunch for dyslipidemia and coronary artery disease.",
+          "rtf": 0.173
+        }
+      ],
+      "clips": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescribed Tablet Dolo 650 mg twice daily after food for 5 days and Capsule Pan 40 mg once daily before breakfast.",
+          "latencyMs": 1661,
+          "durationSec": 10.92,
+          "rtf": 0.152,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star Tablet Augmentin 625 mg twice daily for 5 days for acute tonsillitis, and Tablet Azithral 500 mg once daily.",
+          "latencyMs": 1776,
+          "durationSec": 9.55,
+          "rtf": 0.186,
+          "compressionRatio": 1.2,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue Tablet Telma 40 mg every morning and Tablet Glycomet 500 mg twice daily with meals for hypertension and type 2 diabetes mellitus.",
+          "latencyMs": 1788,
+          "durationSec": 10.14,
+          "rtf": 0.176,
+          "compressionRatio": 1.12,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add Tablet Atorva 20 mg at bedtime and Tablet Ecosprin 75 mg once daily after lunch for dyslipidemia and coronary artery disease.",
+          "latencyMs": 1892,
+          "durationSec": 10.96,
+          "rtf": 0.173,
+          "compressionRatio": 1.12,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_05_aman",
+          "text": "Advise Tablet Montair LC at night for allergic rhinitis, Tablet Shelcal 500 mg once daily and Capsule Becosules daily for 30 days",
+          "latencyMs": 1821,
+          "durationSec": 9.68,
+          "rtf": 0.188,
+          "compressionRatio": 1.14,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_06_tara",
+          "text": "Medication reconciliation: Tablet Metformin 500 mg twice daily, tablet Amlodipine 5 mg once daily and tablet Advastatin 20 mg at night",
+          "latencyMs": 1835,
+          "durationSec": 11.61,
+          "rtf": 0.158,
+          "compressionRatio": 1.24,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_07_samantha",
+          "text": "Patient presence with acute gastroenteritis Prescribed capsule pan 40 mg before breakfast and tablet dolo 650 mg SOS for fever",
+          "latencyMs": 1810,
+          "durationSec": 10.78,
+          "rtf": 0.168,
+          "compressionRatio": 1.06,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_08_daniel",
+          "text": "Chronic kidney disease stage 3, Adjust glycomate 500 mg, Continuumlodipine 5 mg and Telma 40 mg. Check Serum creatinine",
+          "latencyMs": 1874,
+          "durationSec": 11.63,
+          "rtf": 0.161,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_09_rishi",
+          "text": "Upper respiratory tract infection with wheezing Start Augmentin 625 mg twice daily and Montair LC once at bedtime",
+          "latencyMs": 1887,
+          "durationSec": 10.44,
+          "rtf": 0.181,
+          "compressionRatio": 1.01,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_10_aman",
+          "text": "Post-angioplasty prophylaxis, continue Ecosprin 75 mg, Atorvastatin 40 mg and Metformin 500 mg after food.",
+          "latencyMs": 1968,
+          "durationSec": 9.76,
+          "rtf": 0.202,
+          "compressionRatio": 1.08,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_01_rishi",
+          "text": "Chase X-ray shows mild right pleural effusion with blunting of the right caustrophrenic angle and mild cardiomegaly",
+          "latencyMs": 1880,
+          "durationSec": 8.61,
+          "rtf": 0.218,
+          "compressionRatio": 1.1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_02_aman",
+          "text": "Emergency Chest Radiograph reveals a large left pneumothorax with mediastinal shift and right basal hydroneumothorax.",
+          "latencyMs": 1742,
+          "durationSec": 7.35,
+          "rtf": 0.237,
+          "compressionRatio": 1.11,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_03_tara",
+          "text": "HRCT chest demonstrates cylindrical bronchiectasis in the bilateral lower lobes and prominent subcarinal lymphadenopathy.",
+          "latencyMs": 1692,
+          "durationSec": 7.96,
+          "rtf": 0.213,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_04_samantha",
+          "text": "Multiparametric MRI prostate shows a 14 mm peripheral zone lesion scored PI-RADS 4 with restricted diffusion",
+          "latencyMs": 1810,
+          "durationSec": 8.32,
+          "rtf": 0.218,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_05_daniel",
+          "text": "Bilateral screening mammogram reveals a circumscribed oval mass in the left breast categorized as BI-RADS 3. Recommend 6 month follow up",
+          "latencyMs": 1918,
+          "durationSec": 9.83,
+          "rtf": 0.195,
+          "compressionRatio": 1.03,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_06_rishi",
+          "text": "MRI lumbar spine shows L4-L5 disc desiccation with broad based posterior disc bulge causing mild neural foraminal narrowing.",
+          "latencyMs": 1936,
+          "durationSec": 9.48,
+          "rtf": 0.204,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_07_aman",
+          "text": "CCT pulmonary angiography is negative for pulmonary embolism, no pleural effusion and sharp bilateral caustrophrenic angle.",
+          "latencyMs": 1938,
+          "durationSec": 8.77,
+          "rtf": 0.221,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_08_tara",
+          "text": "FOLO-UP chest X-ray shows resolution of pneumothorax and persistent mild cardiomegaly with clear lung field",
+          "latencyMs": 1923,
+          "durationSec": 7.32,
+          "rtf": 0.263,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_09_samantha",
+          "text": "Contrast CT thorax shows traction bronchiectasis, subcarinal lymphadenopathy measuring 16 mm and minimal left hydromumothorax",
+          "latencyMs": 1976,
+          "durationSec": 11.15,
+          "rtf": 0.177,
+          "compressionRatio": 1.07,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_10_daniel",
+          "text": "MRI lumbar spine notes L4-L5 disc desiccation without significant spinal canal stenosis and normal conus medallaris.",
+          "latencyMs": 2049,
+          "durationSec": 8.94,
+          "rtf": 0.229,
+          "compressionRatio": 1.06,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_01_rishi",
+          "text": "Vitals recorded in Tridge, SpO2 98% on room air, BP 130/84, pulse 86 beats per minute, temperature 99.4 degrees",
+          "latencyMs": 1850,
+          "durationSec": 13.66,
+          "rtf": 0.135,
+          "compressionRatio": 1.02,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_02_aman",
+          "text": "Follow-up vitals: B3 130/84, SpO2 98% Random blood sugar 142, Body weight 72 kg",
+          "latencyMs": 1868,
+          "durationSec": 10.21,
+          "rtf": 0.183,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_03_tara",
+          "text": "Resting BP-130/84, SpO2 98% on room air, respiratory rate 18 per minute, pulse 78 per minute.",
+          "latencyMs": 1805,
+          "durationSec": 9.46,
+          "rtf": 0.191,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_04_samantha",
+          "text": "Post-nebulization vitals improved to SpO2 98% MVP 130/84 with clear bilateral air entry",
+          "latencyMs": 1826,
+          "durationSec": 9.05,
+          "rtf": 0.202,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_01_rishi",
+          "text": "Patient reports dry cough for 4 days, has no chest pain, denies dyspnea and father had diabetes mellitus.",
+          "latencyMs": 1830,
+          "durationSec": 8.88,
+          "rtf": 0.206,
+          "compressionRatio": 1.03,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_02_aman",
+          "text": "Dini's fever or chills, no orthopnea or feral edema, mother had hypertension and ischemic heart disease.",
+          "latencyMs": 1824,
+          "durationSec": 7.12,
+          "rtf": 0.256,
+          "compressionRatio": 1.04,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_03_tara",
+          "text": "No chest pain, no palpitations, Denny's dyspnea on exertion, family history shows father had diabetes mellitus.",
+          "latencyMs": 1826,
+          "durationSec": 8.03,
+          "rtf": 0.227,
+          "compressionRatio": 1.04,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_04_daniel",
+          "text": "Chest examination shows no pneumothorax, no pleural effusion, denies hematosis and complains of mild generalized weakness.",
+          "latencyMs": 1897,
+          "durationSec": 9.65,
+          "rtf": 0.197,
+          "compressionRatio": 1.04,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        }
+      ]
+    },
+    {
+      "key": "distil-medium.en_q8_wasm4_noprompt",
+      "modelId": "distil-whisper/distil-medium.en",
+      "device": "wasm",
+      "dtype": "q8",
+      "numThreads": 4,
+      "prompted": false,
+      "loadMs": 677,
+      "wallSec": 137.7,
+      "medTermWer": 0.3926,
+      "relativeWerReductionVsBase": -1.3708,
+      "relativeWerReductionVsUnpromptedBase": -0.1636,
+      "totalErrors": 64,
+      "totalRefWords": 163,
+      "byCategory": {
+        "op_prescription": 0.4063,
+        "radiology": 0.4681,
+        "vitals": 0.4583,
+        "negated_family": 0.1786
+      },
+      "byVoice": {
+        "Rishi": 0.3261,
+        "Aman": 0.3902,
+        "Tara": 0.5556,
+        "Samantha": 0.5455,
+        "Daniel": 0.2222
+      },
+      "meanRtf": 0.501,
+      "medianRtf": 0.494,
+      "p95Rtf": 0.644,
+      "repetitionCollapses": 0,
+      "sampleTranscripts": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescribe tablet $650.00 twice daily after food for five days and capsule pan 40 milligrams once daily before break past.",
+          "rtf": 0.431
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star tablet of mementin 625 milligrams twice daily for five days for a cute tonsillitis and tablet as a tracheful 500 milligrams once daily.",
+          "rtf": 0.5
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue tablet, telome 40 milligrams every morning and tablet glyco met 500 milligrams twice daily with meals for hypertension and type 2 diabetes malletus.",
+          "rtf": 0.475
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add tablet at over 20 milligrams at bedtime and tablet Ekasprin 75 milligrams once daily after lunch for this lipidemia and coronary artery disease.",
+          "rtf": 0.436
+        }
+      ],
+      "clips": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescribe tablet $650.00 twice daily after food for five days and capsule pan 40 milligrams once daily before break past.",
+          "latencyMs": 4710,
+          "durationSec": 10.92,
+          "rtf": 0.431,
+          "compressionRatio": 1.12,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star tablet of mementin 625 milligrams twice daily for five days for a cute tonsillitis and tablet as a tracheful 500 milligrams once daily.",
+          "latencyMs": 4780,
+          "durationSec": 9.55,
+          "rtf": 0.5,
+          "compressionRatio": 1.27,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue tablet, telome 40 milligrams every morning and tablet glyco met 500 milligrams twice daily with meals for hypertension and type 2 diabetes malletus.",
+          "latencyMs": 4814,
+          "durationSec": 10.14,
+          "rtf": 0.475,
+          "compressionRatio": 1.18,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add tablet at over 20 milligrams at bedtime and tablet Ekasprin 75 milligrams once daily after lunch for this lipidemia and coronary artery disease.",
+          "latencyMs": 4776,
+          "durationSec": 10.96,
+          "rtf": 0.436,
+          "compressionRatio": 1.2,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_05_aman",
+          "text": "A device tablet, Mante, L.C. at night for allergic rhinitis, tablet shell-cal 500 milligrams once daily, and kapsure big suels daily for 30 days.",
+          "latencyMs": 4814,
+          "durationSec": 9.68,
+          "rtf": 0.497,
+          "compressionRatio": 1.11,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_06_tara",
+          "text": "Medication Reconciliation, tablet met form in 500 milligrams twice daily, tablet unload it in 5 milligrams once daily, and tablet at Vustat 20 milligrams at night.",
+          "latencyMs": 4829,
+          "durationSec": 11.61,
+          "rtf": 0.416,
+          "compressionRatio": 1.46,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_07_samantha",
+          "text": "Patient presents with acute gastrointestinal entoritis, prescribed capsule pan 40 milligrams before breakfast and tablet dolow 650 milligrams SOS for fever.",
+          "latencyMs": 4686,
+          "durationSec": 10.78,
+          "rtf": 0.435,
+          "compressionRatio": 1.13,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_08_daniel",
+          "text": "Chronic kidney disease stage 3, adjust glycome at 500 milligrams. Continuum loadopine 5 milligrams and telma 40 milligrams. Check serum creatinine.",
+          "latencyMs": 4752,
+          "durationSec": 11.63,
+          "rtf": 0.408,
+          "compressionRatio": 1.2,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_09_rishi",
+          "text": "Proper respiratory tract infection with wheezing, start augment in 625 milligrams twice daily and monta l. C once at bedtime.",
+          "latencyMs": 4673,
+          "durationSec": 10.44,
+          "rtf": 0.448,
+          "compressionRatio": 1.02,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_10_aman",
+          "text": "Post angioplasty prophylaxis, continue eco-print 75 milligrams, at over statin 40 milligrams, and metformin 500 milligrams after food.",
+          "latencyMs": 4759,
+          "durationSec": 9.76,
+          "rtf": 0.487,
+          "compressionRatio": 1.24,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_01_rishi",
+          "text": "Chase X-rays shows mild right right floral effusion with blunting of the right costophanic angle and mild cardiac.",
+          "latencyMs": 4661,
+          "durationSec": 8.61,
+          "rtf": 0.541,
+          "compressionRatio": 1.15,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_02_aman",
+          "text": "Emergency chest radiograph reveals a large left pneumothorax with mediational shift and right basal-hydro pneumophorax.",
+          "latencyMs": 4730,
+          "durationSec": 7.35,
+          "rtf": 0.644,
+          "compressionRatio": 1.09,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_03_tara",
+          "text": "H.R. city chess demonstrates cylindrical bronchictosis in the bilateral lower lobes and prominent sub-carinal limb Latinopathy.",
+          "latencyMs": 4673,
+          "durationSec": 7.96,
+          "rtf": 0.587,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_04_samantha",
+          "text": "Multiparometric MRI cross date shows a 14 millimeter peripheral zone lesion scored p irades for with restricted diffusion",
+          "latencyMs": 4665,
+          "durationSec": 8.32,
+          "rtf": 0.561,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_05_daniel",
+          "text": "Bylateral screening mammogram reveals a circumscribed oval mass in the left breast categorized as B-I-Rads 3, recommend six-month follow-up.",
+          "latencyMs": 4698,
+          "durationSec": 9.83,
+          "rtf": 0.478,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_06_rishi",
+          "text": "MRI lumba spine shows L4 L5 disc desiccation with broad-based posterior disc bulge causing mild neural pyraminal narrowing.",
+          "latencyMs": 4665,
+          "durationSec": 9.48,
+          "rtf": 0.492,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_07_aman",
+          "text": "CCT pulmonary and geography is negative for pulmonary embolism, no floral effusion, and sharp bilateral costophanic angles.",
+          "latencyMs": 4744,
+          "durationSec": 8.77,
+          "rtf": 0.541,
+          "compressionRatio": 1.14,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_08_tara",
+          "text": "Follow you're P, chess, text-ray shows resolution of pneumoporaxen persistent mild cardio medley with clear long field.",
+          "latencyMs": 4742,
+          "durationSec": 7.32,
+          "rtf": 0.648,
+          "compressionRatio": 1,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_09_samantha",
+          "text": "Contrast CT thorax shows traction bronchiectasis, sub-carinal lymphadenepapathy measuring 16 millimeters, and minimal left hydromumothorox.",
+          "latencyMs": 4757,
+          "durationSec": 11.15,
+          "rtf": 0.427,
+          "compressionRatio": 1.06,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_10_daniel",
+          "text": "MRI lumbar spine notes L4 L5 disc desecation without significant spinal canal stenosis and normal conus medallaris.",
+          "latencyMs": 4656,
+          "durationSec": 8.94,
+          "rtf": 0.521,
+          "compressionRatio": 1.06,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_01_rishi",
+          "text": "Vitals recorded in Tridge, SP-O-2 98% on room air. BP 130 over 84, pulse 86 beats per minute, temperature 99.4 degrees.",
+          "latencyMs": 4705,
+          "durationSec": 13.66,
+          "rtf": 0.344,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_02_aman",
+          "text": "Follow up, titles, B3 130 over 84, S. P.O to 98 percent random blood sugar, 142, body weight 72, weight 72, 72 kilogram.",
+          "latencyMs": 4758,
+          "durationSec": 10.21,
+          "rtf": 0.466,
+          "compressionRatio": 1.09,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_03_tara",
+          "text": "Resting B. Vee, 1.30 over 84 SP-O-2 98% on Romare, respiratory rate 18 per minute, pulse 78 per minute.",
+          "latencyMs": 4786,
+          "durationSec": 9.46,
+          "rtf": 0.506,
+          "compressionRatio": 1.16,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_04_samantha",
+          "text": "Post-Nebulization vitals improved to SP-O-2 98% NVP 130 over 84 with clear bilateral air entry.",
+          "latencyMs": 4704,
+          "durationSec": 9.05,
+          "rtf": 0.52,
+          "compressionRatio": 1.01,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_01_rishi",
+          "text": "Patient reports, dry cough for four days, has no chaste pain, denies dyspnea, and father had diabetes mellitus.",
+          "latencyMs": 4645,
+          "durationSec": 8.88,
+          "rtf": 0.523,
+          "compressionRatio": 1.06,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_02_aman",
+          "text": "Dine's fever or chills, no orthopnea or fiddle edema, mother had hypertension and ischemic heart disease.",
+          "latencyMs": 4642,
+          "durationSec": 7.12,
+          "rtf": 0.652,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_03_tara",
+          "text": "No chest pain, no palpitations. Denny's dyspnea on exertion. Family history shows father had diabetes malletus.",
+          "latencyMs": 4643,
+          "durationSec": 8.03,
+          "rtf": 0.578,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_04_daniel",
+          "text": "Chest examination shows no pneumothorax, no plural effusion, denies hematosis, and complains of mild generalized weakness.",
+          "latencyMs": 4633,
+          "durationSec": 9.65,
+          "rtf": 0.48,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        }
+      ]
+    },
+    {
+      "key": "distil-medium.en_q8_wasm4_prompt",
+      "modelId": "distil-whisper/distil-medium.en",
+      "device": "wasm",
+      "dtype": "q8",
+      "numThreads": 4,
+      "prompted": true,
+      "loadMs": 622,
+      "wallSec": 152.4,
+      "medTermWer": 1,
+      "relativeWerReductionVsBase": -5.0386,
+      "relativeWerReductionVsUnpromptedBase": -1.9638,
+      "totalErrors": 163,
+      "totalRefWords": 163,
+      "byCategory": {
+        "op_prescription": 1,
+        "radiology": 1,
+        "vitals": 1,
+        "negated_family": 1
+      },
+      "byVoice": {
+        "Rishi": 1,
+        "Aman": 1,
+        "Tara": 1,
+        "Samantha": 1,
+        "Daniel": 1
+      },
+      "meanRtf": 0.561,
+      "medianRtf": 0.481,
+      "p95Rtf": 0.651,
+      "repetitionCollapses": 0,
+      "sampleTranscripts": [
+        {
+          "id": "op_01_rishi",
+          "text": "<|5.00|>",
+          "rtf": 0.422
+        },
+        {
+          "id": "op_02_aman",
+          "text": "",
+          "rtf": 1.452
+        },
+        {
+          "id": "op_03_tara",
+          "text": "(",
+          "rtf": 0.456
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "<|5.00|>",
+          "rtf": 0.419
+        }
+      ],
+      "clips": [
+        {
+          "id": "op_01_rishi",
+          "text": "<|5.00|>",
+          "latencyMs": 4608,
+          "durationSec": 10.92,
+          "rtf": 0.422,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_02_aman",
+          "text": "",
+          "latencyMs": 13870,
+          "durationSec": 9.55,
+          "rtf": 1.452,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0.4
+        },
+        {
+          "id": "op_03_tara",
+          "text": "(",
+          "latencyMs": 4625,
+          "durationSec": 10.14,
+          "rtf": 0.456,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "<|5.00|>",
+          "latencyMs": 4595,
+          "durationSec": 10.96,
+          "rtf": 0.419,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_05_aman",
+          "text": "<|5.00|>",
+          "latencyMs": 4574,
+          "durationSec": 9.68,
+          "rtf": 0.473,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_06_tara",
+          "text": "<|5.00|>",
+          "latencyMs": 4550,
+          "durationSec": 11.61,
+          "rtf": 0.392,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_07_samantha",
+          "text": "<|5.00|>",
+          "latencyMs": 4616,
+          "durationSec": 10.78,
+          "rtf": 0.428,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_08_daniel",
+          "text": "<|5.00|>",
+          "latencyMs": 4634,
+          "durationSec": 11.63,
+          "rtf": 0.398,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_09_rishi",
+          "text": "<|5.00|>",
+          "latencyMs": 4599,
+          "durationSec": 10.44,
+          "rtf": 0.441,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_10_aman",
+          "text": ", let's 4m. Ai-0?",
+          "latencyMs": 4700,
+          "durationSec": 9.76,
+          "rtf": 0.481,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_01_rishi",
+          "text": "<|5.00|>",
+          "latencyMs": 4576,
+          "durationSec": 8.61,
+          "rtf": 0.532,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_02_aman",
+          "text": "<|5.00|>",
+          "latencyMs": 4594,
+          "durationSec": 7.35,
+          "rtf": 0.625,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_03_tara",
+          "text": "H.",
+          "latencyMs": 4627,
+          "durationSec": 7.96,
+          "rtf": 0.581,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_04_samantha",
+          "text": "<|5.00|>",
+          "latencyMs": 4556,
+          "durationSec": 8.32,
+          "rtf": 0.548,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_05_daniel",
+          "text": "bure-in'i...(, B.",
+          "latencyMs": 4690,
+          "durationSec": 9.83,
+          "rtf": 0.477,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_06_rishi",
+          "text": "<|5.00|>",
+          "latencyMs": 4564,
+          "durationSec": 9.48,
+          "rtf": 0.481,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_07_aman",
+          "text": "( P.",
+          "latencyMs": 13549,
+          "durationSec": 8.77,
+          "rtf": 1.545,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0.4
+        },
+        {
+          "id": "rad_08_tara",
+          "text": "<|5.00|>",
+          "latencyMs": 4621,
+          "durationSec": 7.32,
+          "rtf": 0.631,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_09_samantha",
+          "text": "<|5.00|>",
+          "latencyMs": 4556,
+          "durationSec": 11.15,
+          "rtf": 0.409,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_10_daniel",
+          "text": "<|5.00|>",
+          "latencyMs": 4650,
+          "durationSec": 8.94,
+          "rtf": 0.52,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_01_rishi",
+          "text": "V.",
+          "latencyMs": 4561,
+          "durationSec": 13.66,
+          "rtf": 0.334,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_02_aman",
+          "text": "Follow-in'i...",
+          "latencyMs": 4614,
+          "durationSec": 10.21,
+          "rtf": 0.452,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_03_tara",
+          "text": "<|5.00|>",
+          "latencyMs": 4564,
+          "durationSec": 9.46,
+          "rtf": 0.482,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_04_samantha",
+          "text": "<|5.00|>",
+          "latencyMs": 4600,
+          "durationSec": 9.05,
+          "rtf": 0.508,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_01_rishi",
+          "text": "Patient,",
+          "latencyMs": 4594,
+          "durationSec": 8.88,
+          "rtf": 0.518,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_02_aman",
+          "text": "d'i-in,",
+          "latencyMs": 4634,
+          "durationSec": 7.12,
+          "rtf": 0.651,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_03_tara",
+          "text": "No, no...'i-in.",
+          "latencyMs": 4657,
+          "durationSec": 8.03,
+          "rtf": 0.58,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_04_daniel",
+          "text": "<|5.00|>",
+          "latencyMs": 4571,
+          "durationSec": 9.65,
+          "rtf": 0.474,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        }
+      ]
+    },
+    {
+      "key": "whisper-small_q8_wasm4_noprompt",
+      "modelId": "onnx-community/whisper-small",
+      "device": "wasm",
+      "dtype": "q8",
+      "numThreads": 4,
+      "prompted": false,
+      "loadMs": 987,
+      "wallSec": 59.1,
+      "medTermWer": 0.3067,
+      "relativeWerReductionVsBase": -0.8521,
+      "relativeWerReductionVsUnpromptedBase": 0.091,
+      "totalErrors": 50,
+      "totalRefWords": 163,
+      "byCategory": {
+        "op_prescription": 0.3125,
+        "radiology": 0.3404,
+        "vitals": 0.375,
+        "negated_family": 0.1786
+      },
+      "byVoice": {
+        "Rishi": 0.2826,
+        "Aman": 0.4146,
+        "Tara": 0.4444,
+        "Samantha": 0.2727,
+        "Daniel": 0.0741
+      },
+      "meanRtf": 0.213,
+      "medianRtf": 0.211,
+      "p95Rtf": 0.263,
+      "repetitionCollapses": 0,
+      "sampleTranscripts": [
+        {
+          "id": "op_01_rishi",
+          "text": "prescribed tablet $650 mg twice daily after food for 5 days and capsule pan 40 mg once daily before break fast.",
+          "rtf": 0.175
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star Tablet Augmented 625 mg twice daily for 5 days for a Qtonsilitis, and Tablet Azotral 500 mg once daily.",
+          "rtf": 0.212
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue tablet telomaphoto milligrams every morning and tablet glycomet 500 milligrams twice daily with meals for hypertension and type 2 diabetes maletus.",
+          "rtf": 0.197
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add tablet at over 20 mg at bedtime and tablet at 75 mg once daily after Lund for this Lipidemia and Coronary artery disease.",
+          "rtf": 0.184
+        }
+      ],
+      "clips": [
+        {
+          "id": "op_01_rishi",
+          "text": "prescribed tablet $650 mg twice daily after food for 5 days and capsule pan 40 mg once daily before break fast.",
+          "latencyMs": 1916,
+          "durationSec": 10.92,
+          "rtf": 0.175,
+          "compressionRatio": 1.13,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star Tablet Augmented 625 mg twice daily for 5 days for a Qtonsilitis, and Tablet Azotral 500 mg once daily.",
+          "latencyMs": 2028,
+          "durationSec": 9.55,
+          "rtf": 0.212,
+          "compressionRatio": 1.21,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue tablet telomaphoto milligrams every morning and tablet glycomet 500 milligrams twice daily with meals for hypertension and type 2 diabetes maletus.",
+          "latencyMs": 1994,
+          "durationSec": 10.14,
+          "rtf": 0.197,
+          "compressionRatio": 1.17,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add tablet at over 20 mg at bedtime and tablet at 75 mg once daily after Lund for this Lipidemia and Coronary artery disease.",
+          "latencyMs": 2019,
+          "durationSec": 10.96,
+          "rtf": 0.184,
+          "compressionRatio": 1.2,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_05_aman",
+          "text": "Advise Tablet Manter LC at night for allergic rhinitis, Tablet Shell Cal 500 mg once daily, and Capture Big Soles daily for 30 days.",
+          "latencyMs": 2081,
+          "durationSec": 9.68,
+          "rtf": 0.215,
+          "compressionRatio": 1.13,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_06_tara",
+          "text": "Medication Reconciliation, Tablet Metformin 500 mg twice daily, Tablet Amlodipine 5 mg once daily, and Tablet Adversatin 20 mg at night.",
+          "latencyMs": 2133,
+          "durationSec": 11.61,
+          "rtf": 0.184,
+          "compressionRatio": 1.3,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_07_samantha",
+          "text": "Patient presence with acute gastroenteritis, prescribe capsule pan 40 mg before breakfast and tablet dolo 650 mg SOS for fever.",
+          "latencyMs": 1955,
+          "durationSec": 10.78,
+          "rtf": 0.181,
+          "compressionRatio": 1.08,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_08_daniel",
+          "text": "Chronic Kidney Disease Stage 3 Adjust glycoma 500 mg Continue amlodipine 5 mg and telma 40 mg Check serum creatinine",
+          "latencyMs": 2013,
+          "durationSec": 11.63,
+          "rtf": 0.173,
+          "compressionRatio": 1.08,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_09_rishi",
+          "text": "Copper respiratory tract infection with Weezing, start augment in 625 mg twice daily and monitor LC once at bedtime.",
+          "latencyMs": 1944,
+          "durationSec": 10.44,
+          "rtf": 0.186,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_10_aman",
+          "text": "Post angioplasty prophylaxis, continue Ecosprin 75 mg, our tower statin 40 mg and metformin 500 mg after food.",
+          "latencyMs": 2068,
+          "durationSec": 9.76,
+          "rtf": 0.212,
+          "compressionRatio": 1.09,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_01_rishi",
+          "text": "Chase X-ray shows mild right pleural effusion with blunting of the right costofrenic angle and mild cardiomegaly.",
+          "latencyMs": 2002,
+          "durationSec": 8.61,
+          "rtf": 0.233,
+          "compressionRatio": 1.1,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_02_aman",
+          "text": "Emergency Chest Radiograph reveals a large left pneumothorax with mediasional shift and right basal hydro pneumothorax.",
+          "latencyMs": 1965,
+          "durationSec": 7.35,
+          "rtf": 0.267,
+          "compressionRatio": 1.13,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_03_tara",
+          "text": "HR CityChest demonstrates cylindrical bronchectasis in the bilateral lower lobes and prominent subcarinolimpradenopathy.",
+          "latencyMs": 1991,
+          "durationSec": 7.96,
+          "rtf": 0.25,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_04_samantha",
+          "text": "Multi-parametric MRI cross-take shows a 14mm periperal zone lesion scored PI RADS4 with restricted diffusion.",
+          "latencyMs": 1994,
+          "durationSec": 8.32,
+          "rtf": 0.24,
+          "compressionRatio": 1.06,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_05_daniel",
+          "text": "Bilateral screening mammogram reveals a circumscribed oval mass in the left breast categorized as BI RADS 3. Recommend 6-month follow-up.",
+          "latencyMs": 2045,
+          "durationSec": 9.83,
+          "rtf": 0.208,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_06_rishi",
+          "text": "MRI Lomba spine shows L4 L5 disc desiccation with broad-based posterior disc bulge causing mild neural pyraminal narrowing.",
+          "latencyMs": 1999,
+          "durationSec": 9.48,
+          "rtf": 0.211,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_07_aman",
+          "text": "CCT pulmonary angiography is negative for pulmonary embolism, no floral effusion, and sharp bilateral costophenic angles.",
+          "latencyMs": 1997,
+          "durationSec": 8.77,
+          "rtf": 0.228,
+          "compressionRatio": 1.13,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_08_tara",
+          "text": "Follow UP Chastex Race shows resolution of pneumothorax and persistent mild cardium medally with clear lung field.",
+          "latencyMs": 1928,
+          "durationSec": 7.32,
+          "rtf": 0.263,
+          "compressionRatio": 1.01,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_09_samantha",
+          "text": "Contrast CT thorax shows traction bronchiectasis, subcarinolymphadenopathy measuring 16 mm, and minimal left hydromium athorax.",
+          "latencyMs": 2120,
+          "durationSec": 11.15,
+          "rtf": 0.19,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_10_daniel",
+          "text": "MRI lumbar spine notes L4 L5 disc desiccation without significant spinal canal stenosis and normal conus medallaris.",
+          "latencyMs": 2021,
+          "durationSec": 8.94,
+          "rtf": 0.226,
+          "compressionRatio": 1.06,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_01_rishi",
+          "text": "Vitals recorded in Tridge, Sp0298% on room air, BP 130/84, Pulse 86 beats per minute, Temperature 99.4 degrees.",
+          "latencyMs": 2095,
+          "durationSec": 13.66,
+          "rtf": 0.153,
+          "compressionRatio": 1.02,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_02_aman",
+          "text": "Follow up vitals, beefy 130 over 84, sp0298% random blood sugar 142, body weight 72kg.",
+          "latencyMs": 1959,
+          "durationSec": 10.21,
+          "rtf": 0.192,
+          "compressionRatio": 1.01,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_03_tara",
+          "text": "Resting Bf 130/84 Sp0298% on Romare, Respiratory rate 18/min Pulse 78/min",
+          "latencyMs": 1968,
+          "durationSec": 9.46,
+          "rtf": 0.208,
+          "compressionRatio": 1.07,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_04_samantha",
+          "text": "Post-nebulization vitals improved to SPO 2 98% and BP 130/84 with clear bilateral air entry.",
+          "latencyMs": 1949,
+          "durationSec": 9.05,
+          "rtf": 0.215,
+          "compressionRatio": 1,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_01_rishi",
+          "text": "Patient reports dry cough for 4 days, has no chaste pain, denies dyspnea, and father had diabetes mellitus.",
+          "latencyMs": 1994,
+          "durationSec": 8.88,
+          "rtf": 0.225,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_02_aman",
+          "text": "Dine's fever or chills, no orthopenia or fetal edema, mother had hypertension and ischemic heart disease.",
+          "latencyMs": 1961,
+          "durationSec": 7.12,
+          "rtf": 0.276,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_03_tara",
+          "text": "No chest pain, no palpitations, Denny's dyspnea on exertion, family history shows father had diabetes maletus.",
+          "latencyMs": 1972,
+          "durationSec": 8.03,
+          "rtf": 0.245,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_04_daniel",
+          "text": "Chest examination shows no pneumothorax, no pleural effusion, denies hematosis, and complains of mild generalized weakness.",
+          "latencyMs": 1983,
+          "durationSec": 9.65,
+          "rtf": 0.206,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        }
+      ]
+    },
+    {
+      "key": "whisper-small_q8_wasm4_prompt",
+      "modelId": "onnx-community/whisper-small",
+      "device": "wasm",
+      "dtype": "q8",
+      "numThreads": 4,
+      "prompted": true,
+      "loadMs": 885,
+      "wallSec": 66.1,
+      "medTermWer": 0.1288,
+      "relativeWerReductionVsBase": 0.2222,
+      "relativeWerReductionVsUnpromptedBase": 0.6183,
+      "totalErrors": 21,
+      "totalRefWords": 163,
+      "byCategory": {
+        "op_prescription": 0.1094,
+        "radiology": 0.1489,
+        "vitals": 0.0833,
+        "negated_family": 0.1786
+      },
+      "byVoice": {
+        "Rishi": 0.1087,
+        "Aman": 0.1707,
+        "Tara": 0.1481,
+        "Samantha": 0.0909,
+        "Daniel": 0.1111
+      },
+      "meanRtf": 0.239,
+      "medianRtf": 0.235,
+      "p95Rtf": 0.303,
+      "repetitionCollapses": 0,
+      "sampleTranscripts": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescribed tablet Dolo 650 mg twice daily after food for 5 days and capsule pan 40 mg once daily before break fast.",
+          "rtf": 0.196
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star Tablet Augmentin 625 mg twice daily for 5 days for a Qtonsilitis, and tablet Azithral 500 mg once daily.",
+          "rtf": 0.235
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue Tablet Telma 40 mg every morning and Tablet Glycomet 500 mg twice daily with meals for hypertension and type 2 diabetes maletus.",
+          "rtf": 0.22
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "AdTablet Atorva 20 mg at bedtime and Tablet Ecosprin 75 mg once daily after Lund 4, Dyslipidemia and Coronary artery disease.",
+          "rtf": 0.215
+        }
+      ],
+      "clips": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescribed tablet Dolo 650 mg twice daily after food for 5 days and capsule pan 40 mg once daily before break fast.",
+          "latencyMs": 2140,
+          "durationSec": 10.92,
+          "rtf": 0.196,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star Tablet Augmentin 625 mg twice daily for 5 days for a Qtonsilitis, and tablet Azithral 500 mg once daily.",
+          "latencyMs": 2245,
+          "durationSec": 9.55,
+          "rtf": 0.235,
+          "compressionRatio": 1.18,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue Tablet Telma 40 mg every morning and Tablet Glycomet 500 mg twice daily with meals for hypertension and type 2 diabetes maletus.",
+          "latencyMs": 2231,
+          "durationSec": 10.14,
+          "rtf": 0.22,
+          "compressionRatio": 1.12,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "AdTablet Atorva 20 mg at bedtime and Tablet Ecosprin 75 mg once daily after Lund 4, Dyslipidemia and Coronary artery disease.",
+          "latencyMs": 2359,
+          "durationSec": 10.96,
+          "rtf": 0.215,
+          "compressionRatio": 1.12,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_05_aman",
+          "text": "Advice Tablet Montair LC at night for allergic rhinitis, tablet Shelcal 500 mg once daily and capsule Becosules daily for 30 days.",
+          "latencyMs": 2278,
+          "durationSec": 9.68,
+          "rtf": 0.235,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_06_tara",
+          "text": "Medication reconciliation, Tablet Metformin 500 mg twice daily, Tablet Amlodipine 5 mg once daily and tablet at Vastatin 20 mg/night.",
+          "latencyMs": 2358,
+          "durationSec": 11.61,
+          "rtf": 0.203,
+          "compressionRatio": 1.23,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_07_samantha",
+          "text": "Patient presence with acute gastroenteritis, prescribed capsule pan 40 mg before breakfast and tablet Dolo 650 mg SOS for fever.",
+          "latencyMs": 2198,
+          "durationSec": 10.78,
+          "rtf": 0.204,
+          "compressionRatio": 1.08,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_08_daniel",
+          "text": "Chronic kidney disease stage 3, Adjust glycoma 500 mg. Continuum Lodipine 5 mg and Telma 40 mg. Check serum creatinine",
+          "latencyMs": 2260,
+          "durationSec": 11.63,
+          "rtf": 0.194,
+          "compressionRatio": 1.09,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_09_rishi",
+          "text": "copper respiratory tract infection with wheezing, start Augmentin 625 mg twice daily and monitor LC once at bedtime.",
+          "latencyMs": 2160,
+          "durationSec": 10.44,
+          "rtf": 0.207,
+          "compressionRatio": 1.02,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_10_aman",
+          "text": "Post angioplasty prophylaxis, continue Ecosprin 75mg Atorvastatin 40mg and metformin 500mg after food.",
+          "latencyMs": 2296,
+          "durationSec": 9.76,
+          "rtf": 0.235,
+          "compressionRatio": 1.07,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_01_rishi",
+          "text": "Chase X-ray shows mild right pleural effusion with blunting of the right costofrenic angle and mild cardiomegaly.",
+          "latencyMs": 2192,
+          "durationSec": 8.61,
+          "rtf": 0.255,
+          "compressionRatio": 1.1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_02_aman",
+          "text": "Emergency Chest Radiograph reveals a large left pneumothorax with mediasimal shift and right basal hydronumothorax.",
+          "latencyMs": 2235,
+          "durationSec": 7.35,
+          "rtf": 0.304,
+          "compressionRatio": 1.1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_03_tara",
+          "text": "HRCityChess demonstrates cylindrical bronchiectasis in the bilateral lobes and prominent subcarinal lymphadenopathy.",
+          "latencyMs": 2228,
+          "durationSec": 7.96,
+          "rtf": 0.28,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_04_samantha",
+          "text": "Multipyrametric MRI cross-take shows a 14mm peri-perl zone lesion scored PI-RADS 4 with restricted diffusion.",
+          "latencyMs": 2293,
+          "durationSec": 8.32,
+          "rtf": 0.276,
+          "compressionRatio": 1.06,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_05_daniel",
+          "text": "Bilateral screening mammogram reveals a circumscribed oval mass in the left breast categorized as BI-RADS 3. Recommend 6 month follow up!",
+          "latencyMs": 2300,
+          "durationSec": 9.83,
+          "rtf": 0.234,
+          "compressionRatio": 1.03,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_06_rishi",
+          "text": "MRI Lumbas Fine Shows L4-L5 disc desiccation with broad based posterior disc bulge causing mild neural pyraminal narrowing.",
+          "latencyMs": 2281,
+          "durationSec": 9.48,
+          "rtf": 0.241,
+          "compressionRatio": 1.06,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_07_aman",
+          "text": "CCT pulmonary angiography is negative for pulmonary embolism, no pleural effusion and sharp bilateral costophenic angle.",
+          "latencyMs": 2258,
+          "durationSec": 8.77,
+          "rtf": 0.257,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_08_tara",
+          "text": "PoHUP chest X-ray shows resolution of pneumothorax and persistent mild cardiomegaly with clear lung field.",
+          "latencyMs": 2218,
+          "durationSec": 7.32,
+          "rtf": 0.303,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_09_samantha",
+          "text": "Contrast CT thorax shows traction bronchiectasis, subcarinal lymphadenopathy measuring 16 mm and minimal left hydromythorax.",
+          "latencyMs": 2306,
+          "durationSec": 11.15,
+          "rtf": 0.207,
+          "compressionRatio": 1.07,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_10_daniel",
+          "text": "MRI Lumbospine notes, L4-L5 disc desiccation without significant spinal canal stenosis and normal conus medallaris.",
+          "latencyMs": 2270,
+          "durationSec": 8.94,
+          "rtf": 0.254,
+          "compressionRatio": 1.06,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_01_rishi",
+          "text": "Vitals recorded in Trig, SpO2 98% on room air. BP 130/84, Pulse 86 beats per minute, Temperature 99.4 degrees",
+          "latencyMs": 2327,
+          "durationSec": 13.66,
+          "rtf": 0.17,
+          "compressionRatio": 1.01,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_02_aman",
+          "text": "Follow-up vitals, Bfee 130/84, SpO2 98% Random Blood Sugar 142, Body Weight 72kg",
+          "latencyMs": 2234,
+          "durationSec": 10.21,
+          "rtf": 0.219,
+          "compressionRatio": 1.01,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_03_tara",
+          "text": "Resting B.P. 130/84 SpO2 98% on Rumeir, Respiratory rate 18 per minute Pulse 78 per minute",
+          "latencyMs": 2285,
+          "durationSec": 9.46,
+          "rtf": 0.242,
+          "compressionRatio": 1.17,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_04_samantha",
+          "text": "Postnebulization vitals improved to SpO2 98% and BP 130/84 with clear bilateral air entry.",
+          "latencyMs": 2169,
+          "durationSec": 9.05,
+          "rtf": 0.24,
+          "compressionRatio": 1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_01_rishi",
+          "text": "Patient reports dry cough for 4 days, has no chaste pain, denies dyspnea and father had diabetes mellitus.",
+          "latencyMs": 2212,
+          "durationSec": 8.88,
+          "rtf": 0.249,
+          "compressionRatio": 1.04,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_02_aman",
+          "text": "Dinis fever or chills, no orthapnea or fetal edema. Mother had hypertension and ischemic heart disease",
+          "latencyMs": 2171,
+          "durationSec": 7.12,
+          "rtf": 0.305,
+          "compressionRatio": 1.04,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_03_tara",
+          "text": "No chest pain, no palpitations, Denny's dyspnea on exertion, Family History shows father had diabetes maletus.",
+          "latencyMs": 2215,
+          "durationSec": 8.03,
+          "rtf": 0.276,
+          "compressionRatio": 1.03,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_04_daniel",
+          "text": "Chest examination shows no pneumothorax, no pleural effusion, denies hematosis and complains of mild generalized weakness.",
+          "latencyMs": 2203,
+          "durationSec": 9.65,
+          "rtf": 0.228,
+          "compressionRatio": 1.04,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        }
+      ]
+    },
+    {
+      "key": "distil-small.en_q8_wasm4_noprompt",
+      "modelId": "onnx-community/distil-small.en",
+      "device": "wasm",
+      "dtype": "q8",
+      "numThreads": 4,
+      "prompted": false,
+      "loadMs": 541,
+      "wallSec": 50.3,
+      "medTermWer": 0.3988,
+      "relativeWerReductionVsBase": -1.4082,
+      "relativeWerReductionVsUnpromptedBase": -0.182,
+      "totalErrors": 65,
+      "totalRefWords": 163,
+      "byCategory": {
+        "op_prescription": 0.4375,
+        "radiology": 0.4894,
+        "vitals": 0.375,
+        "negated_family": 0.1786
+      },
+      "byVoice": {
+        "Rishi": 0.3913,
+        "Aman": 0.4634,
+        "Tara": 0.4815,
+        "Samantha": 0.2727,
+        "Daniel": 0.3333
+      },
+      "meanRtf": 0.182,
+      "medianRtf": 0.18,
+      "p95Rtf": 0.226,
+      "repetitionCollapses": 0,
+      "sampleTranscripts": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescried tablet dollar 650 milligrams twice daily after food for 5 days and capsule pan 40 milligrams once daily before break fast.",
+          "rtf": 0.157
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star tablet of mental 625 milligrams twice a day for five days for acute tonsilitis and tablet as a 12500 milligrams once daily.",
+          "rtf": 0.179
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue tablet telm 40 milligrams every morning and tablet glycomet 500 milligrams twice daily with meals for hypertension and type 2 diabetes mulleaders.",
+          "rtf": 0.17
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add tablet at over 20 milligrams at bedtime and tablet echusprin 75 milligrams once daily after lunch for this lipidemia and coronary artery disease.",
+          "rtf": 0.159
+        }
+      ],
+      "clips": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescried tablet dollar 650 milligrams twice daily after food for 5 days and capsule pan 40 milligrams once daily before break fast.",
+          "latencyMs": 1711,
+          "durationSec": 10.92,
+          "rtf": 0.157,
+          "compressionRatio": 1.19,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star tablet of mental 625 milligrams twice a day for five days for acute tonsilitis and tablet as a 12500 milligrams once daily.",
+          "latencyMs": 1707,
+          "durationSec": 9.55,
+          "rtf": 0.179,
+          "compressionRatio": 1.22,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue tablet telm 40 milligrams every morning and tablet glycomet 500 milligrams twice daily with meals for hypertension and type 2 diabetes mulleaders.",
+          "latencyMs": 1722,
+          "durationSec": 10.14,
+          "rtf": 0.17,
+          "compressionRatio": 1.17,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add tablet at over 20 milligrams at bedtime and tablet echusprin 75 milligrams once daily after lunch for this lipidemia and coronary artery disease.",
+          "latencyMs": 1741,
+          "durationSec": 10.96,
+          "rtf": 0.159,
+          "compressionRatio": 1.2,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_05_aman",
+          "text": "Advise tablet Manteur Elsie at night for allergic rhinitis, tablet shell cal 500 milligrams once daily and capsule bic sues daily for 30 days.",
+          "latencyMs": 1766,
+          "durationSec": 9.68,
+          "rtf": 0.182,
+          "compressionRatio": 1.13,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_06_tara",
+          "text": "Medication reconciliation, tablet met form in 500 milligrams twice daily, tablet unloaded being 5 milligrams once daily, and tablet at the Staten 20 milligrams at night.",
+          "latencyMs": 1750,
+          "durationSec": 11.61,
+          "rtf": 0.151,
+          "compressionRatio": 1.39,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_07_samantha",
+          "text": "Patient presence with acute gastroenteritis, prescribed capsule pan 40 milligrams before breakfast and tablet dolo 650 milligrams SOS for fever.",
+          "latencyMs": 1705,
+          "durationSec": 10.78,
+          "rtf": 0.158,
+          "compressionRatio": 1.13,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_08_daniel",
+          "text": "Chronic Kidney disease stage 3. Adjust Glycoma 500 milligrams. Continue am load of pain 5 milligrams and telmer 40 milligrams. Check serum creatamine.",
+          "latencyMs": 1767,
+          "durationSec": 11.63,
+          "rtf": 0.152,
+          "compressionRatio": 1.17,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_09_rishi",
+          "text": "Pepper respiratory tract infection with wheezing, start augment in 625 milligrams twice daily and monter Elsie once at bedtime.",
+          "latencyMs": 1682,
+          "durationSec": 10.44,
+          "rtf": 0.161,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_10_aman",
+          "text": "Post angioplasty prophylaxis, continue echosprint 75 milligrams are to a statin 40 milligrams and met forming 500 milligrams after food.",
+          "latencyMs": 1761,
+          "durationSec": 9.76,
+          "rtf": 0.18,
+          "compressionRatio": 1.23,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_01_rishi",
+          "text": "Chase X-ray shows mild right plural effusion with blunting of the right cosophrenic angle and mild cardiomegalae.",
+          "latencyMs": 1690,
+          "durationSec": 8.61,
+          "rtf": 0.196,
+          "compressionRatio": 1.1,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_02_aman",
+          "text": "Emergency chest radiograph reveals a large left pneumothorax with mediasital shift and right basel hydro pneumothorax.",
+          "latencyMs": 1681,
+          "durationSec": 7.35,
+          "rtf": 0.229,
+          "compressionRatio": 1.12,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_03_tara",
+          "text": "H.R. City chess demonstrates cylindrical bronchactuses in the bilateral lower lobes and prominent subcarino lymphadenopathy.",
+          "latencyMs": 1696,
+          "durationSec": 7.96,
+          "rtf": 0.213,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_04_samantha",
+          "text": "Multipurimetric MRI cross-date shows a 14mm peripheral zone lesion scored PI rads 4 with restricted diffusion.",
+          "latencyMs": 1685,
+          "durationSec": 8.32,
+          "rtf": 0.203,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_05_daniel",
+          "text": "Bilateral screening mammogram reveals a circumscribed oval mass in the left breast categorised as B.I. Rad's 3. Recommend 6 month follow-up.",
+          "latencyMs": 1728,
+          "durationSec": 9.83,
+          "rtf": 0.176,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_06_rishi",
+          "text": "M-R-I-Lumbas fine shows L-4-L-5 disc desication with broad-based posterior disc bulge causing mild neural parameenal narrowing.",
+          "latencyMs": 1767,
+          "durationSec": 9.48,
+          "rtf": 0.186,
+          "compressionRatio": 1.06,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_07_aman",
+          "text": "CCT pulmonary and geography is negative for pulmonary embolism, no plural effusion, and sharp bilateral cosophanic angles.",
+          "latencyMs": 1673,
+          "durationSec": 8.77,
+          "rtf": 0.191,
+          "compressionRatio": 1.14,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_08_tara",
+          "text": "Follow UP chess text ratios resolution of pneumophorax in persistent mild cardiometrally with clear long field.",
+          "latencyMs": 1655,
+          "durationSec": 7.32,
+          "rtf": 0.226,
+          "compressionRatio": 1.01,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_09_samantha",
+          "text": "Contrast CT thorax shows traction bronchiacosis, subcarino lymphadinopathie measuring 16 millimeters and minimal left hydromuthorax.",
+          "latencyMs": 1716,
+          "durationSec": 11.15,
+          "rtf": 0.154,
+          "compressionRatio": 1.06,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_10_daniel",
+          "text": "M. R. Lumba Spine notes L4-L5 disc desication without significant spinal canal stenosis and normal conus medolaris.",
+          "latencyMs": 1729,
+          "durationSec": 8.94,
+          "rtf": 0.193,
+          "compressionRatio": 1.07,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_01_rishi",
+          "text": "Vitals recorded in Trage, Sp.O.2 98% on room air, BP, 130 over 84, pulse 86 beats per minute, temperature 99.4 degrees.",
+          "latencyMs": 1760,
+          "durationSec": 13.66,
+          "rtf": 0.129,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_02_aman",
+          "text": "Follow-up idols, beefy 130 over 80 for S-P-O-2 98% random blood sugar, 142 body weight 72 kilogram.",
+          "latencyMs": 1706,
+          "durationSec": 10.21,
+          "rtf": 0.167,
+          "compressionRatio": 1,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_03_tara",
+          "text": "Resting B fee, 130 over 84, S B of 2 98% on Romaire, respiratory rate 18 per minute, pulse 78 per minute.",
+          "latencyMs": 1703,
+          "durationSec": 9.46,
+          "rtf": 0.18,
+          "compressionRatio": 1.17,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_04_samantha",
+          "text": "Post-neb legalization vitals improved to SPO2 98% and BP 130 over 84 with clear bilateral air entry.",
+          "latencyMs": 1654,
+          "durationSec": 9.05,
+          "rtf": 0.183,
+          "compressionRatio": 1.01,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_01_rishi",
+          "text": "Patient reports dry cough for four days, has no chased pain, denies dyspnea, and father had diabetes mellitus.",
+          "latencyMs": 1672,
+          "durationSec": 8.88,
+          "rtf": 0.188,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_02_aman",
+          "text": "Dini's fever or chills, no orthopnea or federal edema, mother had hypertension and ischemic heart disease.",
+          "latencyMs": 1687,
+          "durationSec": 7.12,
+          "rtf": 0.237,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_03_tara",
+          "text": "No chest pain, no palpitations, Denny's dyspnea on exertion, family history shows father had diabetes malators.",
+          "latencyMs": 1705,
+          "durationSec": 8.03,
+          "rtf": 0.212,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_04_daniel",
+          "text": "Chest examination shows no pneumothorax, no plural effusion, denies himarticise, and complains of mild generalized weakness.",
+          "latencyMs": 1693,
+          "durationSec": 9.65,
+          "rtf": 0.175,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        }
+      ]
+    },
+    {
+      "key": "distil-small.en_q8_wasm4_prompt",
+      "modelId": "onnx-community/distil-small.en",
+      "device": "wasm",
+      "dtype": "q8",
+      "numThreads": 4,
+      "prompted": true,
+      "loadMs": 516,
+      "wallSec": 73.4,
+      "medTermWer": 0.9448,
+      "relativeWerReductionVsBase": -4.7053,
+      "relativeWerReductionVsUnpromptedBase": -1.8002,
+      "totalErrors": 154,
+      "totalRefWords": 163,
+      "byCategory": {
+        "op_prescription": 0.9219,
+        "radiology": 1,
+        "vitals": 0.8333,
+        "negated_family": 1
+      },
+      "byVoice": {
+        "Rishi": 0.9348,
+        "Aman": 0.9512,
+        "Tara": 0.8889,
+        "Samantha": 1,
+        "Daniel": 0.963
+      },
+      "meanRtf": 0.264,
+      "medianRtf": 0.26,
+      "p95Rtf": 0.311,
+      "repetitionCollapses": 0,
+      "sampleTranscripts": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescried, Priscribededitabilopatbeldoliteatedadallotteghoressibaridtavatornevideato-Doleic Dollyoockegottesprioupeptussejiaisogueddollate Dra00 O'Ondonlethooeaupahriftofoulter was a daw odellateswadechapelodone 6hosem up 20% Doakineuet Dolls. Ainacryntaiuhlotsniphelfoodyvekohal",
+          "rtf": 0.242
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Starred, Stadatopitabant-Starativetavlaita...andichedonnezata! Start Tackmentine Mementoteliteato, Soutnaitsnusseptontinicaisumetephy One Chagnetteousnessaphenintan 20thorentilfatiuatory Macs'oelticschone 6xoofti and Dankmentimmedeaupah is a monthwettia00 Mencentenica Dr. Astrator",
+          "rtf": 0.262
+        },
+        {
+          "id": "op_03_tara",
+          "text": "1, M-TANITMALETEDPATKAPLADEMASENUT TIPTHNILNELLAIDIS ANHTOJAMOLEustickemporemoseGLEMOSERFELMAUM 40 Millemyngaremoor PIR ADBOBENT Talmo -S MAUR PROV DE BARTE MIPSOMo GERS MO14IE MAN OForti Malapel MOU MAR BOFFAWTER MR 14 Milligthoo DIMO AM FORINGAYMOR Eury Male O'",
+          "rtf": 0.253
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add, Adatopotovatoa-tavatiabedadathateitatorvaphytaoewardatory 20 milliguette 23 Meremearnthore20 Millioupe Twenty Milogastour 2020 milagre twenty million; Malamisprinone! Atenemataveghurantooe Mathemmelowah attova. Tawaitilau 2021millicodhats'wortonne Melogram Mcguhare 21staphas 24 Miller Marlai Maipotent mealo a Tobechote Oatmealoleumna00",
+          "rtf": 0.241
+        }
+      ],
+      "clips": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescried, Priscribededitabilopatbeldoliteatedadallotteghoressibaridtavatornevideato-Doleic Dollyoockegottesprioupeptussejiaisogueddollate Dra00 O'Ondonlethooeaupahriftofoulter was a daw odellateswadechapelodone 6hosem up 20% Doakineuet Dolls. Ainacryntaiuhlotsniphelfoodyvekohal",
+          "latencyMs": 2649,
+          "durationSec": 10.92,
+          "rtf": 0.242,
+          "compressionRatio": 1.07,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Starred, Stadatopitabant-Starativetavlaita...andichedonnezata! Start Tackmentine Mementoteliteato, Soutnaitsnusseptontinicaisumetephy One Chagnetteousnessaphenintan 20thorentilfatiuatory Macs'oelticschone 6xoofti and Dankmentimmedeaupah is a monthwettia00 Mencentenica Dr. Astrator",
+          "latencyMs": 2501,
+          "durationSec": 9.55,
+          "rtf": 0.262,
+          "compressionRatio": 1.12,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_03_tara",
+          "text": "1, M-TANITMALETEDPATKAPLADEMASENUT TIPTHNILNELLAIDIS ANHTOJAMOLEustickemporemoseGLEMOSERFELMAUM 40 Millemyngaremoor PIR ADBOBENT Talmo -S MAUR PROV DE BARTE MIPSOMo GERS MO14IE MAN OForti Malapel MOU MAR BOFFAWTER MR 14 Milligthoo DIMO AM FORINGAYMOR Eury Male O'",
+          "latencyMs": 2561,
+          "durationSec": 10.14,
+          "rtf": 0.253,
+          "compressionRatio": 1.05,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add, Adatopotovatoa-tavatiabedadathateitatorvaphytaoewardatory 20 milliguette 23 Meremearnthore20 Millioupe Twenty Milogastour 2020 milagre twenty million; Malamisprinone! Atenemataveghurantooe Mathemmelowah attova. Tawaitilau 2021millicodhats'wortonne Melogram Mcguhare 21staphas 24 Miller Marlai Maipotent mealo a Tobechote Oatmealoleumna00",
+          "latencyMs": 2637,
+          "durationSec": 10.96,
+          "rtf": 0.241,
+          "compressionRatio": 1.17,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_05_aman",
+          "text": "Advise-Adhiz Tabit, Advice tabulaiadveeic Manteauet Montair Elsie, Maltaterlionelesse at night Melter Lantatoremptate Mountaire Alsot Monteredoaltail Maan Tatar elce Atnitealtere Enceen lute Manne Leinolle Hain Altar leis Marntare Aten Banchet Monctuelsieur. Aller! The Oed Mayontia Ulci Anté, Chaut",
+          "latencyMs": 2520,
+          "durationSec": 9.68,
+          "rtf": 0.26,
+          "compressionRatio": 1.17,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_06_tara",
+          "text": "medication, Medication-rechaticationneghitagatorempticallothedeegonantelate. And Tabolatesilatorpone; Mankolea Mayopiocilliaessellalapherengylionaciliatory Tazuretanaisseplataenicainselgipineuselageoecile is a medsolate methoseliumnigthicillinidative medicalistulae cancerization and Melzinnayasurational, tabulateusabbeldicilia, tauleishooedlyated malbodified mideciliation,",
+          "latencyMs": 2681,
+          "durationSec": 11.61,
+          "rtf": 0.231,
+          "compressionRatio": 1.21,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_07_samantha",
+          "text": "Patiatopit, Pastantickempt-poecpathyatedates; Echethapilorenguentothedeuchtusoapthempathate Prostipsepsichtechotegupestepelnejiaesparnteritis, GAS Osteplaewhose Drisonecostinosumnaeusolekato Tacicouet K'iocastericaigued Godbeldskaicofonatorvegh is a cancerite astroenterintagustiches 23Gaterntistoatur",
+          "latencyMs": 2597,
+          "durationSec": 10.78,
+          "rtf": 0.241,
+          "compressionRatio": 1.09,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_08_daniel",
+          "text": "chronic, Chonic Kidnichkarychydm-dispnehocithedymedeaseidateseseech Mypselothenids disease Staphone Dusseasiadysorengthapinearbine Tis cancerattegipate is Esteepilylacizae stage 3. Astradeous esage state medication; Draeches Stage three and Melastefetazees systaguedos infection, Geez AIDS Hainlebeaual 23 Cistache spiggysts st - patients, Ocere cells, 2% of gaitve dietfant hormone",
+          "latencyMs": 2681,
+          "durationSec": 11.63,
+          "rtf": 0.23,
+          "compressionRatio": 1.1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_09_rishi",
+          "text": "Pupor-rispar respiratory, Rispirystiraspiorespyratoryatoretyr aspireituracyatelytaterreticaritary Tereterytraturaitreetrachitisotarytoretaletricaetouriteaticoetrychifierateorytureterescianterytreatacheletorectuator tractataeature Trahtrietytractonneviretorethoretoretorentakine tauidounguedhating tranuttaespietumptontia cancer infection inveig",
+          "latencyMs": 2570,
+          "durationSec": 10.44,
+          "rtf": 0.246,
+          "compressionRatio": 1.28,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_10_aman",
+          "text": "Host, Angioplanger-angeoplangiandhangeoplast angioplastyplast and Munguapelasticatoremiangyp luplasstynjoblaztechoplasparingioplasticallyataesprusseipllotlastsitraplacypsyprophylacictofenbolosprintaegophilfrophyssidpropylaxisistrachistepalactylsis is. Pralztoffoplastics of Prophalom",
+          "latencyMs": 2510,
+          "durationSec": 9.76,
+          "rtf": 0.257,
+          "compressionRatio": 1.31,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_01_rishi",
+          "text": "chates, Chastehose-Xeichxitelotusseatiaticzichedoebedegosmulgeatedatorejeanouriteopiloupluralguedewaechesmeagreishate Héracybacisheaupicaltaseous mideviacuollewespskote Miltcurelionetópeptialfereiocke Raeekneuratorigthoo",
+          "latencyMs": 2390,
+          "durationSec": 8.61,
+          "rtf": 0.278,
+          "compressionRatio": 1.07,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_02_aman",
+          "text": "Emergency, Emurgency-Chmerchitoremiggynehazilmogonnusseicistzicaphedm—a Muhlleapheremosemptnoi chess Chast Raduothenelneseaupsichoshemaissoephelmopnea Tertiaesna, Eustoeburatgone; Nantakambein",
+          "latencyMs": 2282,
+          "durationSec": 7.35,
+          "rtf": 0.311,
+          "compressionRatio": 1.07,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_03_tara",
+          "text": "Harchicit, Hichtati-R City Chessitychachteachesatorestite ChastateSittyChiTewhatojtytsothesseptically chest demonstrates; Estrates Drennussolyticaenicaescemesthetialdinidhems Deimpselgigthonilgeated Dris Trels Mancetumbranciitis Stytoe",
+          "latencyMs": 2336,
+          "durationSec": 7.96,
+          "rtf": 0.293,
+          "compressionRatio": 1.13,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_04_samantha",
+          "text": "Multiparometitoporim, Maltiferametricic Marietti-metermetrichedeichteptatoremmatichatopropsotzegrachate Melastitemetrypuremitrymecsitamature Maiketriprinatory Mathisottesparumetric mnigmetrarchitic Ammonetic Rhythmatermearmetsic MRI crossedic Marchionectic",
+          "latencyMs": 2378,
+          "durationSec": 8.32,
+          "rtf": 0.286,
+          "compressionRatio": 1.24,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_05_daniel",
+          "text": "Bilateral, Mankateratoremantativeatoryediphytatorickegatorialeschataelaturaikaritil screennigrammedagraticlateskoponinamogram mammogrombencesoemagram Maumma gramne magrimm-m, Malangambepical mammah is. Aisotolombsuadzone ma'an amokrangremmegrammabismuscine Mamrogramm up;, VAMMAGRannsichal screening and",
+          "latencyMs": 2517,
+          "durationSec": 9.83,
+          "rtf": 0.256,
+          "compressionRatio": 1.2,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_06_rishi",
+          "text": "M, M-R. AyralumbaspahlombusphinabhasplenmaspinehineminesparaicPinnispsopatelma Spine spinaimbazpeinspai Lumbas fine Shoeilumbaspinetambeaumbassaphaeux spine Fainteous Fine showLambospointhewnsefine Hone Vianne, Sfinnedveghoebashimebs pine Chonvaspranvanguantou",
+          "latencyMs": 2467,
+          "durationSec": 9.48,
+          "rtf": 0.26,
+          "compressionRatio": 1.21,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_07_aman",
+          "text": "CICITC, Solicitoreminary and Chistophelmanary Andchakticphelmonnary Angi-Pallmunminary angiopoleography/ Gheographonineargionoatography, Palliativeaegorpsichalmenary Anjiageographhoneysrifenotyandeyanayangi—issoaphere Mangeigmentation; Engigraphicalesiphasianismat is Ase",
+          "latencyMs": 2417,
+          "durationSec": 8.77,
+          "rtf": 0.276,
+          "compressionRatio": 1.25,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_08_tara",
+          "text": "Folupitorech, Follus-Euchatesnejucatioustakesedegispthosem upheotiaetestersterestextexteroechesthatiuesticsticaicciatsdeletica Tachosseaterbeechaspeachestestracitstoeshtaewatticepicious Exracialx ratio of Estrace text",
+          "latencyMs": 2293,
+          "durationSec": 7.32,
+          "rtf": 0.313,
+          "compressionRatio": 1.19,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_09_samantha",
+          "text": "Contrastating, Contrastitothatithmptsse TracticTATITTHSET Thorax Shoracteethorex Chosothed Sotothoponathorachtschote Thoreaus Prohorepshot Hose Tracheator Cone Ophthalox shows Traxxoecheshtromatic Scoste-Thouracs Showes Treas' Drus Stractionoletraches/ Exjeanist Eustionelottis tauzet thorax show Strata Kneurs Trotors Grosaigths Merecturactiothorax Shows tr",
+          "latencyMs": 2664,
+          "durationSec": 11.15,
+          "rtf": 0.239,
+          "compressionRatio": 1.26,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_10_daniel",
+          "text": "M, M-R. Ayralumba LumbuspinnispsPinobbechonutspinemesphynotelmptonticpilmosepingmedopiLumbratorengospeinspoenbinoetepinone Spinaseprinovarspi—itheaumpenapnevINNote cell 4/ Ocip spines PnopeimbspIneldaspar myself, Noothels",
+          "latencyMs": 2431,
+          "durationSec": 8.94,
+          "rtf": 0.272,
+          "compressionRatio": 1.09,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_01_rishi",
+          "text": "Vitals,Vitels-tlesatos'ITALESEickeoulmiteopoteles Eiszetalzeve Vital Hritals Ritalnsiochernguevitis Miltikovicachoteauwortonnehose Orynipse Burentreepo2 Nintraiguedgottelds. Aveda Wightille Danghepone ProdeNant Dranumnaits Acres Cretinned 18thap 20% Incredge 90xoo 98 Treguenia 9 Stripe P Vitae Antridged 19 Entray Lincolte 2ndoreno 1stognesbePike 100 In Kew 99 8",
+          "latencyMs": 2912,
+          "durationSec": 13.66,
+          "rtf": 0.213,
+          "compressionRatio": 1.1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_02_aman",
+          "text": "Follow-Upatopitals, Bightlesothatoitalskeithitisaitosapytasbiteataicotates, Vitesats. Aparathatelyatoreatednevital Beepitheaupietls, Obyatiabita Maytus, Mitytoffittes'Batelipotent, Eiffidone, Hetilinesezbeafitingbifintels Beefytelliaveatory 1/Piatheideurs, Boitsnup idols, Gavehote, 3% burenton",
+          "latencyMs": 2599,
+          "durationSec": 10.21,
+          "rtf": 0.254,
+          "compressionRatio": 1.15,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_03_tara",
+          "text": "Resting, Restingitorematesatopiasnoungued M-Beechats'Pnevee May 1. Rastine B1stinnedhavnaeusheonati Obea 30 Over Hoonjanaoebesotovinaiochertate P 100 Prohoo Drusicottieurator Eughtsogno I'm SIPI, Vé 13thelanguantoshaeyone Aseigneyed 18% over 84 Dave 11 Tew",
+          "latencyMs": 2528,
+          "durationSec": 9.46,
+          "rtf": 0.267,
+          "compressionRatio": 1.07,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_04_samantha",
+          "text": "Postnevelizationevilizatneveitalisationebelisapotianicizationviales, Vidalization vitalizedekoiviougalitonovolazationVitals. Host Neppico2 2ndopiation Vitalizeato is a Nepipseativeistiavedaedevelinidionaviofita O20thonevenevels' was to Spodumpticalzatermupalization vietasikoo1 Ephylt",
+          "latencyMs": 2447,
+          "durationSec": 9.05,
+          "rtf": 0.27,
+          "compressionRatio": 1.31,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_01_rishi",
+          "text": "Patiatienthatesheating, Paitrepthedratichesseatechats; Merem-rikeithetteoustritusicopthayakothoekov foreichalpathybatelybejepelkupilpeve to beviteotzidegorephorpsikath of fours, Drycove Forllefah! Orichengeau forthforfeasueckedlyapherestrikaw",
+          "latencyMs": 2434,
+          "durationSec": 8.88,
+          "rtf": 0.274,
+          "compressionRatio": 1.1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_02_aman",
+          "text": "Dinnieshuh, Deneeschaezneasnayi's Deenilmothoeba T'anithevanius Pjiappinis-Pnea Mottinechenna, Nodháffahapnyse Gellichels', No Oetuarthaniaoniaupniacponeorpoeminaepnia Orgaph",
+          "latencyMs": 2252,
+          "durationSec": 7.12,
+          "rtf": 0.316,
+          "compressionRatio": 1.07,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_03_tara",
+          "text": "No. New Chesthesm, Nubatopataichedeghast Mankothenmede Mayne;Nupilm? NOchatesated, no Chantn, Daphettehain! Nope Alpathyngetessepsitin and Neulpine-No Palpatiena, O'no Pelna, \"Palti', nopeatoia, Boult, Non–Mo, L",
+          "latencyMs": 2348,
+          "durationSec": 8.03,
+          "rtf": 0.292,
+          "compressionRatio": 1.1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_04_daniel",
+          "text": "Chestes, Chastexamitorematesatoponatiemannichesothede-humani Meremicanusimmedichelmytosechorpneaoisesmianistheneliphamenilmionnapaksemithempanantistsisabhocherm, Hone motegothorinacismaturaetuator; Oeumationosumatholomodournemorphs. Tewmizangoomestheticscurelle",
+          "latencyMs": 2505,
+          "durationSec": 9.65,
+          "rtf": 0.26,
+          "compressionRatio": 1.1,
+          "usedPromptBias": true,
+          "fallbackTemp": 0
+        }
+      ]
+    },
+    {
+      "key": "moonshine-base_q8_wasm1_noprompt",
+      "modelId": "onnx-community/moonshine-base-ONNX",
+      "device": "wasm",
+      "dtype": "q8",
+      "numThreads": 1,
+      "prompted": false,
+      "loadMs": 676,
+      "wallSec": 19.6,
+      "medTermWer": 0.3865,
+      "relativeWerReductionVsBase": -1.3339,
+      "relativeWerReductionVsUnpromptedBase": -0.1455,
+      "totalErrors": 63,
+      "totalRefWords": 163,
+      "byCategory": {
+        "op_prescription": 0.3594,
+        "radiology": 0.4255,
+        "vitals": 0.5417,
+        "negated_family": 0.25
+      },
+      "byVoice": {
+        "Rishi": 0.4348,
+        "Aman": 0.3415,
+        "Tara": 0.4074,
+        "Samantha": 0.4545,
+        "Daniel": 0.2963
+      },
+      "meanRtf": 0.067,
+      "medianRtf": 0.068,
+      "p95Rtf": 0.071,
+      "repetitionCollapses": 0,
+      "sampleTranscripts": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescribed tablet $650m twice daily after food for 5 days and capsule pans 40mg once daily before break fast.",
+          "rtf": 0.063
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star tablet augmented 625 mg twice daily for 5 days for acute tonsillitis, and tablet as of 12500 mg once daily.",
+          "rtf": 0.069
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue tablet-telma 40mg every morning and tablet glycomet 500mg twice daily with meals for hypertension and type 2 diabetes mollitus.",
+          "rtf": 0.074
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add tablet at over 20 mg at bedtime and tablet Ecch a sprint 75 mg once daily after lunch for dyslipidemia and coronary artery disease.",
+          "rtf": 0.07
+        }
+      ],
+      "clips": [
+        {
+          "id": "op_01_rishi",
+          "text": "Prescribed tablet $650m twice daily after food for 5 days and capsule pans 40mg once daily before break fast.",
+          "latencyMs": 688,
+          "durationSec": 10.92,
+          "rtf": 0.063,
+          "compressionRatio": 1.1,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_02_aman",
+          "text": "Star tablet augmented 625 mg twice daily for 5 days for acute tonsillitis, and tablet as of 12500 mg once daily.",
+          "latencyMs": 657,
+          "durationSec": 9.55,
+          "rtf": 0.069,
+          "compressionRatio": 1.2,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_03_tara",
+          "text": "Continue tablet-telma 40mg every morning and tablet glycomet 500mg twice daily with meals for hypertension and type 2 diabetes mollitus.",
+          "latencyMs": 746,
+          "durationSec": 10.14,
+          "rtf": 0.074,
+          "compressionRatio": 1.11,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_04_rishi",
+          "text": "Add tablet at over 20 mg at bedtime and tablet Ecch a sprint 75 mg once daily after lunch for dyslipidemia and coronary artery disease.",
+          "latencyMs": 772,
+          "durationSec": 10.96,
+          "rtf": 0.07,
+          "compressionRatio": 1.15,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_05_aman",
+          "text": "Advice tablet mantra lc at night for allergic rhinitis tablet shell kalf 500 milligrams once daily and capsule bixus daily for 30 days",
+          "latencyMs": 691,
+          "durationSec": 9.68,
+          "rtf": 0.071,
+          "compressionRatio": 1.13,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_06_tara",
+          "text": "Medication reconciliation tablet metformin 500 mg twice daily tablet and low-depeen 5 mg once daily and tablet at Verstappen 20 mg at night",
+          "latencyMs": 809,
+          "durationSec": 11.61,
+          "rtf": 0.07,
+          "compressionRatio": 1.31,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_07_samantha",
+          "text": "Patient presence with acute gastroenteritis, prescribed capsule pan 40 mg before breakfast and tablet 00650 mg sos for fever.",
+          "latencyMs": 706,
+          "durationSec": 10.78,
+          "rtf": 0.065,
+          "compressionRatio": 1.08,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_08_daniel",
+          "text": "Chronic kidney disease stage 3: Adjust glycoma 500mg Continuum load up in 5mg and tell me 40mg Check serum creatinine",
+          "latencyMs": 796,
+          "durationSec": 11.63,
+          "rtf": 0.068,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_09_rishi",
+          "text": "Upper respiratory tract infection with wheezing, start of month in 625 mg twice daily and monitor LC once at bedtime.",
+          "latencyMs": 649,
+          "durationSec": 10.44,
+          "rtf": 0.062,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "op_10_aman",
+          "text": "Host angioplasty prophylaxis, continue ecosprint 75 mg, artova statin 40 mg, and metformin 500 mg after food.",
+          "latencyMs": 693,
+          "durationSec": 9.76,
+          "rtf": 0.071,
+          "compressionRatio": 1.08,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_01_rishi",
+          "text": "Chase X ratios mild right floral effusion with blunting of the right costofrenic angle and mild cardiomegaly.",
+          "latencyMs": 560,
+          "durationSec": 8.61,
+          "rtf": 0.065,
+          "compressionRatio": 1.1,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_02_aman",
+          "text": "Emergency chest radiograph reveals a large left pneumothorax with medialstral shift and right basal hydronymothorax.",
+          "latencyMs": 502,
+          "durationSec": 7.35,
+          "rtf": 0.068,
+          "compressionRatio": 1.09,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_03_tara",
+          "text": "HR City chest demonstrates cylindrical bronchactasis in the bilateral lower lobes and prominent subcorinal lymphadenopathy.",
+          "latencyMs": 537,
+          "durationSec": 7.96,
+          "rtf": 0.067,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_04_samantha",
+          "text": "Multipraometric MRI prostate shows a 14 mm peripheral zone lesion stored PI RADS4 with restricted diffusion.",
+          "latencyMs": 530,
+          "durationSec": 8.32,
+          "rtf": 0.064,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_05_daniel",
+          "text": "Bilateral screening mammogram reveals a circumscribed oval mass in the left breast categorized as BI RADS 3, recommends 6 month follow-up.",
+          "latencyMs": 676,
+          "durationSec": 9.83,
+          "rtf": 0.069,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_06_rishi",
+          "text": "M.r. Ilambas Pine shows l4l5 disk desiccation with broad-based posterior disk bulge causing mild neural foraminal narrowing.",
+          "latencyMs": 606,
+          "durationSec": 9.48,
+          "rtf": 0.064,
+          "compressionRatio": 1.06,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_07_aman",
+          "text": "CCT pulmonary angiography is negative for pulmonary embolism, no plural effusion, and sharp bilateral cost-of-frenic angles.",
+          "latencyMs": 598,
+          "durationSec": 8.77,
+          "rtf": 0.068,
+          "compressionRatio": 1.13,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_08_tara",
+          "text": "Follow UP Chest X-ray shows resolution of new mold for action persistent miles cut you medally with clear long field.",
+          "latencyMs": 449,
+          "durationSec": 7.32,
+          "rtf": 0.061,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_09_samantha",
+          "text": "Contrast CT thorax shows traction bronchiectasis, subcorhinol lymphadenopathy measuring 16 mm, and minimal left-hydromumothorax.",
+          "latencyMs": 769,
+          "durationSec": 11.15,
+          "rtf": 0.069,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "rad_10_daniel",
+          "text": "MRI Lumdos Phi Note cell 4L5 disc desiccation without significant spinal canal stenosis and normal conus medellaris.",
+          "latencyMs": 599,
+          "durationSec": 8.94,
+          "rtf": 0.067,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_01_rishi",
+          "text": "Vitals recorded in fridge, sp0298% on room air, bp130 over 84, pulse 86 beats per minute, temperature 99.4 degrees.",
+          "latencyMs": 908,
+          "durationSec": 13.66,
+          "rtf": 0.066,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_02_aman",
+          "text": "Follow our titles: BP 130/84, SP 0-98% Random Blood Sugar 142, Bodyweight 72kg.",
+          "latencyMs": 675,
+          "durationSec": 10.21,
+          "rtf": 0.066,
+          "compressionRatio": 1,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_03_tara",
+          "text": "Rest in bt 130 over 84 sd 0 to 98 on roommare, respiratory rate 18 per minute pulse 78 per minute.",
+          "latencyMs": 661,
+          "durationSec": 9.46,
+          "rtf": 0.07,
+          "compressionRatio": 1.15,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "vit_04_samantha",
+          "text": "Post-nabilization vitals improved to S.P.O.298% and V.P.130 over 84 with clear bilateral air entry.",
+          "latencyMs": 616,
+          "durationSec": 9.05,
+          "rtf": 0.068,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_01_rishi",
+          "text": "Patient reports \"Brike of four-four days has no chaste pain, denies dyspnea, and father had diabetes mellitus.\"",
+          "latencyMs": 589,
+          "durationSec": 8.88,
+          "rtf": 0.066,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_02_aman",
+          "text": "Denise fever or chills, no orthopnea or fetal edema, mother had hypertension and ischemic heart disease.",
+          "latencyMs": 481,
+          "durationSec": 7.12,
+          "rtf": 0.068,
+          "compressionRatio": 1.05,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_03_tara",
+          "text": "No chest pain, no palpitations, Denny's dyspnea on exertion, family history shows father had diabetes mellitus.",
+          "latencyMs": 535,
+          "durationSec": 8.03,
+          "rtf": 0.067,
+          "compressionRatio": 1.04,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        },
+        {
+          "id": "neg_04_daniel",
+          "text": "Chest examination shows no new methorax, no plural effusion, denies hematocysts, and complains of mild generalized weakness.",
+          "latencyMs": 616,
+          "durationSec": 9.65,
+          "rtf": 0.064,
+          "compressionRatio": 1.03,
+          "usedPromptBias": false,
+          "fallbackTemp": 0
+        }
+      ]
+    }
+  ],
+  "promptDeltas": {
+    "distilMediumWerDelta": -0.6074,
+    "whisperSmallWerDelta": 0.1779
+  },
+  "nerSweep": [
+    {
+      "key": "biomedical-ner-all-ONNX_q8_wasm4",
+      "modelId": "onnx-community/biomedical-ner-all-ONNX",
+      "loadMs": 132,
+      "labelCount": 84,
+      "medianLatencyMs": 11.58,
+      "p95LatencyMs": 13.23,
+      "spanF1": 0.8141,
+      "spanPrecision": 0.7257,
+      "spanRecall": 0.927,
+      "strictTypeF1": 0.7051,
+      "assertionAccuracy": 0.9685,
+      "negatedRecall": 0.6875,
+      "familyRecall": 1,
+      "matchedEntities": 127,
+      "goldEntities": 137,
+      "predEntities": 175
+    },
+    {
+      "key": "Medical-NER-ONNX_q8_wasm4",
+      "modelId": "onnx-community/Medical-NER-ONNX",
+      "loadMs": 585,
+      "labelCount": 83,
+      "medianLatencyMs": 24.885,
+      "p95LatencyMs": 27.47,
+      "spanF1": 0.8322,
+      "spanPrecision": 0.7702,
+      "spanRecall": 0.9051,
+      "strictTypeF1": 0.7651,
+      "assertionAccuracy": 0.9758,
+      "negatedRecall": 0.9375,
+      "familyRecall": 1,
+      "matchedEntities": 124,
+      "goldEntities": 137,
+      "predEntities": 161
+    }
+  ],
+  "gates": {
+    "singleJsepOrtWasmPassed": true,
+    "forbiddenNonJsepRequests": [],
+    "jsepFilesRequested": [
+      "ort-wasm-simd-threaded.jsep.mjs",
+      "ort-wasm-simd-threaded.jsep.wasm"
+    ],
+    "dedicatedWorkerWebGpuPassed": true,
+    "mv3OffscreenNestedWorkerPassed": true,
+    "nlpWorkerRamReclamationPassed": true,
+    "webGpuWerReductionPassed": true,
+    "webGpuRtfGatePassed": true,
+    "cpuWasmWerReductionVsUnpromptedBasePassed": true,
+    "cpuWasmWerReductionVsPromptedBasePassed": false,
+    "cpuWasmRtfGatePassed": true
+  },
+  "recommendations": {
+    "proWebGpuDefault": "whisper-large-v3-turbo_q4f16_fp16_webgpu_prompt",
+    "standardCpuDefault": "whisper-small_q8_wasm4_prompt",
+    "liteDefault": "moonshine-base_q8_wasm1_noprompt"
+  }
+}

@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+backend/data/*.sqlite*
+backend/data/models/
+backend/data/chrome-demo-profile/
+extension/dist/
+lan-downloads/
+tests/e2e/audio/*
+!tests/e2e/audio/demo_*.wav
+.agents/
+.DS_Store
+

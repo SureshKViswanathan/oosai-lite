@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily OOSAI-Lite Online SQLite Backup Timer
+
+[Timer]
+OnCalendar=*-*-* 02:15:00
+RandomizedDelaySec=10m
+Persistent=true
+Unit=oosai-lite-backup.service
+
+[Install]
+WantedBy=timers.target

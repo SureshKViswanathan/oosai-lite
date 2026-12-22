@@ -1,0 +1,3184 @@
+{
+  "packKey": "orthopedics",
+  "displayName": "Orthopedics",
+  "enabled": 1,
+  "source": "builtin",
+  "description": "Curated Orthopedics, Trauma, Fractures, Spine, Sports Medicine & Arthroplasty Lexicon with ICD-10 & RadLex Metadata",
+  "promptTerms": [
+    "osteoarthritis",
+    "rheumatoid arthritis",
+    "spondylolisthesis",
+    "spondylosis",
+    "meniscus",
+    "arthroscopy",
+    "arthroplasty",
+    "osteoporosis",
+    "osteomyelitis",
+    "tendinopathy",
+    "epicondylitis",
+    "radiculopathy",
+    "acetabulum",
+    "chondromalacia",
+    "crepitus",
+    "ligament",
+    "intertrochanteric",
+    "scaphoid",
+    "compartment syndrome"
+  ],
+  "exactRules": [
+    {
+      "from": "osteo arthritis",
+      "to": "osteoarthritis",
+      "entityType": "PROBLEM",
+      "code": "M19.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "arthro scopy",
+      "to": "arthroscopy",
+      "entityType": "TEST"
+    },
+    {
+      "from": "arthro plasty",
+      "to": "arthroplasty",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "osteo porosis",
+      "to": "osteoporosis",
+      "entityType": "PROBLEM",
+      "code": "M81.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "osteo myelitis",
+      "to": "osteomyelitis",
+      "entityType": "PROBLEM",
+      "code": "M86.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "spondy lolisthesis",
+      "to": "spondylolisthesis",
+      "entityType": "PROBLEM",
+      "code": "M43.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "osteo penia",
+      "to": "osteopenia",
+      "entityType": "PROBLEM",
+      "code": "M85.80",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "osteo malacia",
+      "to": "osteomalacia",
+      "entityType": "PROBLEM",
+      "code": "M83.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "osteo necroses",
+      "to": "osteonecrosis",
+      "entityType": "PROBLEM",
+      "code": "M87.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "osteo necrosis",
+      "to": "osteonecrosis",
+      "entityType": "PROBLEM",
+      "code": "M87.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "chondro malacia",
+      "to": "chondromalacia",
+      "entityType": "PROBLEM",
+      "code": "M22.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "tendino pathy",
+      "to": "tendinopathy",
+      "entityType": "PROBLEM",
+      "code": "M76.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "epi condylitis",
+      "to": "epicondylitis",
+      "entityType": "PROBLEM",
+      "code": "M77.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "radiculo pathy",
+      "to": "radiculopathy",
+      "entityType": "PROBLEM",
+      "code": "M54.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "myelo pathy",
+      "to": "myelopathy",
+      "entityType": "PROBLEM",
+      "code": "G95.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "inter trochanteric",
+      "to": "intertrochanteric",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "sub trochanteric",
+      "to": "subtrochanteric",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "hemi arthroplasty",
+      "to": "hemiarthroplasty",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "lamin ectomy",
+      "to": "laminectomy",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "disce ctomy",
+      "to": "discectomy",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "micro discectomy",
+      "to": "microdiscectomy",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "vertebro plasty",
+      "to": "vertebroplasty",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "kypho plasty",
+      "to": "kyphoplasty",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "fasci otomy",
+      "to": "fasciotomy",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "debride ment",
+      "to": "debridement",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "sub luxation",
+      "to": "subluxation",
+      "entityType": "PROBLEM"
+    },
+    {
+      "from": "mal union",
+      "to": "malunion",
+      "entityType": "PROBLEM",
+      "code": "M84.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "meta carpal",
+      "to": "metacarpal",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "meta tarsal",
+      "to": "metatarsal",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "acromio clavicular",
+      "to": "acromioclavicular",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "sterno clavicular",
+      "to": "sternoclavicular",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "supra spinatus",
+      "to": "supraspinatus",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "infra spinatus",
+      "to": "infraspinatus",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "sub scapularis",
+      "to": "subscapularis",
+      "entityType": "ANATOMY"
+    },
+    {
+      "from": "teno synovitis",
+      "to": "tenosynovitis",
+      "entityType": "PROBLEM",
+      "code": "M65.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "plantar fasciitis",
+      "to": "plantar fasciitis",
+      "entityType": "PROBLEM",
+      "code": "M72.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "ankylosing spondy litis",
+      "to": "ankylosing spondylitis",
+      "entityType": "PROBLEM",
+      "code": "M45.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "alendro nate",
+      "to": "Alendronate",
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "from": "zole dronic",
+      "to": "Zoledronic",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "teri paratide",
+      "to": "Teriparatide",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "diacer ein",
+      "to": "Diacerein",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "gluco samine",
+      "to": "Glucosamine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "thio colchicoside",
+      "to": "Thiocolchicoside",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "tizani dine",
+      "to": "Tizanidine",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "arthro desis",
+      "to": "arthrodesis",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "osteo tomy",
+      "to": "osteotomy",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "syno vectomy",
+      "to": "synovectomy",
+      "entityType": "TREATMENT"
+    },
+    {
+      "from": "chondro calcinosis",
+      "to": "chondrocalcinosis",
+      "entityType": "PROBLEM",
+      "code": "M11.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "peri arthritis",
+      "to": "periarthritis",
+      "entityType": "PROBLEM",
+      "code": "M75.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "calcaneal spur",
+      "to": "calcaneal spur",
+      "entityType": "PROBLEM",
+      "code": "M77.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "from": "scoliosis cobb",
+      "to": "Cobb angle",
+      "entityType": "MEASUREMENT"
+    }
+  ],
+  "canonicalTerms": [
+    {
+      "term": "osteoarthritis",
+      "hints": [
+        "knee",
+        "hip",
+        "joint",
+        "space",
+        "narrowing",
+        "osteophyte"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M19.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "arthroscopy",
+      "hints": [
+        "knee",
+        "shoulder",
+        "meniscus",
+        "ligament",
+        "joint"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "arthroplasty",
+      "hints": [
+        "replacement",
+        "knee",
+        "hip",
+        "prosthesis",
+        "joint"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "osteoporosis",
+      "hints": [
+        "bone",
+        "density",
+        "dexa",
+        "fracture",
+        "calcium"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M81.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "osteomyelitis",
+      "hints": [
+        "bone",
+        "infection",
+        "marrow",
+        "mri",
+        "antibiotic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M86.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tendinopathy",
+      "hints": [
+        "tendon",
+        "rotator",
+        "cuff",
+        "achilles",
+        "shoulder"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M76.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "epicondylitis",
+      "hints": [
+        "elbow",
+        "lateral",
+        "medial",
+        "tenderness",
+        "pain"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M77.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "radiculopathy",
+      "hints": [
+        "spine",
+        "nerve",
+        "root",
+        "lumbar",
+        "cervical",
+        "disc"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M54.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "acetabulum",
+      "hints": [
+        "hip",
+        "pelvis",
+        "fracture",
+        "femoral",
+        "head"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "chondromalacia",
+      "hints": [
+        "patella",
+        "cartilage",
+        "knee",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M22.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "meniscus",
+      "hints": [
+        "tear",
+        "medial",
+        "lateral",
+        "knee",
+        "mri"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "crepitus",
+      "hints": [
+        "joint",
+        "knee",
+        "movement",
+        "palpation"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "scoliosis",
+      "hints": [
+        "spine",
+        "curvature",
+        "thoracic",
+        "lumbar"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M41.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bursitis",
+      "hints": [
+        "shoulder",
+        "hip",
+        "knee",
+        "swelling",
+        "pain"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M71.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "clavicle",
+      "hints": [
+        "collarbone",
+        "fracture",
+        "acromioclavicular",
+        "sling"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "scapula",
+      "hints": [
+        "glenoid",
+        "acromion",
+        "shoulder",
+        "winging"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "acromion",
+      "hints": [
+        "impingement",
+        "subacromial",
+        "shoulder",
+        "clavicle"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "glenoid",
+      "hints": [
+        "labrum",
+        "bankart",
+        "dislocation",
+        "shoulder"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "humerus",
+      "hints": [
+        "shaft",
+        "proximal",
+        "supracondylar",
+        "radial"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "olecranon",
+      "hints": [
+        "elbow",
+        "fracture",
+        "bursitis",
+        "ulna"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "radius",
+      "hints": [
+        "distal",
+        "colles",
+        "wrist",
+        "fracture"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "ulna",
+      "hints": [
+        "styloid",
+        "olecranon",
+        "forearm",
+        "monteggia"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "scaphoid",
+      "hints": [
+        "snuffbox",
+        "tenderness",
+        "wrist",
+        "avascular"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "lunate",
+      "hints": [
+        "kienbock",
+        "carpal",
+        "dislocation",
+        "wrist"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "metacarpal",
+      "hints": [
+        "boxer",
+        "hand",
+        "fracture",
+        "knuckle"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "phalanx",
+      "hints": [
+        "finger",
+        "toe",
+        "mallet",
+        "fracture"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "femoral head",
+      "hints": [
+        "avascular",
+        "necrosis",
+        "hip",
+        "acetabulum"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "femoral neck",
+      "hints": [
+        "fracture",
+        "garden",
+        "hemiarthroplasty",
+        "hip"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "intertrochanteric",
+      "hints": [
+        "fracture",
+        "hip",
+        "dhs",
+        "proximal"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "subtrochanteric",
+      "hints": [
+        "femur",
+        "fracture",
+        "nail",
+        "hip"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "femur",
+      "hints": [
+        "shaft",
+        "fracture",
+        "intramedullary",
+        "condyle"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "patella",
+      "hints": [
+        "kneecap",
+        "dislocation",
+        "chondromalacia",
+        "tendon"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "tibial plateau",
+      "hints": [
+        "schatzker",
+        "knee",
+        "fracture",
+        "ct"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "tibia",
+      "hints": [
+        "shaft",
+        "plafond",
+        "pilon",
+        "fracture"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "fibula",
+      "hints": [
+        "lateral",
+        "malleolus",
+        "ankle",
+        "maissoneuve"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "medial malleolus",
+      "hints": [
+        "ankle",
+        "bimalleolar",
+        "fracture",
+        "deltoid"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "lateral malleolus",
+      "hints": [
+        "ankle",
+        "weber",
+        "fracture",
+        "fibula"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "talus",
+      "hints": [
+        "hawkins",
+        "ankle",
+        "neck",
+        "avascular"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "calcaneus",
+      "hints": [
+        "heel",
+        "bohler",
+        "fracture",
+        "fall"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "navicular",
+      "hints": [
+        "foot",
+        "arch",
+        "accessory",
+        "fracture"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "metatarsal",
+      "hints": [
+        "jones",
+        "march",
+        "stress",
+        "foot"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "sacrum",
+      "hints": [
+        "sacroiliac",
+        "pelvis",
+        "insufficiency",
+        "fracture"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "coccyx",
+      "hints": [
+        "coccydynia",
+        "tailbone",
+        "pain",
+        "sitting"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "supraspinatus",
+      "hints": [
+        "rotator",
+        "cuff",
+        "tear",
+        "tendinopathy"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "infraspinatus",
+      "hints": [
+        "rotator",
+        "cuff",
+        "external",
+        "rotation"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "subscapularis",
+      "hints": [
+        "rotator",
+        "cuff",
+        "internal",
+        "lift-off"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "achilles tendon",
+      "hints": [
+        "thompson",
+        "heel",
+        "rupture",
+        "tendinopathy"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "colles fracture",
+      "hints": [
+        "distal",
+        "radius",
+        "dinner",
+        "fork"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S52.539",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "smith fracture",
+      "hints": [
+        "volar",
+        "tilt",
+        "distal",
+        "radius"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S52.549",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "barton fracture",
+      "hints": [
+        "intra-articular",
+        "distal",
+        "radius",
+        "volar"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S52.569",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "monteggia fracture",
+      "hints": [
+        "proximal",
+        "ulna",
+        "radial",
+        "head"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S52.209",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "galeazzi fracture",
+      "hints": [
+        "distal",
+        "radius",
+        "druj",
+        "dislocation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S52.309",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bennett fracture",
+      "hints": [
+        "thumb",
+        "metacarpal",
+        "intra-articular",
+        "base"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S62.213",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "boxer fracture",
+      "hints": [
+        "fifth",
+        "metacarpal",
+        "neck",
+        "punch"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S62.336",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "greenstick fracture",
+      "hints": [
+        "pediatric",
+        "incomplete",
+        "forearm",
+        "cast"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S52.90",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "supracondylar fracture",
+      "hints": [
+        "humerus",
+        "pediatric",
+        "elbow",
+        "gartland"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S42.419",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "comminuted fracture",
+      "hints": [
+        "fragments",
+        "fixation",
+        "high",
+        "energy"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "spiral fracture",
+      "hints": [
+        "twisting",
+        "torsion",
+        "tibia",
+        "shaft"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "stress fracture",
+      "hints": [
+        "march",
+        "metatarsal",
+        "tibia",
+        "bone"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M84.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "malunion",
+      "hints": [
+        "angulation",
+        "deformity",
+        "osteotomy",
+        "fracture"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M84.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nonunion",
+      "hints": [
+        "persistent",
+        "fracture",
+        "line",
+        "graft"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M84.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "compartment syndrome",
+      "hints": [
+        "fasciotomy",
+        "tense",
+        "stretch",
+        "pain"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T79.A0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "fat embolism",
+      "hints": [
+        "petechiae",
+        "hypoxia",
+        "femur",
+        "confusion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T79.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subluxation",
+      "hints": [
+        "partial",
+        "dislocation",
+        "joint",
+        "patella"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "shoulder dislocation",
+      "hints": [
+        "anterior",
+        "axillary",
+        "reduction",
+        "bankart"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S43.006",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "acromioclavicular separation",
+      "hints": [
+        "rockwood",
+        "clavicle",
+        "piano",
+        "key"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S43.109",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "rheumatoid arthritis",
+      "hints": [
+        "morning",
+        "stiffness",
+        "mcp",
+        "methotrexate"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M06.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "psoriatic arthritis",
+      "hints": [
+        "dactylitis",
+        "pencil-in-cup",
+        "nail",
+        "psoriasis"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L40.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ankylosing spondylitis",
+      "hints": [
+        "hla-b27",
+        "sacroiliitis",
+        "bamboo",
+        "morning"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M45.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "reactive arthritis",
+      "hints": [
+        "conjunctivitis",
+        "urethritis",
+        "hla-b27",
+        "joint"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M02.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "osteopenia",
+      "hints": [
+        "t-score",
+        "dexa",
+        "calcium",
+        "vitamin"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M85.80",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "osteonecrosis",
+      "hints": [
+        "avascular",
+        "femoral",
+        "head",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M87.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anterior cruciate ligament",
+      "hints": [
+        "acl",
+        "lachman",
+        "pivot",
+        "knee"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "posterior cruciate ligament",
+      "hints": [
+        "pcl",
+        "posterior",
+        "drawer",
+        "knee"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "medial collateral ligament",
+      "hints": [
+        "mcl",
+        "valgus",
+        "stress",
+        "knee"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "lateral collateral ligament",
+      "hints": [
+        "lcl",
+        "varus",
+        "stress",
+        "knee"
+      ],
+      "entityType": "ANATOMY"
+    },
+    {
+      "term": "rotator cuff tear",
+      "hints": [
+        "supraspinatus",
+        "impingement",
+        "abduction",
+        "mri"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M75.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "adhesive capsulitis",
+      "hints": [
+        "frozen",
+        "shoulder",
+        "external",
+        "rotation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M75.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "frozen shoulder",
+      "hints": [
+        "stiffness",
+        "capsulitis",
+        "physiotherapy",
+        "diabetes"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M75.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lateral epicondylitis",
+      "hints": [
+        "tennis",
+        "elbow",
+        "cozen",
+        "extensor"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M77.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "medial epicondylitis",
+      "hints": [
+        "golfer",
+        "elbow",
+        "flexor",
+        "tenderness"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M77.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "carpal tunnel syndrome",
+      "hints": [
+        "median",
+        "nerve",
+        "phalen",
+        "tinel"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G56.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cubital tunnel syndrome",
+      "hints": [
+        "ulnar",
+        "nerve",
+        "elbow",
+        "claw"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G56.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "trigger finger",
+      "hints": [
+        "stenosing",
+        "tenosynovitis",
+        "locking",
+        "pulley"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M65.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "dupuytren contracture",
+      "hints": [
+        "palmar",
+        "fascia",
+        "ring",
+        "finger"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M72.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ganglion cyst",
+      "hints": [
+        "wrist",
+        "dorsal",
+        "transillumination",
+        "aspiration"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M67.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "plantar fasciitis",
+      "hints": [
+        "heel",
+        "pain",
+        "morning",
+        "calcaneal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M72.2",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hallux valgus",
+      "hints": [
+        "bunion",
+        "first",
+        "metatarsal",
+        "toe"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M20.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pes planus",
+      "hints": [
+        "flatfoot",
+        "medial",
+        "arch",
+        "orthotic"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M21.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "kyphosis",
+      "hints": [
+        "thoracic",
+        "scheuermann",
+        "wedge",
+        "spine"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M40.209",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cervical spondylosis",
+      "hints": [
+        "neck",
+        "pain",
+        "radiculopathy",
+        "osteophytes"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M47.812",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lumbar spondylosis",
+      "hints": [
+        "low",
+        "back",
+        "degenerative",
+        "disc"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M47.816",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "myelopathy",
+      "hints": [
+        "cord",
+        "compression",
+        "hyperreflexia",
+        "hoffmann"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G95.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sciatica",
+      "hints": [
+        "radiating",
+        "leg",
+        "slr",
+        "l5"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M54.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "coccydynia",
+      "hints": [
+        "tailbone",
+        "pain",
+        "cushion",
+        "coccyx"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M53.3",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "osgood-schlatter",
+      "hints": [
+        "tibial",
+        "tubercle",
+        "adolescent",
+        "knee"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M92.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "perthes disease",
+      "hints": [
+        "femoral",
+        "epiphysis",
+        "pediatric",
+        "limp"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M91.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "developmental dysplasia",
+      "hints": [
+        "hip",
+        "ortolani",
+        "barlow",
+        "pavlik"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q65.89",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "clubfoot",
+      "hints": [
+        "talipes",
+        "equinovarus",
+        "ponseti",
+        "cast"
+      ],
+      "entityType": "PROBLEM",
+      "code": "Q66.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "hemiarthroplasty",
+      "hints": [
+        "bipolar",
+        "femoral",
+        "neck",
+        "hip"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "total knee replacement",
+      "hints": [
+        "tkr",
+        "arthroplasty",
+        "osteoarthritis",
+        "prosthesis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "total hip replacement",
+      "hints": [
+        "thr",
+        "arthroplasty",
+        "acetabulum",
+        "prosthesis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "intramedullary nailing",
+      "hints": [
+        "femur",
+        "tibia",
+        "interlocking",
+        "fracture"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "external fixation",
+      "hints": [
+        "ilizarov",
+        "open",
+        "fracture",
+        "pins"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "laminectomy",
+      "hints": [
+        "decompression",
+        "stenosis",
+        "spine",
+        "canal"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "discectomy",
+      "hints": [
+        "herniation",
+        "radiculopathy",
+        "lumbar",
+        "nerve"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "microdiscectomy",
+      "hints": [
+        "lumbar",
+        "disc",
+        "prolapse",
+        "sciatica"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "spinal fusion",
+      "hints": [
+        "pedicle",
+        "screws",
+        "spondylolisthesis",
+        "cage"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "vertebroplasty",
+      "hints": [
+        "cement",
+        "compression",
+        "fracture",
+        "osteoporosis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "kyphoplasty",
+      "hints": [
+        "balloon",
+        "vertebral",
+        "collapse",
+        "cement"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "debridement",
+      "hints": [
+        "wound",
+        "necrotic",
+        "open",
+        "fracture"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "fasciotomy",
+      "hints": [
+        "compartment",
+        "syndrome",
+        "release",
+        "leg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "lachman test",
+      "hints": [
+        "acl",
+        "anterior",
+        "translation",
+        "knee"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "mcmurray test",
+      "hints": [
+        "meniscus",
+        "click",
+        "rotation",
+        "knee"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "phalen test",
+      "hints": [
+        "carpal",
+        "tunnel",
+        "paresthesia",
+        "wrist"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "tinel sign",
+      "hints": [
+        "nerve",
+        "percussion",
+        "tingling",
+        "carpal"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "spurling test",
+      "hints": [
+        "cervical",
+        "radiculopathy",
+        "foraminal",
+        "neck"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "straight leg raise",
+      "hints": [
+        "slr",
+        "lasegue",
+        "sciatica",
+        "disc"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "trendelenburg sign",
+      "hints": [
+        "gluteus",
+        "medius",
+        "pelvis",
+        "hip"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "Alendronate",
+      "hints": [
+        "bisphosphonate",
+        "osteoporosis",
+        "weekly",
+        "mg"
+      ],
+      "entityType": "TREATMENT",
+      "codeSystem": "NLEM"
+    },
+    {
+      "term": "Zoledronic acid",
+      "hints": [
+        "bisphosphonate",
+        "osteoporosis",
+        "iv",
+        "annual"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Teriparatide",
+      "hints": [
+        "anabolic",
+        "osteoporosis",
+        "subcutaneous",
+        "mcg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Denosumab",
+      "hints": [
+        "rankl",
+        "osteoporosis",
+        "subcutaneous",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Diacerein",
+      "hints": [
+        "osteoarthritis",
+        "glucosamine",
+        "joint",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Glucosamine",
+      "hints": [
+        "cartilage",
+        "osteoarthritis",
+        "chondroitin",
+        "knee"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Thiocolchicoside",
+      "hints": [
+        "muscle",
+        "relaxant",
+        "spasm",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Tizanidine",
+      "hints": [
+        "muscle",
+        "relaxant",
+        "spasm",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Chlorzoxazone",
+      "hints": [
+        "muscle",
+        "relaxant",
+        "spasm",
+        "pain"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Cyclobenzaprine",
+      "hints": [
+        "muscle",
+        "spasm",
+        "back",
+        "pain"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Baclofen",
+      "hints": [
+        "spasticity",
+        "muscle",
+        "relaxant",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Piroxicam",
+      "hints": [
+        "nsaid",
+        "arthritis",
+        "pain",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Indomethacin",
+      "hints": [
+        "gout",
+        "ankylosing",
+        "spondylitis",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Meloxicam",
+      "hints": [
+        "nsaid",
+        "osteoarthritis",
+        "pain",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Celecoxib",
+      "hints": [
+        "cox-2",
+        "arthritis",
+        "pain",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Trypsin chymotrypsin",
+      "hints": [
+        "edema",
+        "swelling",
+        "trauma",
+        "tablet"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "Serratiopeptidase",
+      "hints": [
+        "edema",
+        "inflammation",
+        "swelling",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "arthrodesis",
+      "hints": [
+        "fusion",
+        "ankle",
+        "subtalar",
+        "joint"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "osteotomy",
+      "hints": [
+        "high",
+        "tibial",
+        "realignment",
+        "varus"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "synovectomy",
+      "hints": [
+        "arthroscopic",
+        "pvns",
+        "rheumatoid",
+        "joint"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "chondrocalcinosis",
+      "hints": [
+        "pseudogout",
+        "cppd",
+        "meniscus",
+        "calcification"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M11.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "periarthritis shoulder",
+      "hints": [
+        "frozen",
+        "capsulitis",
+        "diabetic",
+        "stiffness"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M75.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "calcaneal spur",
+      "hints": [
+        "heel",
+        "plantar",
+        "fasciitis",
+        "radiograph"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M77.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cobb angle",
+      "hints": [
+        "scoliosis",
+        "degrees",
+        "spine",
+        "radiograph"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "risser sign",
+      "hints": [
+        "iliac",
+        "apophysis",
+        "skeletal",
+        "maturity"
+      ],
+      "entityType": "MEASUREMENT"
+    },
+    {
+      "term": "genu varum",
+      "hints": [
+        "bowlegs",
+        "varus",
+        "osteoarthritis",
+        "knee"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M21.169",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "genu valgum",
+      "hints": [
+        "knock-knees",
+        "valgus",
+        "q-angle",
+        "knee"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M21.069",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cubitus varus",
+      "hints": [
+        "gunstock",
+        "deformity",
+        "supracondylar",
+        "elbow"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M21.129",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "cubitus valgus",
+      "hints": [
+        "tardy",
+        "ulnar",
+        "nerve",
+        "palsy"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M21.029",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "coxa vara",
+      "hints": [
+        "neck-shaft",
+        "angle",
+        "hip",
+        "limp"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M21.159",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "slipped capital femoral",
+      "hints": [
+        "scfe",
+        "klein",
+        "adolescent",
+        "hip"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M93.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "transient synovitis",
+      "hints": [
+        "irritable",
+        "hip",
+        "effusion",
+        "pediatric"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M65.859",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "nursemaid elbow",
+      "hints": [
+        "pulled",
+        "radial",
+        "head",
+        "subluxation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S53.033",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "mallet finger",
+      "hints": [
+        "extensor",
+        "avulsion",
+        "dip",
+        "splint"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M20.019",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "boutonniere deformity",
+      "hints": [
+        "central",
+        "slip",
+        "pip",
+        "flexion"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M20.029",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "swan-neck deformity",
+      "hints": [
+        "pip",
+        "hyperextension",
+        "dip",
+        "rheumatoid"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M20.039",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "gamekeeper thumb",
+      "hints": [
+        "ulnar",
+        "collateral",
+        "mcp",
+        "ligament"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S63.439",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "jersey finger",
+      "hints": [
+        "fdp",
+        "avulsion",
+        "ring",
+        "finger"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S66.129",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "felon",
+      "hints": [
+        "pulp",
+        "space",
+        "abscess",
+        "fingertip"
+      ],
+      "entityType": "PROBLEM",
+      "code": "L03.019",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "kanavel signs",
+      "hints": [
+        "flexor",
+        "tenosynovitis",
+        "fusiform",
+        "finger"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "kienbock disease",
+      "hints": [
+        "lunate",
+        "avascular",
+        "necrosis",
+        "wrist"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M93.1",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "preiser disease",
+      "hints": [
+        "scaphoid",
+        "avascular",
+        "necrosis",
+        "wrist"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M87.839",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "kohler disease",
+      "hints": [
+        "tarsal",
+        "navicular",
+        "osteochondrosis",
+        "foot"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M92.60",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "freiberg infraction",
+      "hints": [
+        "second",
+        "metatarsal",
+        "head",
+        "foot"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M92.70",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sever disease",
+      "hints": [
+        "calcaneal",
+        "apophysitis",
+        "heel",
+        "pediatric"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M92.60",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "sinding-larsen-johansson",
+      "hints": [
+        "inferior",
+        "pole",
+        "patella",
+        "traction"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M92.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "haglund deformity",
+      "hints": [
+        "pump",
+        "bump",
+        "calcaneal",
+        "retrocalcaneal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M77.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "lisfranc injury",
+      "hints": [
+        "tarsometatarsal",
+        "midfoot",
+        "fleck",
+        "sign"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S93.329",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "jones fracture",
+      "hints": [
+        "fifth",
+        "metatarsal",
+        "metaphyseal",
+        "diaphyseal"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S92.356",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pilon fracture",
+      "hints": [
+        "tibial",
+        "plafond",
+        "intra-articular",
+        "ankle"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S82.879",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "bimalleolar fracture",
+      "hints": [
+        "medial",
+        "lateral",
+        "ankle",
+        "orif"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S82.849",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "trimalleolar fracture",
+      "hints": [
+        "posterior",
+        "malleolus",
+        "ankle",
+        "fixation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S82.859",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "maisonneuve fracture",
+      "hints": [
+        "proximal",
+        "fibula",
+        "syndesmosis",
+        "ankle"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S82.409",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tillaux fracture",
+      "hints": [
+        "anterolateral",
+        "distal",
+        "tibia",
+        "adolescent"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S82.399",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "triplane fracture",
+      "hints": [
+        "salter-harris",
+        "distal",
+        "tibia",
+        "ct"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S89.199",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "salter-harris",
+      "hints": [
+        "physeal",
+        "growth",
+        "plate",
+        "fracture"
+      ],
+      "entityType": "PROBLEM"
+    },
+    {
+      "term": "essex-lopresti",
+      "hints": [
+        "radial",
+        "head",
+        "interosseous",
+        "druj"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S52.129",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "terrible triad elbow",
+      "hints": [
+        "coronoid",
+        "radial",
+        "head",
+        "dislocation"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S53.109",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "holstein-lewis fracture",
+      "hints": [
+        "distal",
+        "humerus",
+        "radial",
+        "nerve"
+      ],
+      "entityType": "PROBLEM",
+      "code": "S42.359",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "radial nerve palsy",
+      "hints": [
+        "wrist",
+        "drop",
+        "humerus",
+        "cock-up"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G56.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ulnar nerve entrapment",
+      "hints": [
+        "froment",
+        "wartenberg",
+        "claw",
+        "cubital"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G56.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "anterior interosseous",
+      "hints": [
+        "ok",
+        "sign",
+        "median",
+        "nerve"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G56.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "posterior interosseous",
+      "hints": [
+        "finger",
+        "drop",
+        "radial",
+        "arcade"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G56.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "meralgia paresthetica",
+      "hints": [
+        "lateral",
+        "femoral",
+        "cutaneous",
+        "thigh"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G57.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "tarsal tunnel syndrome",
+      "hints": [
+        "posterior",
+        "tibial",
+        "nerve",
+        "sole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G57.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "common peroneal palsy",
+      "hints": [
+        "foot",
+        "drop",
+        "fibular",
+        "neck"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G57.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "piriformis syndrome",
+      "hints": [
+        "sciatic",
+        "buttock",
+        "fair",
+        "test"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G57.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "greater trochanteric pain",
+      "hints": [
+        "gluteus",
+        "medius",
+        "bursitis",
+        "hip"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M70.60",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "ilio-tibial band",
+      "hints": [
+        "itb",
+        "lateral",
+        "knee",
+        "ober"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M76.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pes anserine bursitis",
+      "hints": [
+        "medial",
+        "proximal",
+        "tibia",
+        "knee"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M70.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "patellofemoral pain",
+      "hints": [
+        "anterior",
+        "knee",
+        "stairs",
+        "chondromalacia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M22.2X9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "patellar tendinopathy",
+      "hints": [
+        "jumper",
+        "knee",
+        "inferior",
+        "pole"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M76.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "prepatellar bursitis",
+      "hints": [
+        "housemaid",
+        "knee",
+        "swelling",
+        "aspiration"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M70.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "olecranon bursitis",
+      "hints": [
+        "student",
+        "elbow",
+        "fluctuant",
+        "swelling"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M70.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "subacromial impingement",
+      "hints": [
+        "neer",
+        "hawkins",
+        "painful",
+        "arc"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M75.40",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "calcific tendinitis",
+      "hints": [
+        "supraspinatus",
+        "calcium",
+        "hydroxyapatite",
+        "shoulder"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M75.30",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "biceps tendinopathy",
+      "hints": [
+        "speed",
+        "yergason",
+        "groove",
+        "shoulder"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M75.20",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "multidirectional instability",
+      "hints": [
+        "sulcus",
+        "sign",
+        "shoulder",
+        "hyperlaxity"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M25.319",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "complex regional pain",
+      "hints": [
+        "crps",
+        "allodynia",
+        "sudeck",
+        "osteopenia"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G90.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "heterotopic ossification",
+      "hints": [
+        "myositis",
+        "ossificans",
+        "indomethacin",
+        "elbow"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M61.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "reflex sympathetic dystrophy",
+      "hints": [
+        "crps",
+        "vasomotor",
+        "edema",
+        "pain"
+      ],
+      "entityType": "PROBLEM",
+      "code": "G90.50",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "volkmann ischemic contracture",
+      "hints": [
+        "compartment",
+        "supracondylar",
+        "forearm",
+        "flexor"
+      ],
+      "entityType": "PROBLEM",
+      "code": "T79.6XXA",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "pseudoarthrosis",
+      "hints": [
+        "nonunion",
+        "false",
+        "joint",
+        "graft"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M96.0",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "kyphoscoliosis",
+      "hints": [
+        "spine",
+        "deformity",
+        "pulmonary",
+        "restrictive"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M41.9",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "scheuermann kyphosis",
+      "hints": [
+        "thoracic",
+        "wedging",
+        "schmorl",
+        "adolescent"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M42.00",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "diffuse idiopathic skeletal",
+      "hints": [
+        "dish",
+        "flowing",
+        "ossification",
+        "anterior"
+      ],
+      "entityType": "PROBLEM",
+      "code": "M48.10",
+      "codeSystem": "ICD-10"
+    },
+    {
+      "term": "foraminotomy",
+      "hints": [
+        "nerve",
+        "root",
+        "decompression",
+        "cervical"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "corpectomy",
+      "hints": [
+        "vertebral",
+        "body",
+        "cage",
+        "cervical"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "acdf",
+      "hints": [
+        "anterior",
+        "cervical",
+        "discectomy",
+        "fusion"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "tlif",
+      "hints": [
+        "transforaminal",
+        "lumbar",
+        "interbody",
+        "fusion"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "meniscectomy",
+      "hints": [
+        "arthroscopic",
+        "partial",
+        "meniscus",
+        "knee"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "acl reconstruction",
+      "hints": [
+        "hamstring",
+        "graft",
+        "endobutton",
+        "knee"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "bankart repair",
+      "hints": [
+        "arthroscopic",
+        "anchors",
+        "labrum",
+        "shoulder"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "core decompression",
+      "hints": [
+        "avascular",
+        "necrosis",
+        "femoral",
+        "head"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "dynamic hip screw",
+      "hints": [
+        "dhs",
+        "intertrochanteric",
+        "fracture",
+        "fixation"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "proximal femoral nail",
+      "hints": [
+        "pfn",
+        "intertrochanteric",
+        "subtrochanteric",
+        "fixation"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "tension band wiring",
+      "hints": [
+        "patella",
+        "olecranon",
+        "k-wire",
+        "fixation"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "kirschner wire",
+      "hints": [
+        "k-wire",
+        "percutaneous",
+        "pinning",
+        "fracture"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "ilizarov fixator",
+      "hints": [
+        "ring",
+        "distraction",
+        "osteogenesis",
+        "nonunion"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "platelet-rich plasma",
+      "hints": [
+        "prp",
+        "injection",
+        "tendinopathy",
+        "osteoarthritis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "viscosupplementation",
+      "hints": [
+        "hyaluronic",
+        "acid",
+        "intra-articular",
+        "knee"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "triamcinolone injection",
+      "hints": [
+        "intra-articular",
+        "subacromial",
+        "steroid",
+        "mg"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "bankart procedure",
+      "hints": [
+        "shoulder",
+        "instability",
+        "labrum",
+        "repair"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "latarjet procedure",
+      "hints": [
+        "coracoid",
+        "glenoid",
+        "bone",
+        "loss"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "remplissage",
+      "hints": [
+        "hill-sachs",
+        "infraspinatus",
+        "shoulder",
+        "instability"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "brostrom procedure",
+      "hints": [
+        "lateral",
+        "ankle",
+        "instability",
+        "atfl"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "finkelstein test",
+      "hints": [
+        "de",
+        "quervain",
+        "thumb",
+        "tenosynovitis"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "eichhoff maneuver",
+      "hints": [
+        "de",
+        "quervain",
+        "radial",
+        "styloid"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "froment sign",
+      "hints": [
+        "ulnar",
+        "nerve",
+        "adductor",
+        "pollicis"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "allen test",
+      "hints": [
+        "radial",
+        "ulnar",
+        "artery",
+        "patency"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "roos test",
+      "hints": [
+        "thoracic",
+        "outlet",
+        "syndrome",
+        "abduction"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "adson test",
+      "hints": [
+        "thoracic",
+        "outlet",
+        "radial",
+        "pulse"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "neer impingement sign",
+      "hints": [
+        "subacromial",
+        "rotator",
+        "cuff",
+        "shoulder"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "hawkins-kennedy test",
+      "hints": [
+        "subacromial",
+        "impingement",
+        "supraspinatus",
+        "shoulder"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "empty can test",
+      "hints": [
+        "jobe",
+        "supraspinatus",
+        "tear",
+        "shoulder"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "apprehension test",
+      "hints": [
+        "anterior",
+        "shoulder",
+        "instability",
+        "relocation"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "obrien test",
+      "hints": [
+        "slap",
+        "labral",
+        "acromioclavicular",
+        "shoulder"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "cozen test",
+      "hints": [
+        "lateral",
+        "epicondylitis",
+        "tennis",
+        "elbow"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "thompson test",
+      "hints": [
+        "achilles",
+        "tendon",
+        "rupture",
+        "squeeze"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "anterior drawer test",
+      "hints": [
+        "acl",
+        "atfl",
+        "knee",
+        "ankle"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "posterior drawer test",
+      "hints": [
+        "pcl",
+        "sag",
+        "sign",
+        "knee"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "pivot shift test",
+      "hints": [
+        "acl",
+        "rotatory",
+        "instability",
+        "knee"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "thessaly test",
+      "hints": [
+        "meniscal",
+        "tear",
+        "weight-bearing",
+        "knee"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "ober test",
+      "hints": [
+        "iliotibial",
+        "band",
+        "tightness",
+        "hip"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "thomas test",
+      "hints": [
+        "hip",
+        "flexion",
+        "contracture",
+        "iliopsoas"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "faber test",
+      "hints": [
+        "patrick",
+        "sacroiliac",
+        "hip",
+        "joint"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "schober test",
+      "hints": [
+        "lumbar",
+        "flexion",
+        "ankylosing",
+        "spondylitis"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "adams forward bend",
+      "hints": [
+        "rib",
+        "hump",
+        "scoliosis",
+        "scoliometer"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "ortolani maneuver",
+      "hints": [
+        "hip",
+        "dysplasia",
+        "reduction",
+        "clunk"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "barlow maneuver",
+      "hints": [
+        "hip",
+        "dysplasia",
+        "dislocatable",
+        "neonatal"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "galeazzi sign",
+      "hints": [
+        "limb",
+        "length",
+        "discrepancy",
+        "ddh"
+      ],
+      "entityType": "TEST"
+    },
+    {
+      "term": "pavlik harness",
+      "hints": [
+        "developmental",
+        "dysplasia",
+        "hip",
+        "infant"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "ponseti casting",
+      "hints": [
+        "clubfoot",
+        "tenotomy",
+        "serial",
+        "cast"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "denis browne splint",
+      "hints": [
+        "clubfoot",
+        "abduction",
+        "brace",
+        "pediatric"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "milwaukee brace",
+      "hints": [
+        "scoliosis",
+        "thoracolumbosacral",
+        "orthosis",
+        "spine"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "taylor brace",
+      "hints": [
+        "thoracolumbar",
+        "fracture",
+        "extension",
+        "orthosis"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "philadelphia collar",
+      "hints": [
+        "cervical",
+        "spine",
+        "immobilization",
+        "trauma"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "hinged knee brace",
+      "hints": [
+        "mcl",
+        "acl",
+        "stabilizer",
+        "knee"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "cock-up splint",
+      "hints": [
+        "radial",
+        "nerve",
+        "wrist",
+        "drop"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "figure-of-eight bandage",
+      "hints": [
+        "clavicle",
+        "fracture",
+        "shoulder",
+        "sling"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "buck traction",
+      "hints": [
+        "skin",
+        "hip",
+        "fracture",
+        "temporary"
+      ],
+      "entityType": "TREATMENT"
+    },
+    {
+      "term": "skeletal traction",
+      "hints": [
+        "steinmann",
+        "pin",
+        "femur",
+        "calcaneus"
+      ],
+      "entityType": "TREATMENT"
+    }
+  ]
+}
