@@ -12,11 +12,352 @@ const $ = (id) => document.getElementById(id);
 
 let lastHardwareInfo = null;
 let lastOptionsState = null;
+let currentUpdateStatus = null;
+let currentPersonalRules = [];
+let currentDoctorProfile = { isGuest: true, profileId: '', displayName: 'Guest', allowSelfService: true };
+let optProfileListCache = [];
+let pendingOptPinProfile = null;
 
 function setMsg(id, text, isErr = false) {
   const el = $(id);
+  if (!el) return;
   el.textContent = text || '';
   el.className = isErr ? 'msg err' : 'msg';
+}
+
+function formatSttModelShortName(modelId) {
+  const s = String(modelId || '');
+  if (!s) return 'None';
+  if (s.includes('whisper-large-v3-turbo')) return 'Whisper Large v3 Turbo';
+  if (s.includes('whisper-small')) return 'Whisper Small';
+  if (s.includes('moonshine-base')) return 'Moonshine Base';
+  if (s.includes('whisper-tiny')) return 'Whisper Tiny';
+  if (s.includes('whisper-base')) return 'Whisper Base';
+  return s.split('/').pop() || s;
+}
+
+function getHardwareAdapterLabel(hw = {}) {
+  if (typeof hw?.adapterLabel === 'string' && hw.adapterLabel.trim()) return hw.adapterLabel.trim();
+  const info = hw?.adapterInfo;
+  if (!info || typeof info !== 'object') return '';
+  return [info.vendor, info.architecture, info.device, info.description]
+    .map((x) => String(x || '').trim())
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+}
+
+function isWeakOrIntegratedGpu(hw = {}) {
+  if (hw?.isLikelyIntegratedGpu === true) return true;
+  const label = getHardwareAdapterLabel(hw).toLowerCase();
+  if (!label) return false;
+  return /intel.*(?:uhd|hd graphics|iris|integrated)|microsoft basic|swiftshader|llvmpipe|radeon\(tm\) graphics|vega [3-8]\b/i.test(
+    label
+  );
+}
+
+function renderLoadedModelBadge(loadedInfo = null) {
+  const badge = $('loadedModelBadge');
+  if (!badge) return;
+  if (!loadedInfo || !loadedInfo.sttReady || !loadedInfo.modelId) {
+    badge.textContent = 'Currently Loaded in Memory: Not loaded yet';
+    badge.className = 'pill pill-loaded idle';
+    return;
+  }
+  const name = formatSttModelShortName(loadedInfo.modelId);
+  const backend = loadedInfo.runtimeBackend === 'webgpu' ? 'WebGPU' : 'CPU WASM';
+  const threads = Number(loadedInfo.sttThreads || 1);
+  const threadMeta = loadedInfo.runtimeBackend === 'webgpu' ? '' : `, ${threads} thread${threads === 1 ? '' : 's'}`;
+  badge.textContent = `Currently Loaded in Memory: ${name} (${backend}${threadMeta})`;
+  badge.className = 'pill pill-loaded';
+}
+
+function updateGpuSpeedWarningUi() {
+  const warnEl = $('gpuSpeedWarning');
+  if (!warnEl) return;
+  const selectedProfile = $('modelProfile')?.value || 'auto';
+  const hw = lastHardwareInfo || lastOptionsState?.hardware || {};
+  const degradedReason =
+    lastOptionsState?.degradedReason || lastOptionsState?.loadedSttInfo?.degradedReason || null;
+  const webgpuTooSlow = Boolean(
+    degradedReason === 'webgpu-too-slow' || hw?.webgpuTooSlow || lastOptionsState?.webgpuTooSlow
+  );
+  const isProWebGpu = selectedProfile === 'pro-webgpu-fp16' || selectedProfile === 'pro-webgpu-fp32';
+  const adapterLabel = getHardwareAdapterLabel(hw);
+
+  let warning = '';
+  if (webgpuTooSlow) {
+    warning =
+      'Hardware Speed Guard: WebGPU previously failed the 1-clip speed check (>2.5s) on this PC' +
+      (adapterLabel ? ` (${adapterLabel})` : '') +
+      ' and automatically stepped down to Standard CPU (Whisper Small) for faster live dictation.';
+  } else if (isProWebGpu && hw && Object.keys(hw).length > 0) {
+    if (hw.webgpuAvailable === false) {
+      warning =
+        'Hardware Warning: WebGPU is unavailable on this browser/PC. Selecting Pro WebGPU will automatically step down to Standard CPU (Whisper Small).';
+    } else if (isWeakOrIntegratedGpu(hw)) {
+      warning =
+        `Hardware Speed Warning: Integrated or weak GPU detected${adapterLabel ? ` (${adapterLabel})` : ''}. ` +
+        'Pro WebGPU (Whisper Large v3 Turbo) is often slower on integrated GPUs than Standard CPU (Whisper Small).';
+    } else if (selectedProfile === 'pro-webgpu-fp16' && hw.shaderF16 === false) {
+      warning =
+        'Hardware Warning: This GPU does not support WebGPU shader-f16. Consider Pro WebGPU FP32 or Standard CPU (Whisper Small).';
+    }
+  }
+
+  warnEl.textContent = warning;
+  warnEl.classList.toggle('hidden', !warning);
+}
+
+function renderUpdateBanner(updateStatus) {
+  currentUpdateStatus = updateStatus || null;
+  const banner = $('updateBanner');
+  if (!banner) return;
+  if (!updateStatus?.available || !updateStatus?.serverVersion) {
+    banner.classList.add('hidden');
+    return;
+  }
+  $('updateBannerTitle').textContent = `Update Available (v${updateStatus.serverVersion})`;
+  const notes = updateStatus.releaseNotes ? ` — ${updateStatus.releaseNotes}` : '';
+  $('updateBannerSub').textContent =
+    `Installed v${updateStatus.localVersion || 'current'} • Intranet update ready on hospital server (zero internet needed)${notes}`;
+  banner.classList.remove('hidden');
+}
+
+function renderPersonalDictionaryUi(profile, rules) {
+  currentDoctorProfile =
+    profile && !profile.isGuest && profile.profileId
+      ? { ...profile, isGuest: false }
+      : { isGuest: true, profileId: '', displayName: 'Guest', allowSelfService: profile?.allowSelfService !== false };
+  currentPersonalRules = Array.isArray(rules) ? [...rules] : [];
+
+  const isGuest = currentDoctorProfile.isGuest || !currentDoctorProfile.profileId;
+  const badge = $('optProfileBadge');
+  if (badge) {
+    badge.textContent = isGuest
+      ? 'Guest Mode (Local Only)'
+      : `${currentDoctorProfile.displayName} (${currentDoctorProfile.profileId}) • v${currentDoctorProfile.termsVersion || 1}`;
+    badge.className = isGuest ? 'pill pill-muted' : 'pill pill-loaded';
+  }
+
+  $('personalDictGuestNote')?.classList.toggle('hidden', !isGuest);
+  $('personalDictEditor')?.classList.toggle('hidden', isGuest);
+  if ($('btnSyncPersonalRules')) $('btnSyncPersonalRules').disabled = isGuest;
+
+  const localCount = Math.max(
+    Array.isArray(lastOptionsState?.userTermCorrections)
+      ? lastOptionsState.userTermCorrections.filter((r) => r?.from && r?.to).length
+      : 0,
+    parseTermCorrectionsText($('userTerms')?.value || '', { allowDisable: false }).length
+  );
+  if ($('btnMigrateLocalRules')) {
+    $('btnMigrateLocalRules').disabled = isGuest || localCount === 0;
+    $('btnMigrateLocalRules').title = isGuest
+      ? 'Select a Doctor Profile first to migrate local rules.'
+      : localCount === 0
+        ? 'No local workstation rules to migrate.'
+        : `Migrate ${localCount} local rule(s) into ${currentDoctorProfile.displayName}'s roaming profile`;
+  }
+
+  renderPersonalRulesRows();
+}
+
+function renderPersonalRulesRows() {
+  const host = $('personalRulesList');
+  if (!host) return;
+  host.innerHTML = '';
+  const query = String($('personalDictSearch')?.value || '')
+    .trim()
+    .toLowerCase();
+  const filtered = currentPersonalRules.filter((r) => {
+    if (!query) return true;
+    return (
+      String(r.from || '')
+        .toLowerCase()
+        .includes(query) ||
+      String(r.to || '')
+        .toLowerCase()
+        .includes(query)
+    );
+  });
+
+  if (filtered.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'hint';
+    empty.textContent =
+      currentPersonalRules.length === 0
+        ? 'No personal pronunciation rules saved yet. Add one above or use "Fix & Remember for Me" in the Dictation Panel.'
+        : 'No personal rules match your search.';
+    host.appendChild(empty);
+    return;
+  }
+
+  for (const rule of filtered) {
+    const row = document.createElement('div');
+    row.className = 'personal-rule-row';
+
+    const fromInput = document.createElement('input');
+    fromInput.value = rule.from || '';
+    fromInput.setAttribute('aria-label', 'Spoken phrase');
+
+    const arrow = document.createElement('span');
+    arrow.className = 'arrow-sep';
+    arrow.textContent = '\u2192';
+
+    const toInput = document.createElement('input');
+    toInput.value = rule.to || '';
+    toInput.setAttribute('aria-label', 'Preferred replacement');
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'ghost';
+    saveBtn.textContent = 'Save';
+    saveBtn.onclick = async () => {
+      const nextFrom = fromInput.value.trim();
+      const nextTo = toInput.value.trim();
+      if (!nextFrom || !nextTo) {
+        setMsg('personalDictMsg', 'Both spoken phrase and preferred term are required.', true);
+        return;
+      }
+      saveBtn.disabled = true;
+      setMsg('personalDictMsg', 'Saving rule...');
+      try {
+        const res = await sendRuntimeMessage({
+          type: 'SAVE_DOCTOR_RULE',
+          from: nextFrom,
+          to: nextTo,
+          specialtyPack: rule.specialtyPack || '',
+          source: 'manual',
+        });
+        if (!res?.ok) {
+          setMsg('personalDictMsg', res?.error || 'Could not save rule.', true);
+          return;
+        }
+        // If spoken phrase changed and old rule had an ID, remove the superseded entry
+        if (rule.id !== undefined && nextFrom.toLowerCase() !== String(rule.from || '').toLowerCase()) {
+          await sendRuntimeMessage({ type: 'DELETE_DOCTOR_RULE', ruleId: rule.id }).catch(() => {});
+        }
+        renderPersonalDictionaryUi(res.profile || currentDoctorProfile, res.rules || currentPersonalRules);
+        setMsg('personalDictMsg', `Saved "${nextFrom}" -> "${nextTo}" (synced v${res.termsVersion || ''}).`);
+      } finally {
+        saveBtn.disabled = false;
+      }
+    };
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'danger';
+    delBtn.textContent = 'Delete';
+    delBtn.onclick = async () => {
+      if (rule.id === undefined || rule.id === null) {
+        setMsg('personalDictMsg', 'Sync first to delete this rule.', true);
+        return;
+      }
+      delBtn.disabled = true;
+      setMsg('personalDictMsg', 'Deleting rule...');
+      try {
+        const res = await sendRuntimeMessage({ type: 'DELETE_DOCTOR_RULE', ruleId: rule.id });
+        if (!res?.ok) {
+          setMsg('personalDictMsg', res?.error || 'Delete failed.', true);
+          return;
+        }
+        renderPersonalDictionaryUi(res.profile || currentDoctorProfile, res.rules || []);
+        setMsg('personalDictMsg', `Deleted "${rule.from}".`);
+      } finally {
+        delBtn.disabled = false;
+      }
+    };
+
+    row.appendChild(fromInput);
+    row.appendChild(arrow);
+    row.appendChild(toInput);
+    row.appendChild(saveBtn);
+    row.appendChild(delBtn);
+    host.appendChild(row);
+  }
+}
+
+async function openOptProfileSwitcher() {
+  const box = $('optProfileSwitcher');
+  if (!box) return;
+  if (!box.classList.contains('hidden')) {
+    box.classList.add('hidden');
+    pendingOptPinProfile = null;
+    return;
+  }
+  $('optPinBox').classList.add('hidden');
+  $('optCreateProfileBox').classList.add('hidden');
+  box.classList.remove('hidden');
+  setMsg('optProfileSwitchMsg', 'Loading profiles...');
+  const res = await sendRuntimeMessage({ type: 'LIST_DOCTOR_PROFILES' }).catch((err) => ({
+    ok: false,
+    error: err?.message || 'Unable to load profiles',
+  }));
+  const allowSelfService = res?.allowSelfService !== false;
+  $('btnOptNewProfile').classList.toggle('hidden', !allowSelfService);
+  $('btnOptGuestProfile').classList.toggle('hidden', Boolean(currentDoctorProfile.isGuest));
+  optProfileListCache = Array.isArray(res?.profiles) ? res.profiles : [];
+  renderOptProfileList();
+  setMsg(
+    'optProfileSwitchMsg',
+    res?.offline ? 'Offline — showing cached profiles.' : res?.ok ? '' : res?.error || 'Could not load profiles.',
+    !res?.ok && !res?.offline
+  );
+}
+
+function renderOptProfileList() {
+  const host = $('optProfileList');
+  if (!host) return;
+  host.innerHTML = '';
+  if (optProfileListCache.length === 0) {
+    const empty = document.createElement('span');
+    empty.className = 'hint';
+    empty.textContent = 'No doctor profiles yet. Click "+ New Profile" to create one.';
+    host.appendChild(empty);
+    return;
+  }
+  for (const p of optProfileListCache) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isSel = !currentDoctorProfile.isGuest && p.profileId === currentDoctorProfile.profileId;
+    btn.className = isSel ? 'opt-profile-btn selected' : 'opt-profile-btn';
+    btn.textContent = `${p.hasPin ? '\uD83D\uDD12 ' : ''}${p.displayName || p.profileId} (${Number(p.ruleCount || 0)})`;
+    btn.onclick = () => {
+      if (p.hasPin) {
+        pendingOptPinProfile = p;
+        $('optCreateProfileBox').classList.add('hidden');
+        $('optPinLabel').textContent = `Enter 4-digit PIN for ${p.displayName || p.profileId}`;
+        $('optPinInput').value = '';
+        $('optPinBox').classList.remove('hidden');
+        setMsg('optProfileSwitchMsg', '');
+        $('optPinInput').focus();
+        return;
+      }
+      selectOptProfile({ profileId: p.profileId });
+    };
+    host.appendChild(btn);
+  }
+}
+
+async function selectOptProfile(payload) {
+  setMsg('optProfileSwitchMsg', 'Switching profile...');
+  const res = await sendRuntimeMessage({ type: 'SELECT_DOCTOR_PROFILE', ...payload }).catch((err) => ({
+    ok: false,
+    error: err?.message || 'Switch failed',
+  }));
+  if (!res?.ok) {
+    setMsg('optProfileSwitchMsg', res?.error || 'Could not switch profile.', true);
+    return;
+  }
+  $('optProfileSwitcher').classList.add('hidden');
+  pendingOptPinProfile = null;
+  renderPersonalDictionaryUi(res.profile || { isGuest: true }, res.rules || []);
+  setMsg(
+    'personalDictMsg',
+    res.guest || res.profile?.isGuest
+      ? 'Switched to Guest Mode (local workstation rules active).'
+      : `Active profile: ${res.profile?.displayName || res.profile?.profileId} (${(res.rules || []).length} synced rule(s)).`
+  );
 }
 
 function formatHardwareTier(hw = {}) {
@@ -55,10 +396,14 @@ function renderHardwareInfo(hw) {
   parts.push(`Recommended: ${hw.recommendedProfile || 'standard-cpu'}`);
   parts.push(`WASM Threads: ${hw.optimalWasmThreads || 1}`);
   if (hw.deviceMemoryGB) parts.push(`RAM: ~${hw.deviceMemoryGB} GB`);
-  if (hw.webgpuAvailable) parts.push(`WebGPU: Yes (${hw.shaderF16 ? 'shader-f16' : 'fp32'})`);
+  if (hw.webgpuAvailable) {
+    const adapter = getHardwareAdapterLabel(hw);
+    parts.push(`WebGPU: Yes (${hw.shaderF16 ? 'shader-f16' : 'fp32'}${adapter ? `, ${adapter}` : ''})`);
+  }
   parts.push(`SAB/COI: ${hw.crossOriginIsolated && hw.sharedArrayBuffer ? 'Enabled' : '1-Thread'}`);
   details.textContent = parts.join(' • ');
   updateProjectedBudgetUi();
+  updateGpuSpeedWarningUi();
 }
 
 function computeProjectedSelection({
@@ -357,6 +702,8 @@ async function loadState() {
   $('autoPreloadModels').checked = Boolean(res.autoPreloadModels);
 
   const locked = new Set(Array.isArray(res.managedLockedKeys) ? res.managedLockedKeys : []);
+  if (res.modelProfileLocked === true) locked.add('modelProfile');
+  else if (res.modelProfileLocked === false) locked.delete('modelProfile');
   const prefFieldMap = {
     defaultMode: 'defaultMode',
     whisperModel: 'whisperModel',
@@ -392,9 +739,13 @@ async function loadState() {
   if (res.hardware) {
     renderHardwareInfo(res.hardware);
   }
+  renderLoadedModelBadge(res.loadedSttInfo);
+  renderUpdateBanner(res.updateStatus);
   updateProjectedBudgetUi();
+  updateGpuSpeedWarningUi();
 
   $('userTerms').value = formatTermCorrectionsText(res.userTermCorrections || []);
+  renderPersonalDictionaryUi(res.doctorProfile, res.personalRules);
   $('termsCount').textContent = `${(res.effectiveTermCorrections || []).length} active rules`;
   $('effectiveTermsPreview').textContent =
     formatTermCorrectionsText(res.effectiveTermCorrections || []) || '(No rules active)';
@@ -451,8 +802,60 @@ for (const ctrlId of [
 ]) {
   const el = $(ctrlId);
   if (el) {
-    el.addEventListener('change', updateProjectedBudgetUi);
-    el.addEventListener('input', updateProjectedBudgetUi);
+    el.addEventListener('change', () => {
+      updateProjectedBudgetUi();
+      updateGpuSpeedWarningUi();
+    });
+    el.addEventListener('input', () => {
+      updateProjectedBudgetUi();
+      updateGpuSpeedWarningUi();
+    });
+  }
+}
+
+async function switchSttModelWithPrefs(clampedPrefs, { clampNote = '', triggerLabel = 'Saving & switching model' } = {}) {
+  const saveBtn = $('btnSavePrefs');
+  const warmBtn = $('btnWarmupModel');
+  if (saveBtn) saveBtn.disabled = true;
+  if (warmBtn) warmBtn.disabled = true;
+  setMsg('prefsMsg', `${triggerLabel}, clearing old model cache & loading new model...`);
+  try {
+    const forceWebGpuRetry =
+      clampedPrefs.modelProfile === 'pro-webgpu-fp16' || clampedPrefs.modelProfile === 'pro-webgpu-fp32';
+    const res = await sendRuntimeMessage({
+      type: 'SWITCH_STT_MODEL',
+      prefs: clampedPrefs,
+      forceWebGpuRetry,
+    });
+    $('downloadProgressWrap')?.classList.add('hidden');
+    if (res?.ok) {
+      renderLoadedModelBadge({
+        sttReady: Boolean(res.sttReady ?? true),
+        modelId: res.modelId,
+        runtimeBackend: res.runtimeBackend,
+        sttThreads: res.sttThreads,
+        degradedReason: res.degradedReason,
+      });
+      const evictedMB = Number(res.evictedBytes || 0) / (1024 * 1024);
+      const evictedNote = evictedMB > 0.1 ? ` Freed ${evictedMB.toFixed(1)} MB from old cache.` : '';
+      const degradedNote =
+        res.degradedReason === 'webgpu-too-slow'
+          ? ' Slow GPU detected — stepped down automatically to Standard CPU (Whisper Small).'
+          : '';
+      setMsg(
+        'prefsMsg',
+        `Loaded locally: ${formatSttModelShortName(res.modelId)} (${res.runtimeBackend || 'wasm'}, ${res.sttThreads || 1} thread(s)).${evictedNote}${degradedNote}${clampNote}`,
+        false
+      );
+    } else {
+      setMsg('prefsMsg', res?.error || 'Model switch failed', true);
+    }
+    return res;
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
+    if (warmBtn) warmBtn.disabled = false;
+    await loadState();
+    await refreshHardwareAndCache();
   }
 }
 
@@ -472,16 +875,33 @@ $('btnSavePrefs').onclick = async () => {
     autoPreloadModels: $('autoPreloadModels').checked,
   };
   const { prefs: clampedPrefs, notes, proj } = clampSelectionToBudget(rawPrefs);
-  const res = await sendRuntimeMessage({
-    type: 'SAVE_USER_PREFS',
-    prefs: clampedPrefs,
-  });
   const clampNote =
     notes.length > 0
       ? ` (Budget guard ${budgetVal} MB: ${notes.join(' & ')}.)`
       : proj.exceedsBudget
         ? ` (Note: selected profile ~${proj.projectedMB.toFixed(0)} MB exceeds ${budgetVal} MB budget.)`
         : '';
+
+  const prevProfile = lastOptionsState?.modelProfile || 'auto';
+  const prevWhisper = lastOptionsState?.whisperModelExplicit ? lastOptionsState?.whisperModel || '' : '';
+  const loadedModelId = lastOptionsState?.loadedSttInfo?.sttReady ? lastOptionsState?.loadedSttInfo?.modelId : '';
+  const modelChanged =
+    clampedPrefs.modelProfile !== prevProfile ||
+    clampedPrefs.whisperModel !== prevWhisper ||
+    (Boolean(loadedModelId) && loadedModelId !== proj.sttModelId);
+
+  if (modelChanged) {
+    await switchSttModelWithPrefs(clampedPrefs, {
+      clampNote,
+      triggerLabel: 'Switching local STT model',
+    });
+    return;
+  }
+
+  const res = await sendRuntimeMessage({
+    type: 'SAVE_USER_PREFS',
+    prefs: clampedPrefs,
+  });
   setMsg(
     'prefsMsg',
     res?.ok ? `Preferences saved.${clampNote}` : res?.error || 'Save failed',
@@ -492,38 +912,23 @@ $('btnSavePrefs').onclick = async () => {
 };
 
 $('btnWarmupModel').onclick = async () => {
-  const btn = $('btnWarmupModel');
-  btn.disabled = true;
-  setMsg('prefsMsg', 'Downloading/loading selected local AI model into OPFS...');
-  try {
-    const budgetVal = clampBudgetInput($('maxClientModelBudgetMB').value);
-    const { prefs: clampedPrefs } = clampSelectionToBudget({
-      whisperModel: $('whisperModel').value,
-      modelProfile: $('modelProfile').value,
-      nerModel: $('nerModel').value,
-      micProfile: $('micProfile').value,
-      maxClientModelBudgetMB: budgetVal,
-      enableMedicalExtraction: $('enableMedicalExtraction').checked,
-      enableSemanticLinking: $('enableSemanticLinking').checked,
-      autoPreloadModels: $('autoPreloadModels').checked,
-    });
-    await sendRuntimeMessage({
-      type: 'SAVE_USER_PREFS',
-      prefs: clampedPrefs,
-    });
-    const res = await sendRuntimeMessage({ type: 'WARMUP_STT' });
-    $('downloadProgressWrap')?.classList.add('hidden');
-    setMsg(
-      'prefsMsg',
-      res?.ok
-        ? `Ready locally: ${res.modelId || lastOptionsState?.effectiveSttModel || 'local STT model'} (${res.runtimeBackend || 'wasm'}, ${res.sttThreads || 1} thread(s)).`
-        : res?.error || 'Model load failed',
-      !res?.ok
-    );
-  } finally {
-    btn.disabled = false;
-    await refreshHardwareAndCache();
-  }
+  const budgetVal = clampBudgetInput($('maxClientModelBudgetMB').value);
+  const { prefs: clampedPrefs, notes } = clampSelectionToBudget({
+    defaultMode: $('defaultMode').value,
+    whisperModel: $('whisperModel').value,
+    modelProfile: $('modelProfile').value,
+    nerModel: $('nerModel').value,
+    micProfile: $('micProfile').value,
+    maxClientModelBudgetMB: budgetVal,
+    enableMedicalExtraction: $('enableMedicalExtraction').checked,
+    enableSemanticLinking: $('enableSemanticLinking').checked,
+    autoPreloadModels: $('autoPreloadModels').checked,
+  });
+  const clampNote = notes.length > 0 ? ` (Budget guard ${budgetVal} MB: ${notes.join(' & ')}.)` : '';
+  await switchSttModelWithPrefs(clampedPrefs, {
+    clampNote,
+    triggerLabel: 'Switching & preloading local AI model',
+  });
 };
 
 $('btnCancelDownload').onclick = async () => {
@@ -575,8 +980,187 @@ if (extApi?.runtime?.onMessage) {
   extApi.runtime.onMessage.addListener((msg) => {
     if (msg?.type === 'MODEL_DOWNLOAD_PROGRESS') {
       handleDownloadProgress(msg);
+      return;
+    }
+    if (msg?.type === 'STT_RUNTIME_UPDATED' && msg.runtime) {
+      if (lastOptionsState) {
+        lastOptionsState.loadedSttInfo = msg.runtime;
+        lastOptionsState.degradedReason = msg.runtime.degradedReason || lastOptionsState.degradedReason;
+      }
+      renderLoadedModelBadge(msg.runtime);
+      updateGpuSpeedWarningUi();
+      refreshHardwareAndCache().catch(() => {});
+      return;
+    }
+    if (msg?.type === 'DOCTOR_PROFILE_CHANGED') {
+      renderPersonalDictionaryUi(msg.doctorProfile, msg.personalRules);
     }
   });
+}
+
+if ($('btnOpenUpdate')) {
+  $('btnOpenUpdate').onclick = () => {
+    const url = currentUpdateStatus?.updateUrl;
+    if (url && extApi?.tabs?.create) {
+      extApi.tabs.create({ url });
+    } else {
+      sendRuntimeMessage({ type: 'OPEN_UPDATE_PAGE' }).catch(() => {});
+    }
+  };
+}
+
+if ($('btnOptSwitchProfile')) {
+  $('btnOptSwitchProfile').onclick = () => openOptProfileSwitcher();
+}
+if ($('btnOptCloseProfileSwitcher')) {
+  $('btnOptCloseProfileSwitcher').onclick = () => {
+    $('optProfileSwitcher').classList.add('hidden');
+    pendingOptPinProfile = null;
+  };
+}
+if ($('btnOptNewProfile')) {
+  $('btnOptNewProfile').onclick = () => {
+    pendingOptPinProfile = null;
+    $('optPinBox').classList.add('hidden');
+    $('optCreateProfileId').value = '';
+    $('optCreateProfileName').value = '';
+    $('optCreateProfilePin').value = '';
+    $('optCreateProfileBox').classList.remove('hidden');
+    setMsg('optProfileSwitchMsg', '');
+    $('optCreateProfileId').focus();
+  };
+}
+if ($('btnOptCreateProfileCancel')) {
+  $('btnOptCreateProfileCancel').onclick = () => {
+    $('optCreateProfileBox').classList.add('hidden');
+    setMsg('optProfileSwitchMsg', '');
+  };
+}
+if ($('btnOptCreateProfileSubmit')) {
+  $('btnOptCreateProfileSubmit').onclick = () => {
+    const profileId = $('optCreateProfileId').value.trim().toLowerCase();
+    const displayName = $('optCreateProfileName').value.trim();
+    const pin = $('optCreateProfilePin').value.trim();
+    if (!/^[a-z0-9._-]{2,48}$/.test(profileId)) {
+      setMsg('optProfileSwitchMsg', 'Doctor ID: 2-48 chars (letters, digits, ., _, -).', true);
+      return;
+    }
+    if (!displayName) {
+      setMsg('optProfileSwitchMsg', 'Display Name is required.', true);
+      return;
+    }
+    if (pin && !/^\d{4}$/.test(pin)) {
+      setMsg('optProfileSwitchMsg', 'PIN must be exactly 4 digits or blank.', true);
+      return;
+    }
+    selectOptProfile({ profileId, displayName, ...(pin ? { pin } : {}), createIfMissing: true });
+  };
+}
+if ($('btnOptPinCancel')) {
+  $('btnOptPinCancel').onclick = () => {
+    pendingOptPinProfile = null;
+    $('optPinBox').classList.add('hidden');
+    $('optPinInput').value = '';
+    setMsg('optProfileSwitchMsg', '');
+  };
+}
+if ($('btnOptPinUnlock')) {
+  $('btnOptPinUnlock').onclick = () => {
+    if (!pendingOptPinProfile) return;
+    const pin = $('optPinInput').value.trim();
+    if (!/^\d{4}$/.test(pin)) {
+      setMsg('optProfileSwitchMsg', 'Enter a valid 4-digit PIN.', true);
+      return;
+    }
+    selectOptProfile({ profileId: pendingOptPinProfile.profileId, pin });
+  };
+}
+if ($('btnOptGuestProfile')) {
+  $('btnOptGuestProfile').onclick = () => selectOptProfile({ guest: true });
+}
+if ($('personalDictSearch')) {
+  $('personalDictSearch').addEventListener('input', () => renderPersonalRulesRows());
+}
+if ($('btnPersonalAddRule')) {
+  $('btnPersonalAddRule').onclick = async () => {
+    const from = $('personalAddFrom').value.trim();
+    const to = $('personalAddTo').value.trim();
+    if (!from || !to) {
+      setMsg('personalDictMsg', 'Enter both spoken phrase and preferred term.', true);
+      return;
+    }
+    const btn = $('btnPersonalAddRule');
+    btn.disabled = true;
+    setMsg('personalDictMsg', 'Adding rule...');
+    try {
+      const res = await sendRuntimeMessage({
+        type: 'SAVE_DOCTOR_RULE',
+        from,
+        to,
+        source: 'manual',
+      });
+      if (!res?.ok) {
+        setMsg('personalDictMsg', res?.error || 'Could not add rule.', true);
+        return;
+      }
+      $('personalAddFrom').value = '';
+      $('personalAddTo').value = '';
+      renderPersonalDictionaryUi(res.profile || currentDoctorProfile, res.rules || []);
+      setMsg('personalDictMsg', `Added "${from}" -> "${to}" (synced v${res.termsVersion || ''}).`);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+if ($('btnSyncPersonalRules')) {
+  $('btnSyncPersonalRules').onclick = async () => {
+    setMsg('personalDictMsg', 'Syncing personal pronunciation dictionary...');
+    const res = await sendRuntimeMessage({ type: 'SYNC_DOCTOR_RULES', force: true });
+    if (res?.ok) {
+      renderPersonalDictionaryUi(res.profile || currentDoctorProfile, res.rules || currentPersonalRules);
+      setMsg(
+        'personalDictMsg',
+        res.offline
+          ? 'Offline — cached personal rules remain active.'
+          : res.notModified
+            ? `Already up to date (v${res.termsVersion || 1}, ${(res.rules || []).length} rules).`
+            : `Synced v${res.termsVersion || 1} (${(res.rules || []).length} personal rules).`
+      );
+    } else {
+      setMsg('personalDictMsg', res?.error || 'Personal dictionary sync failed.', true);
+    }
+  };
+}
+if ($('btnMigrateLocalRules')) {
+  $('btnMigrateLocalRules').onclick = async () => {
+    const localRules = parseTermCorrectionsText($('userTerms').value, { allowDisable: false });
+    if (localRules.length === 0) {
+      setMsg('personalDictMsg', 'No valid local workstation rules to migrate.', true);
+      return;
+    }
+    const btn = $('btnMigrateLocalRules');
+    btn.disabled = true;
+    setMsg('personalDictMsg', `Migrating ${localRules.length} local rule(s) to your roaming profile...`);
+    try {
+      const res = await sendRuntimeMessage({
+        type: 'SAVE_DOCTOR_RULES_BULK',
+        rules: localRules.map((r) => ({ from: r.from, to: r.to, source: 'manual' })),
+      });
+      if (!res?.ok) {
+        setMsg('personalDictMsg', res?.error || 'Migration failed.', true);
+        return;
+      }
+      renderPersonalDictionaryUi(res.profile || currentDoctorProfile, res.rules || []);
+      const warnCount = Array.isArray(res.warnings) ? res.warnings.length : 0;
+      const warnNote = warnCount > 0 ? ` (${warnCount} skipped by PHI/LASA safety guard)` : '';
+      setMsg(
+        'personalDictMsg',
+        `Migrated ${res.savedCount ?? localRules.length} local rule(s) to ${currentDoctorProfile.displayName}'s synced profile${warnNote}.`
+      );
+    } finally {
+      btn.disabled = false;
+    }
+  };
 }
 
 $('btnMicSetup').onclick = () => {

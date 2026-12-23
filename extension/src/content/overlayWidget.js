@@ -41,6 +41,11 @@ export class DictationOverlay {
     this.medicalExtractionEnabled = true;
     this.extractionTrayOpen = true;
     this.panelExtraction = { entities: [], vitals: {}, findings: [], nerEngine: '', latencyMs: 0 };
+    this.doctorProfile = { isGuest: true, profileId: '', displayName: 'Guest', allowSelfService: true };
+    this.profileListCache = [];
+    this.pendingPinProfile = null;
+    this.activeRememberCandidate = null;
+    this.isTranscribing = false;
   }
 
   mount() {
@@ -481,6 +486,181 @@ export class DictationOverlay {
           padding-top: 2px;
         }
         .ext-actions button { padding: 4px 8px; font-size: 11px; }
+
+        /* Live Transcribing Shimmer Indicator */
+        @keyframes oosaiShimmer {
+          0%, 100% { opacity: 0.55; }
+          50% { opacity: 1; }
+        }
+        .transcribing-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 10.5px;
+          font-weight: 700;
+          padding: 2px 7px;
+          border-radius: 999px;
+          background: linear-gradient(90deg, rgba(56, 189, 248, 0.18), rgba(125, 211, 252, 0.34), rgba(56, 189, 248, 0.18));
+          color: #bae6fd;
+          border: 1px solid rgba(56, 189, 248, 0.45);
+          animation: oosaiShimmer 1.2s ease-in-out infinite;
+          white-space: nowrap;
+        }
+
+        /* Visible Red STT Error Banner (Pill + Dictation Panel) */
+        .error-banner {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 7px 10px;
+          background: rgba(127, 29, 29, 0.94);
+          border: 1px solid #ef4444;
+          border-radius: 10px;
+          color: #fee2e2;
+          font-size: 11.5px;
+          line-height: 1.35;
+          max-width: 420px;
+          box-shadow: 0 10px 26px rgba(2, 6, 23, 0.5);
+        }
+        .error-banner-text {
+          flex: 1;
+          min-width: 0;
+          word-break: break-word;
+        }
+        .error-banner-actions {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          flex-shrink: 0;
+        }
+        .err-btn {
+          padding: 3px 8px;
+          font-size: 11px;
+          border-radius: 6px;
+        }
+
+        /* Doctor Profile Switcher Chip & Popover */
+        button.profile-chip {
+          border-radius: 999px;
+          padding: 4px 8px;
+          background: #1e293b;
+          border: 1px solid #475569;
+          color: #e2e8f0;
+          font-size: 11px;
+          font-weight: 600;
+          max-width: 124px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        button.profile-chip.active-profile {
+          background: rgba(34, 197, 94, 0.16);
+          border-color: rgba(34, 197, 94, 0.45);
+          color: #86efac;
+        }
+        .profile-menu {
+          display: none;
+          flex-direction: column;
+          gap: 7px;
+          width: 265px;
+          max-width: calc(100vw - 32px);
+          background: #0f172a;
+          color: #f8fafc;
+          border: 1px solid #334155;
+          border-radius: 12px;
+          padding: 10px;
+          box-shadow: 0 14px 32px rgba(2, 6, 23, 0.6);
+          font-size: 12px;
+        }
+        .profile-menu.open { display: flex; }
+        .profile-list {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          max-height: 175px;
+          overflow-y: auto;
+        }
+        .profile-item-btn {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 6px;
+          width: 100%;
+          text-align: left;
+          background: #1e293b;
+          color: #e2e8f0;
+          border: 1px solid #334155;
+          padding: 6px 8px;
+          border-radius: 7px;
+          font-size: 11.5px;
+        }
+        .profile-item-btn:hover { background: #263449; }
+        .profile-item-btn.selected {
+          background: rgba(2, 132, 199, 0.25);
+          border-color: #38bdf8;
+          color: #fff;
+        }
+        .profile-item-meta {
+          font-size: 10px;
+          color: #94a3b8;
+          white-space: nowrap;
+        }
+        .profile-subbox {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          padding: 7px;
+          background: #020617;
+          border: 1px solid #334155;
+          border-radius: 8px;
+        }
+        .profile-subbox input {
+          width: 100%;
+          background: #0f172a;
+          color: #f8fafc;
+          border: 1px solid #475569;
+          border-radius: 6px;
+          padding: 5px 8px;
+          font-size: 12px;
+        }
+        .profile-msg {
+          font-size: 11px;
+          min-height: 14px;
+          color: #86efac;
+        }
+        .profile-msg.err { color: #fca5a5; }
+
+        /* Inline "Fix & Remember for Me" Chip in Dictation Panel */
+        .remember-chip {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 6px;
+          padding: 7px 9px;
+          background: rgba(14, 165, 233, 0.14);
+          border: 1px solid rgba(56, 189, 248, 0.48);
+          border-radius: 8px;
+          font-size: 11.5px;
+          color: #e0f2fe;
+        }
+        .remember-text {
+          flex: 1;
+          min-width: 140px;
+          line-height: 1.35;
+        }
+        .remember-actions {
+          display: inline-flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          flex-shrink: 0;
+        }
+        .remember-actions button {
+          padding: 3px 7px;
+          font-size: 10.5px;
+          border-radius: 6px;
+        }
       </style>
 
       <!-- Floating Dictation Panel -->
@@ -489,11 +669,19 @@ export class DictationOverlay {
           <div class="card-title">
             <span class="dot ready" id="panelDot"></span>
             <span>Dictation Panel</span>
+            <span class="transcribing-badge hidden" id="panelTranscribing" data-testid="oosai-panel-transcribing">Transcribing...</span>
             <span class="corrected-badge hidden" id="panelCorrectedBadge" data-testid="oosai-corrected-badge" title=""></span>
           </div>
           <button class="icon-close" id="btnClosePanel" type="button" title="Close and clear local draft">&times;</button>
         </div>
         <div class="card-body">
+          <div id="panelErrorBanner" class="error-banner hidden" data-testid="oosai-panel-error-banner" role="alert">
+            <span class="error-banner-text" id="panelErrorText"></span>
+            <span class="error-banner-actions">
+              <button class="danger err-btn" id="btnPanelErrorSettings" data-testid="oosai-panel-error-open-settings" type="button">Open Settings</button>
+              <button class="ghost err-btn" id="btnPanelErrorDismiss" data-testid="oosai-panel-error-dismiss" type="button">&times;</button>
+            </span>
+          </div>
           <textarea
             id="panelTextarea"
             class="panel-textarea"
@@ -501,6 +689,14 @@ export class DictationOverlay {
             placeholder="Click Dictate to speak a report, or edit here before inserting..."
           ></textarea>
           <div id="panelSuggestionsBox" class="panel-suggestions hidden" data-testid="oosai-panel-suggestions"></div>
+          <div id="panelRememberChip" class="remember-chip hidden" data-testid="oosai-remember-chip">
+            <span class="remember-text" id="panelRememberText"></span>
+            <span class="remember-actions">
+              <button class="success" id="btnRememberSaveMe" data-testid="oosai-remember-save-me" type="button">Save for Me</button>
+              <button class="ghost" id="btnRememberHospital" data-testid="oosai-remember-hospital" type="button">+ Hospital IT</button>
+              <button class="ghost" id="btnRememberDismiss" data-testid="oosai-remember-dismiss" type="button">Dismiss</button>
+            </span>
+          </div>
           <div id="panelTeachDrawer" class="teach-drawer hidden" data-testid="oosai-teach-drawer">
             <div class="section-lbl">Teach Hospital Medical Term (PHI-Safe Review Queue)</div>
             <input id="teachFromInput" data-testid="oosai-teach-from" placeholder="Spoken / mis-heard phrase (e.g. sub carinal)" />
@@ -606,6 +802,15 @@ export class DictationOverlay {
         </div>
       </div>
 
+      <!-- Visible Floating Pill Error Banner (shown on stt_error / stop failure) -->
+      <div class="error-banner hidden" id="pillErrorBanner" data-testid="oosai-pill-error-banner" role="alert">
+        <span class="error-banner-text" id="pillErrorText"></span>
+        <span class="error-banner-actions">
+          <button class="danger err-btn" id="btnPillErrorSettings" data-testid="oosai-error-open-settings" type="button">Open Settings</button>
+          <button class="ghost err-btn" id="btnPillErrorDismiss" data-testid="oosai-error-dismiss" type="button">&times;</button>
+        </span>
+      </div>
+
       <!-- Voice Typing Quick-Fix Suggestion Chip (auto-dismiss 8s, never steals focus) -->
       <div class="quickfix-chip" id="quickFixChip" data-testid="oosai-quickfix-chip">
         <span class="quickfix-lasa hidden" id="quickFixLasa">LASA</span>
@@ -617,6 +822,38 @@ export class DictationOverlay {
       <!-- Specialty Override Popover Menu -->
       <div class="spec-menu" id="specialtyMenu" data-testid="oosai-specialty-menu"></div>
 
+      <!-- Doctor Profile Switcher Popover Menu -->
+      <div class="profile-menu" id="profileMenu" data-testid="oosai-profile-menu">
+        <div class="row-between">
+          <span class="section-lbl">Doctor Profile (Roaming)</span>
+          <button class="icon-close" id="btnCloseProfileMenu" type="button" title="Close">&times;</button>
+        </div>
+        <div class="profile-list" id="profileList" data-testid="oosai-profile-list"></div>
+        <div class="profile-subbox hidden" id="profilePinBox" data-testid="oosai-profile-pin-box">
+          <span class="hint" id="profilePinLabel">Enter 4-digit PIN</span>
+          <input id="profilePinInput" data-testid="oosai-profile-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off" />
+          <div class="row">
+            <button class="primary" id="btnProfilePinUnlock" data-testid="oosai-profile-pin-unlock" type="button">Unlock</button>
+            <button class="ghost" id="btnProfilePinCancel" type="button">Cancel</button>
+          </div>
+        </div>
+        <div class="profile-subbox hidden" id="profileCreateBox" data-testid="oosai-profile-create-box">
+          <span class="section-lbl">Create New Doctor Profile</span>
+          <input id="profileCreateId" data-testid="oosai-profile-create-id" placeholder="Doctor ID (e.g. dr.nair)" autocomplete="off" />
+          <input id="profileCreateName" data-testid="oosai-profile-create-name" placeholder="Display Name (e.g. Dr. Anita Nair)" autocomplete="off" />
+          <input id="profileCreatePin" data-testid="oosai-profile-create-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Optional 4-digit PIN" autocomplete="off" />
+          <div class="row">
+            <button class="primary" id="btnProfileCreateSubmit" data-testid="oosai-profile-create-submit" type="button">Create &amp; Switch</button>
+            <button class="ghost" id="btnProfileCreateCancel" type="button">Cancel</button>
+          </div>
+        </div>
+        <div class="row-between">
+          <button class="ghost" id="btnProfileNew" data-testid="oosai-profile-new-btn" type="button">+ New Profile</button>
+          <button class="ghost" id="btnProfileGuest" data-testid="oosai-profile-guest-btn" type="button">Switch to Guest</button>
+        </div>
+        <div class="profile-msg" id="profileMenuMsg" data-testid="oosai-profile-msg"></div>
+      </div>
+
       <!-- Compact Floating Mic Pill (always simple for doctors!) -->
       <div class="pill-bar" id="pillBar" data-testid="oosai-mic-pill">
         <button class="mic-btn" id="btnMainMic" data-testid="oosai-mic-btn" type="button" title="Start or stop dictation (Alt+Shift+V)">
@@ -624,7 +861,9 @@ export class DictationOverlay {
           <span id="pillMicLabel">Dictate</span>
         </button>
         <button class="pill-icon hidden" id="btnPillPause" type="button" title="Pause or resume">&#10074;&#10074;</button>
+        <button class="profile-chip" id="btnProfileChip" data-testid="oosai-profile-chip" type="button" title="Switch roaming doctor profile">Guest &#9662;</button>
         <button class="spec-badge hidden" id="btnSpecialtyBadge" data-testid="oosai-specialty-badge" type="button" title="Active specialty pack (click to override for this tab)">General</button>
+        <span class="transcribing-badge hidden" id="pillTranscribing" data-testid="oosai-pill-transcribing">Transcribing...</span>
         <span class="pill-status" id="pillStatus">Ready</span>
         <button class="pill-icon" id="btnTogglePanel" data-testid="oosai-open-panel-btn" type="button" title="Open Dictation Panel (Alt+Shift+D)">Panel</button>
         <button class="pill-icon smart hidden" id="btnToggleSmartFill" data-testid="oosai-smart-fill-btn" type="button" title="Structured OneHealth OP Form Auto-Fill">&#10024; Smart Fill</button>
@@ -638,8 +877,31 @@ export class DictationOverlay {
       btnMainMic: this.shadow.getElementById('btnMainMic'),
       pillMicLabel: this.shadow.getElementById('pillMicLabel'),
       btnPillPause: this.shadow.getElementById('btnPillPause'),
+      btnProfileChip: this.shadow.getElementById('btnProfileChip'),
+      profileMenu: this.shadow.getElementById('profileMenu'),
+      btnCloseProfileMenu: this.shadow.getElementById('btnCloseProfileMenu'),
+      profileList: this.shadow.getElementById('profileList'),
+      profilePinBox: this.shadow.getElementById('profilePinBox'),
+      profilePinLabel: this.shadow.getElementById('profilePinLabel'),
+      profilePinInput: this.shadow.getElementById('profilePinInput'),
+      btnProfilePinUnlock: this.shadow.getElementById('btnProfilePinUnlock'),
+      btnProfilePinCancel: this.shadow.getElementById('btnProfilePinCancel'),
+      profileCreateBox: this.shadow.getElementById('profileCreateBox'),
+      profileCreateId: this.shadow.getElementById('profileCreateId'),
+      profileCreateName: this.shadow.getElementById('profileCreateName'),
+      profileCreatePin: this.shadow.getElementById('profileCreatePin'),
+      btnProfileCreateSubmit: this.shadow.getElementById('btnProfileCreateSubmit'),
+      btnProfileCreateCancel: this.shadow.getElementById('btnProfileCreateCancel'),
+      btnProfileNew: this.shadow.getElementById('btnProfileNew'),
+      btnProfileGuest: this.shadow.getElementById('btnProfileGuest'),
+      profileMenuMsg: this.shadow.getElementById('profileMenuMsg'),
       btnSpecialtyBadge: this.shadow.getElementById('btnSpecialtyBadge'),
       specialtyMenu: this.shadow.getElementById('specialtyMenu'),
+      pillErrorBanner: this.shadow.getElementById('pillErrorBanner'),
+      pillErrorText: this.shadow.getElementById('pillErrorText'),
+      btnPillErrorSettings: this.shadow.getElementById('btnPillErrorSettings'),
+      btnPillErrorDismiss: this.shadow.getElementById('btnPillErrorDismiss'),
+      pillTranscribing: this.shadow.getElementById('pillTranscribing'),
       quickFixChip: this.shadow.getElementById('quickFixChip'),
       quickFixLasa: this.shadow.getElementById('quickFixLasa'),
       quickFixText: this.shadow.getElementById('quickFixText'),
@@ -652,10 +914,20 @@ export class DictationOverlay {
 
       dictationPanel: this.shadow.getElementById('dictationPanel'),
       panelDot: this.shadow.getElementById('panelDot'),
+      panelTranscribing: this.shadow.getElementById('panelTranscribing'),
       panelCorrectedBadge: this.shadow.getElementById('panelCorrectedBadge'),
       btnClosePanel: this.shadow.getElementById('btnClosePanel'),
+      panelErrorBanner: this.shadow.getElementById('panelErrorBanner'),
+      panelErrorText: this.shadow.getElementById('panelErrorText'),
+      btnPanelErrorSettings: this.shadow.getElementById('btnPanelErrorSettings'),
+      btnPanelErrorDismiss: this.shadow.getElementById('btnPanelErrorDismiss'),
       panelTextarea: this.shadow.getElementById('panelTextarea'),
       panelSuggestionsBox: this.shadow.getElementById('panelSuggestionsBox'),
+      panelRememberChip: this.shadow.getElementById('panelRememberChip'),
+      panelRememberText: this.shadow.getElementById('panelRememberText'),
+      btnRememberSaveMe: this.shadow.getElementById('btnRememberSaveMe'),
+      btnRememberHospital: this.shadow.getElementById('btnRememberHospital'),
+      btnRememberDismiss: this.shadow.getElementById('btnRememberDismiss'),
       panelTeachDrawer: this.shadow.getElementById('panelTeachDrawer'),
       teachFromInput: this.shadow.getElementById('teachFromInput'),
       teachToInput: this.shadow.getElementById('teachToInput'),
@@ -711,7 +983,12 @@ export class DictationOverlay {
     for (const btn of [
       this.els.btnMainMic,
       this.els.btnPillPause,
+      this.els.btnProfileChip,
       this.els.btnSpecialtyBadge,
+      this.els.btnPillErrorSettings,
+      this.els.btnPillErrorDismiss,
+      this.els.btnPanelErrorSettings,
+      this.els.btnPanelErrorDismiss,
       this.els.btnQuickFixApply,
       this.els.btnQuickFixDismiss,
       this.els.btnTogglePanel,
@@ -726,6 +1003,47 @@ export class DictationOverlay {
     // Main pill interactions
     this.els.btnMainMic.onclick = () => this.callbacks.onMainMicClick?.();
     this.els.btnPillPause.onclick = () => this.callbacks.onPauseResumeToggle?.();
+    this.els.btnProfileChip.onclick = () => this._toggleProfileMenu();
+    this.els.btnCloseProfileMenu.onclick = () => this.closeProfileMenu();
+    this.els.btnProfileNew.onclick = () => this._showProfileCreateBox();
+    this.els.btnProfileCreateCancel.onclick = () => {
+      this.els.profileCreateBox.classList.add('hidden');
+      this._setProfileMenuMsg('');
+    };
+    this.els.btnProfileCreateSubmit.onclick = () => this._submitCreateProfile();
+    this.els.btnProfilePinCancel.onclick = () => {
+      this.pendingPinProfile = null;
+      this.els.profilePinBox.classList.add('hidden');
+      this.els.profilePinInput.value = '';
+      this._setProfileMenuMsg('');
+    };
+    this.els.btnProfilePinUnlock.onclick = () => this._submitProfilePin();
+    this.els.profilePinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this._submitProfilePin();
+      }
+    });
+    this.els.btnProfileGuest.onclick = () => this._selectDoctorProfile({ guest: true });
+    this.els.btnPillErrorSettings.onclick = () => this.callbacks.onOpenSettings?.();
+    this.els.btnPanelErrorSettings.onclick = () => this.callbacks.onOpenSettings?.();
+    this.els.btnPillErrorDismiss.onclick = () => this.clearErrorBanner();
+    this.els.btnPanelErrorDismiss.onclick = () => this.clearErrorBanner();
+    this.els.btnRememberSaveMe.onclick = () => {
+      const cand = this.activeRememberCandidate;
+      this.hideRememberChip();
+      if (cand) this.callbacks.onRememberSaveForMe?.(cand);
+    };
+    this.els.btnRememberHospital.onclick = () => {
+      const cand = this.activeRememberCandidate;
+      this.hideRememberChip();
+      if (cand) this.callbacks.onRememberSubmitHospital?.(cand);
+    };
+    this.els.btnRememberDismiss.onclick = () => {
+      const cand = this.activeRememberCandidate;
+      this.hideRememberChip();
+      if (cand) this.callbacks.onRememberDismiss?.(cand);
+    };
     this.els.btnSpecialtyBadge.onclick = () => this._toggleSpecialtyMenu();
     this.els.btnQuickFixApply.onclick = () => {
       const sug = this.activeQuickFix;
@@ -805,6 +1123,306 @@ export class DictationOverlay {
     this.mounted = true;
     this.setOneHealthFormVisible(this.isOneHealthForm);
     this._renderSpecialtyState();
+    this._renderDoctorProfileChip();
+  }
+
+  // ---- Live Transcription Loading / Transcribing Shimmer / Error Banner ----
+
+  setTranscribing(active, mode = this.activeMode) {
+    this.isTranscribing = Boolean(active);
+    if (!this.mounted) return;
+    if (this.els.pillTranscribing) {
+      this.els.pillTranscribing.classList.toggle('hidden', !this.isTranscribing);
+    }
+    if (this.els.panelTranscribing) {
+      const showOnPanel = this.isTranscribing && (mode === 'dictation-panel' || this.panelOpen);
+      this.els.panelTranscribing.classList.toggle('hidden', !showOnPanel);
+    }
+  }
+
+  setSttLoading({ pct, phase = 'loading', modelId = '' } = {}) {
+    if (!this.mounted) return;
+    this.clearErrorBanner();
+    const hasPct = typeof pct === 'number' && Number.isFinite(pct);
+    const rounded = hasPct ? Math.max(0, Math.min(100, Math.round(pct))) : null;
+    const label =
+      rounded !== null
+        ? `Loading local model (${rounded}%)...`
+        : phase === 'downloading'
+          ? 'Downloading local model...'
+          : 'Loading local model...';
+    this.els.pillStatus.textContent = label;
+    if (this.panelOpen || this.activeMode === 'dictation-panel') {
+      this.els.panelStatus.textContent = label;
+    }
+    if (this.activeMode === 'smart-fill' && this.els.sfStatusLine) {
+      this.els.sfStatusLine.textContent = label;
+    }
+    void modelId;
+  }
+
+  setSttReady({ degradedReason = null } = {}) {
+    if (!this.mounted) return;
+    this.clearErrorBanner();
+    const note = degradedReason === 'webgpu-too-slow' ? 'Listening (CPU fallback)...' : '';
+    if (this.liveState === 'RECORDING') {
+      const lbl =
+        note ||
+        (this.activeMode === 'dictation-panel'
+          ? 'Listening (Panel)...'
+          : this.activeMode === 'smart-fill'
+            ? 'Listening (Smart Fill)...'
+            : 'Listening...');
+      this.els.pillStatus.textContent = lbl;
+      if (this.activeMode === 'dictation-panel' || this.panelOpen) {
+        this.els.panelStatus.textContent = lbl;
+      }
+      if (this.activeMode === 'smart-fill' && this.els.sfStatusLine) {
+        this.els.sfStatusLine.textContent = lbl;
+      }
+    }
+  }
+
+  showErrorBanner(message, { showOpenSettings = true, mode = this.activeMode } = {}) {
+    const clean = String(message || 'Local speech transcription failed.').trim();
+    this.setTranscribing(false);
+    if (!this.mounted) return;
+    if (this.els.pillErrorBanner && this.els.pillErrorText) {
+      this.els.pillErrorText.textContent = clean;
+      this.els.pillErrorBanner.classList.remove('hidden');
+      if (this.els.btnPillErrorSettings) {
+        this.els.btnPillErrorSettings.classList.toggle('hidden', !showOpenSettings);
+      }
+    }
+    if (this.els.panelErrorBanner && this.els.panelErrorText) {
+      if (this.panelOpen || mode === 'dictation-panel') {
+        this.els.panelErrorText.textContent = clean;
+        this.els.panelErrorBanner.classList.remove('hidden');
+        if (this.els.btnPanelErrorSettings) {
+          this.els.btnPanelErrorSettings.classList.toggle('hidden', !showOpenSettings);
+        }
+      }
+    }
+    if (this.els.pillStatus) this.els.pillStatus.textContent = clean;
+    if ((this.panelOpen || mode === 'dictation-panel') && this.els.panelStatus) {
+      this.els.panelStatus.textContent = clean;
+    }
+    if (mode === 'smart-fill' && this.els.sfStatusLine) {
+      this.els.sfStatusLine.textContent = clean;
+    }
+  }
+
+  clearErrorBanner() {
+    if (!this.mounted) return;
+    if (this.els.pillErrorBanner) this.els.pillErrorBanner.classList.add('hidden');
+    if (this.els.panelErrorBanner) this.els.panelErrorBanner.classList.add('hidden');
+  }
+
+  // ---- Doctor Profile Switcher (Roaming Personal Pronunciation Dictionary) ----
+
+  setDoctorProfileState(profile = null) {
+    if (!profile || profile.isGuest || !profile.profileId) {
+      this.doctorProfile = {
+        isGuest: true,
+        profileId: '',
+        displayName: 'Guest',
+        ruleCount: 0,
+        allowSelfService: profile?.allowSelfService !== false,
+      };
+    } else {
+      this.doctorProfile = {
+        isGuest: false,
+        profileId: String(profile.profileId),
+        displayName: String(profile.displayName || profile.profileId),
+        specialtyPack: String(profile.specialtyPack || ''),
+        hasPin: Boolean(profile.hasPin),
+        termsVersion: Number(profile.termsVersion || 1),
+        ruleCount: Number(profile.ruleCount || 0),
+        allowSelfService: profile.allowSelfService !== false,
+      };
+    }
+    this._renderDoctorProfileChip();
+  }
+
+  _renderDoctorProfileChip() {
+    if (!this.mounted || !this.els.btnProfileChip) return;
+    const isGuest = this.doctorProfile.isGuest || !this.doctorProfile.profileId;
+    const label = isGuest ? 'Guest' : this.doctorProfile.displayName || this.doctorProfile.profileId;
+    this.els.btnProfileChip.textContent = `${label} \u25BE`;
+    this.els.btnProfileChip.classList.toggle('active-profile', !isGuest);
+    this.els.btnProfileChip.title = isGuest
+      ? 'Guest mode (workstation-only). Click to switch to a roaming Doctor Profile.'
+      : `Active Doctor Profile: ${label} (${this.doctorProfile.ruleCount || 0} personal rule(s)). Click to switch.`;
+  }
+
+  _setProfileMenuMsg(text, isErr = false) {
+    if (!this.mounted || !this.els.profileMenuMsg) return;
+    this.els.profileMenuMsg.textContent = text || '';
+    this.els.profileMenuMsg.className = isErr ? 'profile-msg err' : 'profile-msg';
+  }
+
+  closeProfileMenu() {
+    this.pendingPinProfile = null;
+    if (!this.mounted || !this.els.profileMenu) return;
+    this.els.profileMenu.classList.remove('open');
+    this.els.profilePinBox?.classList.add('hidden');
+    this.els.profileCreateBox?.classList.add('hidden');
+  }
+
+  async _toggleProfileMenu() {
+    if (!this.mounted || !this.els.profileMenu) return;
+    if (this.els.profileMenu.classList.contains('open')) {
+      this.closeProfileMenu();
+      return;
+    }
+    this.els.specialtyMenu?.classList.remove('open');
+    this.els.profilePinBox.classList.add('hidden');
+    this.els.profileCreateBox.classList.add('hidden');
+    this._setProfileMenuMsg('Loading profiles...');
+    this.els.profileList.innerHTML = '';
+    this.els.profileMenu.classList.add('open');
+
+    const res = await this.callbacks.onListDoctorProfiles?.();
+    if (!res) {
+      this._setProfileMenuMsg('Profile service unavailable.', true);
+      return;
+    }
+    const allowSelfService = res.allowSelfService !== false;
+    this.doctorProfile.allowSelfService = allowSelfService;
+    this.els.btnProfileNew.classList.toggle('hidden', !allowSelfService);
+    this.els.btnProfileGuest.classList.toggle('hidden', Boolean(this.doctorProfile.isGuest));
+    this.profileListCache = Array.isArray(res.profiles) ? res.profiles : [];
+    this._renderProfileList();
+    if (res.offline) {
+      this._setProfileMenuMsg('Offline — showing cached profiles.', false);
+    } else if (!res.ok) {
+      this._setProfileMenuMsg(res.error || 'Could not fetch profiles.', true);
+    } else {
+      this._setProfileMenuMsg('');
+    }
+  }
+
+  _renderProfileList() {
+    if (!this.mounted || !this.els.profileList) return;
+    if (this.profileListCache.length === 0) {
+      this.els.profileList.innerHTML =
+        '<div class="hint">No doctor profiles yet. Click "+ New Profile" to create yours.</div>';
+      return;
+    }
+    this.els.profileList.innerHTML = this.profileListCache
+      .map((p) => {
+        const isSelected = !this.doctorProfile.isGuest && p.profileId === this.doctorProfile.profileId;
+        const lock = p.hasPin ? '&#128274; ' : '';
+        const rulesMeta = `${Number(p.ruleCount || 0)} rules`;
+        return (
+          `<button type="button" class="profile-item-btn ${isSelected ? 'selected' : ''}" data-prof-id="${escHtml(p.profileId)}">` +
+          `<span>${lock}${escHtml(p.displayName || p.profileId)}</span>` +
+          `<span class="profile-item-meta">${escHtml(rulesMeta)}</span>` +
+          `</button>`
+        );
+      })
+      .join('');
+
+    this.els.profileList.querySelectorAll('button[data-prof-id]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.onclick = () => {
+        const pid = btn.getAttribute('data-prof-id');
+        const item = this.profileListCache.find((x) => x.profileId === pid);
+        if (!item) return;
+        if (item.hasPin) {
+          this.pendingPinProfile = item;
+          this.els.profileCreateBox.classList.add('hidden');
+          this.els.profilePinLabel.textContent = `Enter 4-digit PIN for ${item.displayName || item.profileId}`;
+          this.els.profilePinInput.value = '';
+          this.els.profilePinBox.classList.remove('hidden');
+          this._setProfileMenuMsg('');
+          this.els.profilePinInput.focus();
+          return;
+        }
+        this._selectDoctorProfile({ profileId: item.profileId });
+      };
+    });
+  }
+
+  _showProfileCreateBox() {
+    this.pendingPinProfile = null;
+    this.els.profilePinBox.classList.add('hidden');
+    this.els.profileCreateId.value = '';
+    this.els.profileCreateName.value = '';
+    this.els.profileCreatePin.value = '';
+    this.els.profileCreateBox.classList.remove('hidden');
+    this._setProfileMenuMsg('');
+    this.els.profileCreateId.focus();
+  }
+
+  async _submitProfilePin() {
+    if (!this.pendingPinProfile) return;
+    const pin = String(this.els.profilePinInput.value || '').trim();
+    if (!/^\d{4}$/.test(pin)) {
+      this._setProfileMenuMsg('Enter a valid 4-digit PIN.', true);
+      return;
+    }
+    await this._selectDoctorProfile({ profileId: this.pendingPinProfile.profileId, pin });
+  }
+
+  async _submitCreateProfile() {
+    const profileId = String(this.els.profileCreateId.value || '').trim().toLowerCase();
+    const displayName = String(this.els.profileCreateName.value || '').trim();
+    const pin = String(this.els.profileCreatePin.value || '').trim();
+    if (!/^[a-z0-9._-]{2,48}$/.test(profileId)) {
+      this._setProfileMenuMsg('Doctor ID: 2-48 chars (letters, digits, ., _, -).', true);
+      return;
+    }
+    if (!displayName) {
+      this._setProfileMenuMsg('Display Name is required.', true);
+      return;
+    }
+    if (pin && !/^\d{4}$/.test(pin)) {
+      this._setProfileMenuMsg('PIN must be exactly 4 digits (or leave blank).', true);
+      return;
+    }
+    await this._selectDoctorProfile({
+      profileId,
+      displayName,
+      ...(pin ? { pin } : {}),
+      createIfMissing: true,
+    });
+  }
+
+  async _selectDoctorProfile(payload) {
+    this._setProfileMenuMsg('Switching profile...');
+    const res = await this.callbacks.onSelectDoctorProfile?.(payload);
+    if (!res?.ok) {
+      this._setProfileMenuMsg(res?.error || 'Could not switch profile.', true);
+      return;
+    }
+    this.setDoctorProfileState(res.profile || { isGuest: true });
+    this.closeProfileMenu();
+    this.setStatus(
+      res.guest || res.profile?.isGuest
+        ? 'Guest mode active'
+        : `${res.profile?.displayName || res.profile?.profileId} (${(res.rules || []).length} rules)`
+    );
+  }
+
+  // ---- Inline "Fix & Remember for Me" Chip in Dictation Panel ----
+
+  showRememberChip({ from, to, profileName = '' } = {}) {
+    if (!this.mounted || !this.els.panelRememberChip || !from || !to) return;
+    this.activeRememberCandidate = { from, to };
+    const who =
+      profileName ||
+      (!this.doctorProfile.isGuest && this.doctorProfile.displayName) ||
+      'Guest';
+    this.els.panelRememberText.textContent = `Remember "${from}" \u2192 "${to}" for ${who}?`;
+    this.els.panelRememberChip.classList.remove('hidden');
+  }
+
+  hideRememberChip() {
+    this.activeRememberCandidate = null;
+    if (this.mounted && this.els.panelRememberChip) {
+      this.els.panelRememberChip.classList.add('hidden');
+    }
   }
 
   setTerminologySpecialtyState({ mode = 'OFF', primaryPack = 'general-medicine', displayName = 'General Medicine', overridden = false, packs = [] } = {}) {
@@ -1227,6 +1845,7 @@ export class DictationOverlay {
       this.clearLocalDraft();
       this.clearPanelTerminologyHints();
       this.clearPanelExtraction();
+      this.hideRememberChip();
     }
     this.callbacks.onPanelClose?.({ clearDraft });
   }
@@ -1281,6 +1900,9 @@ export class DictationOverlay {
 
     const isLive = state === 'RECORDING' || state === 'PAUSED';
     const isProcessing = state === 'PROCESSING';
+    if (!isLive && !isProcessing) {
+      this.setTranscribing(false, mode);
+    }
     const dotCls =
       state === 'RECORDING'
         ? 'dot recording'

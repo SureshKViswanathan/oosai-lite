@@ -13,9 +13,54 @@
       <span id="statusPill" class="pill">Ready</span>
     </div>
 
+    <!-- Zero-Internet Centralized Update Banner -->
+    <div id="updateBanner" class="update-banner" data-testid="oosai-update-banner" style="display:none;">
+      <div class="update-banner-copy">
+        <strong id="updateBannerTitle">Update Available</strong>
+        <span id="updateBannerSub" class="sub">Ready on hospital server</span>
+      </div>
+      <button id="btnOpenUpdate" class="primary update-btn" data-testid="oosai-update-btn" type="button">Update</button>
+    </div>
+
     <!-- Doctor View (shown whenever IT policy or one-time IT setup is complete) -->
     <div id="doctorView" class="stack" style="display:none;">
       <div id="siteNotice" class="notice" style="display:none;"></div>
+
+      <!-- Compact Doctor Profile Switcher -->
+      <div class="profile-bar">
+        <span class="sub">Doctor Profile</span>
+        <button id="btnPopupProfile" class="profile-chip" data-testid="oosai-popup-profile-chip" type="button">Guest &#9662;</button>
+      </div>
+      <div id="popupProfileMenu" class="card profile-panel" data-testid="oosai-popup-profile-menu" style="display:none;">
+        <div class="footer-bar" style="padding-top:0;">
+          <span class="lbl">Roaming Dictionary</span>
+          <button id="btnPopupProfileClose" class="link-btn" type="button">Close</button>
+        </div>
+        <div id="popupProfileList" class="profile-list" data-testid="oosai-popup-profile-list"></div>
+        <div id="popupPinBox" class="profile-subbox" style="display:none;">
+          <div id="popupPinLabel" class="sub">Enter 4-digit PIN</div>
+          <input id="popupPinInput" data-testid="oosai-popup-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off" />
+          <div class="profile-btn-row">
+            <button id="btnPopupPinUnlock" class="primary" type="button">Unlock</button>
+            <button id="btnPopupPinCancel" class="ghost" type="button">Cancel</button>
+          </div>
+        </div>
+        <div id="popupCreateBox" class="profile-subbox" style="display:none;">
+          <div class="sub">Create Roaming Doctor Profile</div>
+          <input id="popupCreateId" data-testid="oosai-popup-create-id" placeholder="Doctor ID (e.g. dr.nair)" autocomplete="off" />
+          <input id="popupCreateName" data-testid="oosai-popup-create-name" placeholder="Display Name (e.g. Dr. Anita Nair)" autocomplete="off" />
+          <input id="popupCreatePin" data-testid="oosai-popup-create-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Optional 4-digit PIN" autocomplete="off" />
+          <div class="profile-btn-row">
+            <button id="btnPopupCreateSubmit" class="primary" type="button">Create &amp; Switch</button>
+            <button id="btnPopupCreateCancel" class="ghost" type="button">Cancel</button>
+          </div>
+        </div>
+        <div class="profile-btn-row">
+          <button id="btnPopupProfileNew" class="ghost" data-testid="oosai-popup-profile-new" type="button">+ New Profile</button>
+          <button id="btnPopupProfileGuest" class="ghost" data-testid="oosai-popup-profile-guest" type="button">Switch to Guest</button>
+        </div>
+        <div id="popupProfileMsg" class="msg"></div>
+      </div>
 
       <div class="card">
         <button id="btnVoiceTyping" class="primary big" type="button">
@@ -36,6 +81,7 @@
           <span id="hardwareBadge" class="pill" style="background:rgba(56,189,248,0.16);color:#7dd3fc;">Detecting...</span>
           <span id="cacheBudgetText" class="sub">0 MB / 1,000 MB</span>
         </div>
+        <div id="gpuFallbackNotice" class="notice" data-testid="oosai-popup-gpu-warning" style="display:none;margin-top:2px;"></div>
         <div style="height:5px;background:#0f172a;border:1px solid #334155;border-radius:999px;overflow:hidden;">
           <div id="cacheBudgetBar" style="height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#38bdf8);"></div>
         </div>

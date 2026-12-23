@@ -2,10 +2,158 @@ import { extApi, sendRuntimeMessage } from '../common/browserApi.js';
 
 const $ = (id) => document.getElementById(id);
 
+let currentUpdateStatus = null;
+let currentDoctorProfile = { isGuest: true, profileId: '', displayName: 'Guest', allowSelfService: true };
+let popupProfileList = [];
+let pendingPopupPinProfile = null;
+
 function setMsg(text, isErr = false) {
   const el = $('msg');
   el.textContent = text || '';
   el.className = isErr ? 'msg err' : 'msg';
+}
+
+function setProfileMsg(text, isErr = false) {
+  const el = $('popupProfileMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = isErr ? 'msg err' : 'msg';
+}
+
+function renderUpdateBanner(updateStatus) {
+  currentUpdateStatus = updateStatus || null;
+  const banner = $('updateBanner');
+  if (!banner) return;
+  if (!updateStatus?.available || !updateStatus?.serverVersion) {
+    banner.style.display = 'none';
+    return;
+  }
+  $('updateBannerTitle').textContent = `Update Available (v${updateStatus.serverVersion})`;
+  $('updateBannerSub').textContent = updateStatus.localVersion
+    ? `Installed v${updateStatus.localVersion} • Zero-internet intranet update`
+    : 'Zero-internet intranet update ready';
+  banner.style.display = 'flex';
+}
+
+function renderDoctorProfileChip(profile) {
+  if (!profile || profile.isGuest || !profile.profileId) {
+    currentDoctorProfile = {
+      isGuest: true,
+      profileId: '',
+      displayName: 'Guest',
+      ruleCount: 0,
+      allowSelfService: profile?.allowSelfService !== false,
+    };
+  } else {
+    currentDoctorProfile = {
+      isGuest: false,
+      profileId: String(profile.profileId),
+      displayName: String(profile.displayName || profile.profileId),
+      ruleCount: Number(profile.ruleCount || 0),
+      allowSelfService: profile.allowSelfService !== false,
+    };
+  }
+  const chip = $('btnPopupProfile');
+  if (!chip) return;
+  const isGuest = currentDoctorProfile.isGuest;
+  chip.textContent = `${isGuest ? 'Guest' : currentDoctorProfile.displayName} \u25BE`;
+  chip.className = isGuest ? 'profile-chip' : 'profile-chip active-profile';
+  chip.title = isGuest
+    ? 'Guest mode (workstation-only). Click to switch to a roaming Doctor Profile.'
+    : `Active profile: ${currentDoctorProfile.displayName} (${currentDoctorProfile.ruleCount} personal rule(s))`;
+}
+
+async function openPopupProfileMenu() {
+  const menu = $('popupProfileMenu');
+  if (!menu) return;
+  const isOpen = menu.style.display !== 'none';
+  if (isOpen) {
+    menu.style.display = 'none';
+    pendingPopupPinProfile = null;
+    return;
+  }
+  $('popupPinBox').style.display = 'none';
+  $('popupCreateBox').style.display = 'none';
+  $('popupProfileList').innerHTML = '';
+  setProfileMsg('Loading profiles...');
+  menu.style.display = 'flex';
+
+  const res = await sendRuntimeMessage({ type: 'LIST_DOCTOR_PROFILES' }).catch((err) => ({
+    ok: false,
+    error: err?.message || 'Unable to load profiles',
+  }));
+  const allowSelfService = res?.allowSelfService !== false;
+  $('btnPopupProfileNew').style.display = allowSelfService ? 'inline-flex' : 'none';
+  $('btnPopupProfileGuest').style.display = currentDoctorProfile.isGuest ? 'none' : 'inline-flex';
+  popupProfileList = Array.isArray(res?.profiles) ? res.profiles : [];
+  renderPopupProfileList();
+  if (res?.offline) {
+    setProfileMsg('Offline — showing cached profiles.', false);
+  } else if (!res?.ok) {
+    setProfileMsg(res?.error || 'Could not load profiles.', true);
+  } else {
+    setProfileMsg('');
+  }
+}
+
+function renderPopupProfileList() {
+  const host = $('popupProfileList');
+  if (!host) return;
+  host.innerHTML = '';
+  if (popupProfileList.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'sub';
+    empty.textContent = 'No doctor profiles yet. Click "+ New Profile" to create yours.';
+    host.appendChild(empty);
+    return;
+  }
+  for (const p of popupProfileList) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isSel = !currentDoctorProfile.isGuest && p.profileId === currentDoctorProfile.profileId;
+    btn.className = isSel ? 'profile-row-btn selected' : 'profile-row-btn';
+    const left = document.createElement('span');
+    left.textContent = `${p.hasPin ? '\uD83D\uDD12 ' : ''}${p.displayName || p.profileId}`;
+    const right = document.createElement('span');
+    right.className = 'sub';
+    right.textContent = `${Number(p.ruleCount || 0)} rules`;
+    btn.appendChild(left);
+    btn.appendChild(right);
+    btn.onclick = () => {
+      if (p.hasPin) {
+        pendingPopupPinProfile = p;
+        $('popupCreateBox').style.display = 'none';
+        $('popupPinLabel').textContent = `Enter 4-digit PIN for ${p.displayName || p.profileId}`;
+        $('popupPinInput').value = '';
+        $('popupPinBox').style.display = 'flex';
+        setProfileMsg('');
+        $('popupPinInput').focus();
+        return;
+      }
+      selectPopupProfile({ profileId: p.profileId });
+    };
+    host.appendChild(btn);
+  }
+}
+
+async function selectPopupProfile(payload) {
+  setProfileMsg('Switching profile...');
+  const res = await sendRuntimeMessage({ type: 'SELECT_DOCTOR_PROFILE', ...payload }).catch((err) => ({
+    ok: false,
+    error: err?.message || 'Switch failed',
+  }));
+  if (!res?.ok) {
+    setProfileMsg(res?.error || 'Could not switch profile.', true);
+    return;
+  }
+  renderDoctorProfileChip(res.profile || { isGuest: true });
+  $('popupProfileMenu').style.display = 'none';
+  pendingPopupPinProfile = null;
+  setMsg(
+    res.guest || res.profile?.isGuest
+      ? 'Switched to Guest mode.'
+      : `Active profile: ${res.profile?.displayName || res.profile?.profileId} (${(res.rules || []).length} rules).`
+  );
 }
 
 function formatHardwareBadge(hw = {}) {
@@ -61,11 +209,14 @@ async function triggerMode(mode) {
 }
 
 async function refresh() {
-  const res = await sendRuntimeMessage({ type: 'GET_STATUS', includeActiveTab: true });
+  const res = await sendRuntimeMessage({ type: 'GET_POPUP_STATE', includeActiveTab: true });
   if (!res?.ok) {
     setMsg(res?.error || 'Unable to check status', true);
     return;
   }
+
+  renderUpdateBanner(res.updateStatus);
+  renderDoctorProfileChip(res.doctorProfile);
 
   if (!res.configured) {
     $('doctorView').style.display = 'none';
@@ -93,10 +244,30 @@ async function refresh() {
     pill.className = 'pill warn';
   }
 
-  const activeModelId = res.sttModel || res.modelId || res.whisperModel || 'Xenova/whisper-base.en';
+  const loadedInfo = res.loadedSttInfo || {};
+  const activeModelId =
+    (loadedInfo.sttReady && loadedInfo.modelId) ||
+    res.sttModel ||
+    res.modelId ||
+    res.whisperModel ||
+    'Xenova/whisper-base.en';
   const modelLabel = formatModelLabel(activeModelId);
-  const backendLbl = res.runtimeBackend === 'webgpu' ? 'WebGPU' : 'local';
-  $('modelMeta').textContent = `${modelLabel} (${backendLbl}) • 0 Audio TX`;
+  const effectiveBackend = loadedInfo.runtimeBackend || res.runtimeBackend || 'wasm';
+  const backendLbl = effectiveBackend === 'webgpu' ? 'WebGPU' : 'local';
+  const loadedTag = loadedInfo.sttReady ? ' • Loaded' : '';
+  $('modelMeta').textContent = `${modelLabel} (${backendLbl}${loadedTag}) • 0 Audio TX`;
+
+  const degradedReason = res.degradedReason || loadedInfo.degradedReason || null;
+  const gpuWarnEl = $('gpuFallbackNotice');
+  if (gpuWarnEl) {
+    if (degradedReason === 'webgpu-too-slow' || res.webgpuTooSlow) {
+      gpuWarnEl.style.display = 'block';
+      gpuWarnEl.textContent =
+        'Weak/slow GPU detected — stepped down automatically to Standard CPU (Whisper Small) for faster dictation.';
+    } else {
+      gpuWarnEl.style.display = 'none';
+    }
+  }
 
   if ($('hardwareBadge')) {
     $('hardwareBadge').textContent = formatHardwareBadge(res.hardware || {});
@@ -132,6 +303,93 @@ $('btnVoiceTyping').onclick = () => triggerMode('voice-typing');
 $('btnDictationPanel').onclick = () => triggerMode('dictation-panel');
 $('btnOpenSettings').onclick = openOptionsPage;
 $('btnOpenSettingsIt').onclick = openOptionsPage;
+if ($('btnOpenUpdate')) {
+  $('btnOpenUpdate').onclick = () => {
+    const url = currentUpdateStatus?.updateUrl;
+    if (url && extApi?.tabs?.create) {
+      extApi.tabs.create({ url });
+    } else {
+      sendRuntimeMessage({ type: 'OPEN_UPDATE_PAGE' }).catch(() => {});
+    }
+  };
+}
+if ($('btnPopupProfile')) {
+  $('btnPopupProfile').onclick = () => openPopupProfileMenu();
+}
+if ($('btnPopupProfileClose')) {
+  $('btnPopupProfileClose').onclick = () => {
+    $('popupProfileMenu').style.display = 'none';
+    pendingPopupPinProfile = null;
+  };
+}
+if ($('btnPopupProfileNew')) {
+  $('btnPopupProfileNew').onclick = () => {
+    pendingPopupPinProfile = null;
+    $('popupPinBox').style.display = 'none';
+    $('popupCreateId').value = '';
+    $('popupCreateName').value = '';
+    $('popupCreatePin').value = '';
+    $('popupCreateBox').style.display = 'flex';
+    setProfileMsg('');
+    $('popupCreateId').focus();
+  };
+}
+if ($('btnPopupCreateCancel')) {
+  $('btnPopupCreateCancel').onclick = () => {
+    $('popupCreateBox').style.display = 'none';
+    setProfileMsg('');
+  };
+}
+if ($('btnPopupCreateSubmit')) {
+  $('btnPopupCreateSubmit').onclick = () => {
+    const profileId = $('popupCreateId').value.trim().toLowerCase();
+    const displayName = $('popupCreateName').value.trim();
+    const pin = $('popupCreatePin').value.trim();
+    if (!/^[a-z0-9._-]{2,48}$/.test(profileId)) {
+      setProfileMsg('Doctor ID: 2-48 chars (a-z, 0-9, ., _, -).', true);
+      return;
+    }
+    if (!displayName) {
+      setProfileMsg('Display Name is required.', true);
+      return;
+    }
+    if (pin && !/^\d{4}$/.test(pin)) {
+      setProfileMsg('PIN must be 4 digits or blank.', true);
+      return;
+    }
+    selectPopupProfile({ profileId, displayName, ...(pin ? { pin } : {}), createIfMissing: true });
+  };
+}
+if ($('btnPopupPinCancel')) {
+  $('btnPopupPinCancel').onclick = () => {
+    pendingPopupPinProfile = null;
+    $('popupPinBox').style.display = 'none';
+    $('popupPinInput').value = '';
+    setProfileMsg('');
+  };
+}
+if ($('btnPopupPinUnlock')) {
+  $('btnPopupPinUnlock').onclick = () => {
+    if (!pendingPopupPinProfile) return;
+    const pin = $('popupPinInput').value.trim();
+    if (!/^\d{4}$/.test(pin)) {
+      setProfileMsg('Enter a valid 4-digit PIN.', true);
+      return;
+    }
+    selectPopupProfile({ profileId: pendingPopupPinProfile.profileId, pin });
+  };
+}
+if ($('popupPinInput')) {
+  $('popupPinInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      $('btnPopupPinUnlock')?.click();
+    }
+  });
+}
+if ($('btnPopupProfileGuest')) {
+  $('btnPopupProfileGuest').onclick = () => selectPopupProfile({ guest: true });
+}
 $('btnEnableMic').onclick = () => {
   const url = extApi?.runtime?.getURL?.('onboarding/mic-setup.html?autoClose=1');
   if (url && extApi?.tabs?.create) extApi.tabs.create({ url });
@@ -170,6 +428,14 @@ function normalizeDownloadProgress(msg = {}) {
 
 if (extApi?.runtime?.onMessage) {
   extApi.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === 'DOCTOR_PROFILE_CHANGED') {
+      renderDoctorProfileChip(msg.doctorProfile);
+      return;
+    }
+    if (msg?.type === 'STT_RUNTIME_UPDATED') {
+      refresh().catch(() => {});
+      return;
+    }
     if (msg?.type !== 'MODEL_DOWNLOAD_PROGRESS') return;
     const wrap = $('popupDlWrap');
     const lbl = $('popupDlLabel');

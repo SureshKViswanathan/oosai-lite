@@ -19,6 +19,16 @@
       </div>
     </header>
 
+    <section id="updateBanner" class="update-banner hidden" data-testid="oosai-update-banner">
+      <div class="update-banner-copy">
+        <strong id="updateBannerTitle">Update Available</strong>
+        <div id="updateBannerSub" class="hint" style="margin-top:2px;">New intranet release ready on hospital server (zero internet required).</div>
+      </div>
+      <div class="row-actions" style="margin-top:0;">
+        <button id="btnOpenUpdate" class="primary" data-testid="oosai-update-btn" type="button">Open Update Page</button>
+      </div>
+    </section>
+
     <section class="card" data-testid="oosai-cache-card">
       <div class="card-head">
         <h2>Local Hardware &amp; OPFS Model Cache (&le; 1 GB)</h2>
@@ -60,11 +70,15 @@
     </section>
 
     <section class="card">
-      <h2>Dictation Workflow &amp; Client AI Models</h2>
+      <div class="card-head">
+        <h2>Dictation Workflow &amp; Client AI Models</h2>
+        <span id="loadedModelBadge" class="pill pill-loaded" data-testid="oosai-loaded-model-badge">Currently Loaded in Memory: Not loaded yet</span>
+      </div>
       <div id="prefsManagedNote" class="hint managed-note hidden">
         Locked fields below are enforced by Browser Enterprise Managed Policy.
       </div>
       <div id="sttModelPolicyBadge" class="hint managed-note hidden" data-testid="oosai-stt-locked-badge"></div>
+      <div id="gpuSpeedWarning" class="warn-banner hidden" data-testid="oosai-gpu-speed-warning"></div>
       <div class="field">
         <label for="defaultMode">Default mode when clicking the floating Mic button</label>
         <select id="defaultMode">
@@ -139,7 +153,7 @@
 
       <div class="row-actions">
         <button id="btnSavePrefs" class="primary" type="button">Save Preferences</button>
-        <button id="btnWarmupModel" class="ghost" type="button">Preload Model Now</button>
+        <button id="btnWarmupModel" class="ghost" type="button">Switch &amp; Preload Model</button>
         <button id="btnMicSetup" class="ghost" type="button">Enable / Test Microphone</button>
       </div>
       <div id="prefsMsg" class="msg"></div>
@@ -159,6 +173,81 @@
         <h2>Medical &amp; Radiology Term Corrections</h2>
         <span id="termsCount" class="pill pill-muted">0 active rules</span>
       </div>
+
+      <!-- Roaming Per-User Personal Pronunciation Dictionary -->
+      <div id="personalDictSection" class="personal-dict-box" data-testid="oosai-personal-dict-section">
+        <div class="card-head" style="margin-bottom:8px;">
+          <div>
+            <h3 class="sub-h3">My Pronunciation Dictionary (Synced Across PCs)</h3>
+            <div class="hint" style="margin-top:2px;">Personal rules apply across all hospital PCs and web apps (Personal &gt; Hospital &gt; Built-in; LASA safety always preserved).</div>
+          </div>
+          <span id="optProfileBadge" class="pill pill-muted" data-testid="oosai-opt-profile-badge">Guest Mode</span>
+        </div>
+
+        <div class="row-actions" style="margin-top:0;margin-bottom:10px;">
+          <button id="btnOptSwitchProfile" class="ghost" data-testid="oosai-opt-switch-profile" type="button">Switch Doctor Profile</button>
+          <button id="btnSyncPersonalRules" class="ghost" data-testid="oosai-sync-personal-btn" type="button">Sync Now</button>
+          <button id="btnMigrateLocalRules" class="ghost" data-testid="oosai-migrate-local-btn" type="button">Migrate Local Rules to My Profile</button>
+        </div>
+
+        <!-- Inline Doctor Profile Switcher in Settings -->
+        <div id="optProfileSwitcher" class="profile-switcher-box hidden" data-testid="oosai-opt-profile-switcher">
+          <div id="optProfileList" class="opt-profile-list"></div>
+          <div id="optPinBox" class="profile-subform hidden">
+            <label for="optPinInput" id="optPinLabel">Enter 4-digit PIN</label>
+            <div class="row-actions" style="margin-top:0;">
+              <input id="optPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off" style="max-width:150px;" />
+              <button id="btnOptPinUnlock" class="primary" type="button">Unlock</button>
+              <button id="btnOptPinCancel" class="ghost" type="button">Cancel</button>
+            </div>
+          </div>
+          <div id="optCreateProfileBox" class="profile-subform hidden">
+            <div class="grid-2">
+              <div class="field" style="margin-bottom:0;">
+                <label for="optCreateProfileId">Doctor ID</label>
+                <input id="optCreateProfileId" placeholder="e.g. dr.nair" autocomplete="off" />
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label for="optCreateProfileName">Display Name</label>
+                <input id="optCreateProfileName" placeholder="e.g. Dr. Anita Nair" autocomplete="off" />
+              </div>
+            </div>
+            <div class="row-actions" style="margin-top:6px;">
+              <input id="optCreateProfilePin" type="password" inputmode="numeric" maxlength="4" placeholder="Optional 4-digit PIN" autocomplete="off" style="max-width:180px;" />
+              <button id="btnOptCreateProfileSubmit" class="primary" type="button">Create &amp; Switch</button>
+              <button id="btnOptCreateProfileCancel" class="ghost" type="button">Cancel</button>
+            </div>
+          </div>
+          <div class="row-actions" style="margin-top:6px;">
+            <button id="btnOptNewProfile" class="ghost" type="button">+ New Profile</button>
+            <button id="btnOptGuestProfile" class="ghost" type="button">Switch to Guest</button>
+            <button id="btnOptCloseProfileSwitcher" class="ghost" type="button">Close</button>
+          </div>
+          <div id="optProfileSwitchMsg" class="msg"></div>
+        </div>
+
+        <!-- Guest Mode Notice -->
+        <div id="personalDictGuestNote" class="managed-note" data-testid="oosai-personal-guest-note">
+          You are in <strong>Guest Mode</strong> (workstation-local rules only). Select or create a Doctor Profile above to roam your personal pronunciation dictionary across any hospital PC.
+        </div>
+
+        <!-- Active Doctor Profile Rules Editor -->
+        <div id="personalDictEditor" class="hidden" data-testid="oosai-personal-dict-editor">
+          <div class="personal-add-row">
+            <input id="personalAddFrom" data-testid="oosai-personal-add-from" placeholder="Spoken / mis-heard phrase (e.g. sub carinal)" autocomplete="off" />
+            <span class="arrow-sep">&rarr;</span>
+            <input id="personalAddTo" data-testid="oosai-personal-add-to" placeholder="Preferred medical term (e.g. subcarinal)" autocomplete="off" />
+            <button id="btnPersonalAddRule" class="primary" data-testid="oosai-personal-add-btn" type="button">Add</button>
+          </div>
+          <div class="field" style="margin-top:8px;margin-bottom:8px;">
+            <input id="personalDictSearch" data-testid="oosai-personal-search" placeholder="Search your personal rules..." autocomplete="off" />
+          </div>
+          <div id="personalRulesList" class="personal-rules-list" data-testid="oosai-personal-rules-list"></div>
+        </div>
+        <div id="personalDictMsg" class="msg" data-testid="oosai-personal-dict-msg"></div>
+      </div>
+
+      <h3 class="sub-h3" style="margin-top:14px;">Workstation Local Term Overrides (Guest Fallback)</h3>
       <p class="hint">
         Enter one rule per line as <code>spoken phrase =&gt; replacement</code> (e.g. <code>plural effusion =&gt; pleural effusion</code>).
         Rules merge on top of the built-in radiology/clinical list and any Hospital IT list. To disable a built-in rule, leave the right side blank (<code>phrase =&gt;</code>).
