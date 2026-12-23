@@ -15,6 +15,11 @@
 
 import { extApi, storageGet, storageManagedGet, storageSet } from './browserApi.js';
 import {
+  buildAdapterLabel,
+  isAdapterMarkedWebGpuTooSlow,
+  normalizeAdapterKey,
+} from './hardwareProbe.js';
+import {
   normalizeAllowedDomainsList,
   validateIntranetBackendUrl,
 } from '../../../shared/networkGuard.js';
@@ -66,11 +71,12 @@ export function resetPreconfiguredCacheForTesting() {
 async function loadBundledPreconfiguredPolicy() {
   if (preconfiguredCache !== undefined) return preconfiguredCache;
   try {
-    if (typeof fetch !== 'function' || typeof extApi?.runtime?.getURL !== 'function') {
+    const runtimeApi = extApi?.runtime || globalThis.browser?.runtime || globalThis.chrome?.runtime;
+    if (typeof fetch !== 'function' || typeof runtimeApi?.getURL !== 'function') {
       preconfiguredCache = {};
       return preconfiguredCache;
     }
-    const url = extApi.runtime.getURL('preconfigured-policy.json');
+    const url = runtimeApi.getURL('preconfigured-policy.json');
     if (!url || !/^(?:chrome-extension|moz-extension|safari-web-extension):\/\//i.test(url)) {
       preconfiguredCache = {};
       return preconfiguredCache;
@@ -139,6 +145,40 @@ function clampBudgetMB(raw) {
   const n = Number(raw);
   if (!Number.isFinite(n)) return undefined;
   return Math.min(MAX_CLIENT_MODEL_BUDGET_MB, Math.max(MIN_CLIENT_MODEL_BUDGET_MB, Math.floor(n)));
+}
+
+function sanitizeWebGpuTooSlowByAdapter(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  let count = 0;
+  for (const [rawKey, val] of Object.entries(raw)) {
+    if (!val || count >= 20) continue;
+    const key = normalizeAdapterKey(rawKey);
+    if (typeof val === 'object' && !Array.isArray(val)) {
+      out[key] = {
+        flagged: true,
+        adapterLabel: String(val.adapterLabel || rawKey || '').trim().slice(0, 160),
+        elapsedMs:
+          Number.isFinite(Number(val.elapsedMs)) && Number(val.elapsedMs) >= 0
+            ? Math.round(Number(val.elapsedMs))
+            : null,
+        modelId: String(val.modelId || '').trim().slice(0, 120),
+        flaggedAt: typeof val.flaggedAt === 'string' ? val.flaggedAt : new Date().toISOString(),
+      };
+    } else {
+      out[key] = true;
+    }
+    count++;
+  }
+  return out;
+}
+
+export function isWebGpuTooSlowForHardware(cfg = {}, hardwareProbe = {}) {
+  if (hardwareProbe?.webgpuTooSlow === true) return true;
+  const label = String(
+    hardwareProbe?.adapterLabel || buildAdapterLabel(hardwareProbe?.adapterInfo) || ''
+  ).trim();
+  return isAdapterMarkedWebGpuTooSlow(label, cfg);
 }
 
 function pickFromSources(sources, field, parser, fallback) {
@@ -212,11 +252,33 @@ export async function loadEffectiveConfig() {
           ...(Array.isArray(manualIt.allowedDomains) ? manualIt.allowedDomains : []),
         ]);
 
-  // Precedence: storage.managed > preconfigured-policy.json > oosai_it_setup_v1 > oosai_user_prefs_v1
+  // Precedence for policy settings: storage.managed > preconfigured-policy.json > oosai_it_setup_v1 > oosai_user_prefs_v1
   const orderedSources = [managed, preconf, manualIt, userPrefs];
 
+  const lockModelProfile = parseBooleanOpt(managed.lockModelProfile) === true;
+  const managedModelProfile = sanitizeModelProfile(managed.modelProfile);
+  const managedSttModel = sanitizeSttModel(managed.sttModel);
+  const modelProfileLocked = Boolean(
+    lockModelProfile ||
+      (managedModelProfile && managedModelProfile !== 'auto') ||
+      managedSttModel
+  );
+
+  // Treat preconf.modelProfile === 'auto' (and unmanaged defaults) as a default fallback so
+  // userPrefs.modelProfile overrides it unless storage.managed explicitly sets lockModelProfile: true,
+  // a non-'auto' managed.modelProfile, or managed.sttModel.
+  const profileSources = modelProfileLocked
+    ? [managed, preconf, manualIt]
+    : [userPrefs, preconf, manualIt, managed];
+  const sttModelSources = modelProfileLocked
+    ? [managed, preconf, manualIt]
+    : [managed, userPrefs, preconf, manualIt];
+  const whisperSources = modelProfileLocked
+    ? [managed, preconf, manualIt]
+    : [managed, userPrefs, preconf, manualIt];
+
   const explicitWhisperModel = pickFromSources(
-    orderedSources,
+    whisperSources,
     'whisperModel',
     (v) => sanitizeModelId(v, '') || undefined,
     ''
@@ -227,14 +289,21 @@ export async function loadEffectiveConfig() {
   const policyMode = sanitizeMode(managed.defaultMode || preconf.defaultMode, '');
   const defaultMode = sanitizeMode(userPrefs.defaultMode || policyMode || 'voice-typing');
 
-  const modelProfile = pickFromSources(orderedSources, 'modelProfile', sanitizeModelProfile, DEFAULT_MODEL_PROFILE);
-  const sttModel = pickFromSources(orderedSources, 'sttModel', sanitizeSttModel, '');
+  const modelProfile = pickFromSources(
+    profileSources,
+    'modelProfile',
+    sanitizeModelProfile,
+    DEFAULT_MODEL_PROFILE
+  );
+  const sttModel = pickFromSources(sttModelSources, 'sttModel', sanitizeSttModel, '');
   const nerModel = pickFromSources(orderedSources, 'nerModel', sanitizeNerModel, DEFAULT_NER_MODEL);
   const enableMedicalExtraction = pickFromSources(orderedSources, 'enableMedicalExtraction', parseBooleanOpt, true);
   // Strictly opt-in (false by default)
   const enableSemanticLinking = pickFromSources(orderedSources, 'enableSemanticLinking', parseBooleanOpt, false);
   const micProfile = pickFromSources(orderedSources, 'micProfile', sanitizeMicProfile, DEFAULT_MIC_PROFILE);
   const autoPreloadModels = pickFromSources(orderedSources, 'autoPreloadModels', parseBooleanOpt, false);
+  const webgpuTooSlow = Boolean(userPrefs.webgpuTooSlow === true);
+  const webgpuTooSlowByAdapter = sanitizeWebGpuTooSlowByAdapter(userPrefs.webgpuTooSlowByAdapter);
 
   const managedBudgetCeiling = clampBudgetMB(managed.maxClientModelBudgetMB);
   const preconfBudgetCeiling = clampBudgetMB(preconf.maxClientModelBudgetMB);
@@ -284,6 +353,8 @@ export async function loadEffectiveConfig() {
     whisperModel,
     whisperModelExplicit,
     modelProfile,
+    lockModelProfile,
+    modelProfileLocked,
     sttModel,
     nerModel,
     enableMedicalExtraction,
@@ -291,6 +362,8 @@ export async function loadEffectiveConfig() {
     maxClientModelBudgetMB,
     micProfile,
     autoPreloadModels,
+    webgpuTooSlow,
+    webgpuTooSlowByAdapter,
     effectiveTermCorrections,
     backendTermCorrections,
     policyTermCorrections,
@@ -362,7 +435,20 @@ export function resolveEffectiveSttModel(cfg = {}, hardwareProbe = {}) {
     autoPreloadModels: parseBooleanOpt(safeCfg.autoPreloadModels) ?? false,
   };
 
-  const profileSelection = selectProfileForHardware(hardwareProbe, normalizedCfg);
+  const forceWebGpuRetry = Boolean(safeCfg.forceWebGpuRetry);
+  const effectiveWebGpuTooSlow =
+    !forceWebGpuRetry && isWebGpuTooSlowForHardware(safeCfg, hardwareProbe);
+  const effectiveProbe = effectiveWebGpuTooSlow
+    ? { ...hardwareProbe, webgpuAvailable: false }
+    : hardwareProbe;
+  const slowMeta = effectiveWebGpuTooSlow
+    ? {
+        webgpuTooSlow: true,
+        ...(hardwareProbe?.webgpuAvailable ? { degradedReason: 'webgpu-too-slow' } : {}),
+      }
+    : {};
+
+  const profileSelection = selectProfileForHardware(effectiveProbe, normalizedCfg);
 
   const explicitSttId = sanitizeSttModel(safeCfg.sttModel);
   if (explicitSttId) {
@@ -370,7 +456,7 @@ export function resolveEffectiveSttModel(cfg = {}, hardwareProbe = {}) {
     const variantKeys = spec ? Object.keys(spec.variants || {}) : [];
     const hasWebGpuVariant = variantKeys.some((k) => spec.variants[k]?.device === 'webgpu');
     const cpuVariantKey = variantKeys.find((k) => spec.variants[k]?.device === 'wasm') || null;
-    const webgpuAvailable = hardwareProbe?.webgpuAvailable === true;
+    const webgpuAvailable = effectiveProbe?.webgpuAvailable === true;
 
     let resolvedSttId = spec.id;
     let sttVariant = variantKeys[0] || 'cpu-q8';
@@ -379,7 +465,7 @@ export function resolveEffectiveSttModel(cfg = {}, hardwareProbe = {}) {
       if (cpuVariantKey) {
         sttVariant = cpuVariantKey;
       } else {
-        // WebGPU-only STT model requested on non-WebGPU workstation: fall back to CPU-safe model/variant
+        // WebGPU-only STT model requested on non-WebGPU or slow-WebGPU workstation: fall back to CPU-safe model/variant
         const profileIsCpu =
           getFilesForVariant(profileSelection.sttModel, profileSelection.sttVariant)?.variant?.device === 'wasm';
         resolvedSttId = profileIsCpu ? profileSelection.sttModel : 'onnx-community/whisper-small';
@@ -396,6 +482,7 @@ export function resolveEffectiveSttModel(cfg = {}, hardwareProbe = {}) {
 
     return recomputeBudgetForSttOverride(profileSelection, normalizedCfg, resolvedSttId, sttVariant, {
       sttSource: 'explicit-sttModel',
+      ...slowMeta,
       ...(resolvedSttId !== spec.id ? { sttFallbackFrom: spec.id } : {}),
     });
   }
@@ -414,12 +501,13 @@ export function resolveEffectiveSttModel(cfg = {}, hardwareProbe = {}) {
       normalizedCfg,
       spec ? spec.id : legacyId,
       'cpu-q8',
-      { sttSource: 'explicit-whisperModel' }
+      { sttSource: 'explicit-whisperModel', ...slowMeta }
     );
   }
 
   return {
     ...profileSelection,
+    ...slowMeta,
     sttSource: 'profile',
     enableMedicalExtraction: normalizedCfg.enableMedicalExtraction,
     enableSemanticLinking: normalizedCfg.enableSemanticLinking,
@@ -539,9 +627,60 @@ export async function saveUserPrefs(partial = {}) {
   if (partial.micPermissionGranted !== undefined) {
     next.micPermissionGranted = Boolean(partial.micPermissionGranted);
   }
+  if (partial.webgpuTooSlow !== undefined) {
+    next.webgpuTooSlow = Boolean(partial.webgpuTooSlow);
+  }
+  if (partial.webgpuTooSlowByAdapter !== undefined) {
+    if (partial.webgpuTooSlowByAdapter === null) {
+      next.webgpuTooSlowByAdapter = {};
+    } else if (
+      typeof partial.webgpuTooSlowByAdapter === 'object' &&
+      !Array.isArray(partial.webgpuTooSlowByAdapter)
+    ) {
+      const merged = sanitizeWebGpuTooSlowByAdapter(existing.webgpuTooSlowByAdapter);
+      for (const [rawKey, val] of Object.entries(partial.webgpuTooSlowByAdapter)) {
+        const key = normalizeAdapterKey(rawKey);
+        if (!val) {
+          delete merged[key];
+        } else {
+          merged[key] = sanitizeWebGpuTooSlowByAdapter({ [key]: val })[key];
+        }
+      }
+      next.webgpuTooSlowByAdapter = sanitizeWebGpuTooSlowByAdapter(merged);
+    }
+  }
   next.updatedAt = new Date().toISOString();
   await storageSet({ [USER_PREFS_KEY]: next });
   return next;
+}
+
+export async function recordWebGpuTooSlow(adapterLabel = '', details = {}) {
+  const key = normalizeAdapterKey(adapterLabel);
+  return saveUserPrefs({
+    webgpuTooSlowByAdapter: {
+      [key]: {
+        flagged: true,
+        adapterLabel: String(adapterLabel || '').trim(),
+        elapsedMs:
+          Number.isFinite(Number(details?.elapsedMs)) && Number(details.elapsedMs) >= 0
+            ? Math.round(Number(details.elapsedMs))
+            : null,
+        modelId: String(details?.modelId || '').trim(),
+        flaggedAt: new Date().toISOString(),
+      },
+    },
+  });
+}
+
+export async function clearWebGpuTooSlow(adapterLabel = null) {
+  if (adapterLabel === null || adapterLabel === undefined || adapterLabel === '*') {
+    return saveUserPrefs({ webgpuTooSlow: false, webgpuTooSlowByAdapter: null });
+  }
+  const key = normalizeAdapterKey(adapterLabel);
+  return saveUserPrefs({
+    webgpuTooSlow: false,
+    webgpuTooSlowByAdapter: { [key]: false },
+  });
 }
 
 export async function saveBackendTermsCache({ version = 1, terms = [] } = {}) {

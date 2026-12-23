@@ -15,10 +15,12 @@ import {
   decodeInt16Base64ToFloat32,
   trimSilence,
 } from '../common/audioDsp.js';
-import { ExtensionMicEngine } from './micEngine.js';
+import { ExtensionMicEngine, classifySttError } from './micEngine.js';
 
 const DEFAULT_STT_MODEL_ID = 'Xenova/whisper-base.en';
 const NLP_IDLE_TIMEOUT_MS = 240_000; // 4 minutes idle -> terminate nlpWorker to free OS WASM RAM
+const DEFAULT_DISPOSE_TIMEOUT_MS = 2500;
+const MIC_WARMUP_EVENT_DEFER_MS = 20;
 
 function resolveExtensionWorkerUrl(relPath) {
   const clean = String(relPath || '').replace(/^\/+/, '');
@@ -30,17 +32,20 @@ function resolveExtensionWorkerUrl(relPath) {
   ) {
     return `${location.origin}/${clean}`;
   }
-  return extApi.runtime.getURL(clean);
+  return typeof extApi?.runtime?.getURL === 'function' ? extApi.runtime.getURL(clean) : `./${clean}`;
 }
 
 let reqSeq = 0;
 
 // ---------------- Persistent STT Dedicated Worker ----------------
 let sttWorker = null;
+let sttWorkerFactory = (workerUrl) => new Worker(workerUrl, { type: 'module' });
 const sttPending = new Map();
 let sttInitKey = '';
 let sttInitPromise = null;
 let sttInitPromiseKey = '';
+let activeMicWarmup = null; // { sessionId, modelId, startedAt }
+let micWarmupEventDeferMs = MIC_WARMUP_EVENT_DEFER_MS;
 let lastSttRuntimeInfo = {
   sttReady: false,
   modelId: DEFAULT_STT_MODEL_ID,
@@ -48,6 +53,7 @@ let lastSttRuntimeInfo = {
   sttThreads: 1,
   runtimeBackend: 'wasm',
   degradedFromWebGpu: false,
+  degradedReason: null,
   variantKey: null,
   crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
   sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined',
@@ -59,6 +65,31 @@ function forwardDownloadProgress(workerName, data) {
     worker: workerName,
     type: 'MODEL_DOWNLOAD_PROGRESS',
   }).catch(() => {});
+
+  if (
+    workerName === 'stt' &&
+    activeMicWarmup &&
+    micEngine.sessionId === activeMicWarmup.sessionId
+  ) {
+    const rawPhase = String(data?.phase || data?.status || 'downloading').toLowerCase();
+    // Wait for ensureSttInitialized to complete (including WebGPU sanity probe) before emitting stt_ready
+    const phase = rawPhase === 'ready' ? 'loading' : rawPhase || 'downloading';
+    const rawPct =
+      data?.pct !== undefined
+        ? Number(data.pct)
+        : data?.progress !== undefined
+          ? Number(data.progress)
+          : Number(data?.totalBytes || data?.total) > 0
+            ? (Number(data.loadedBytes ?? data.loaded ?? 0) / Number(data.totalBytes ?? data.total)) * 100
+            : 0;
+    const pct = Number.isFinite(rawPct) ? Math.max(0, Math.min(99, Math.round(rawPct))) : 0;
+    micEngine.emitSttLoading({
+      sessionId: activeMicWarmup.sessionId,
+      modelId: data?.modelId || activeMicWarmup.modelId,
+      pct,
+      phase,
+    });
+  }
 }
 
 function resetSttWorkerState(err) {
@@ -69,7 +100,12 @@ function resetSttWorkerState(err) {
   sttInitKey = '';
   sttInitPromise = null;
   sttInitPromiseKey = '';
-  lastSttRuntimeInfo = { ...lastSttRuntimeInfo, sttReady: false };
+  lastSttRuntimeInfo = {
+    ...lastSttRuntimeInfo,
+    sttReady: false,
+    degradedFromWebGpu: false,
+    degradedReason: null,
+  };
   for (const [, entry] of sttPending) {
     entry.reject(err || new Error('sttWorker crashed or terminated'));
   }
@@ -79,7 +115,7 @@ function resetSttWorkerState(err) {
 function ensureSttWorker() {
   if (sttWorker) return sttWorker;
   const workerUrl = resolveExtensionWorkerUrl('workers/sttWorker.js');
-  const worker = new Worker(workerUrl, { type: 'module' });
+  const worker = sttWorkerFactory(workerUrl);
 
   worker.addEventListener('message', (event) => {
     const data = event?.data;
@@ -145,8 +181,83 @@ function isNonRetriableInitError(err) {
     name === 'AbortError' ||
     code === 'ABORT_ERR' ||
     code === 'MODEL_BUDGET_EXCEEDED' ||
-    /MODEL_BUDGET_EXCEEDED|aborted/i.test(msg)
+    code === 'MODEL_CHECKSUM_MISMATCH' ||
+    /MODEL_BUDGET_EXCEEDED|MODEL_CHECKSUM_MISMATCH|aborted/i.test(msg)
   );
+}
+
+function buildSttInitKey(cleanBackend, initPayload) {
+  return JSON.stringify({
+    backendUrl: cleanBackend,
+    modelId: initPayload.modelId,
+    variantKey: initPayload.variantKey,
+    device: initPayload.device || null,
+    dtype: initPayload.dtype || null,
+  });
+}
+
+async function disposeSttWorkerPipeline({
+  forceTerminateIfBusy = true,
+  disposeTimeoutMs = DEFAULT_DISPOSE_TIMEOUT_MS,
+} = {}) {
+  activeMicWarmup = null;
+  const clearRuntimeAfterDispose = () => {
+    sttInitKey = '';
+    sttInitPromise = null;
+    sttInitPromiseKey = '';
+    lastSttRuntimeInfo = {
+      ...lastSttRuntimeInfo,
+      sttReady: false,
+      modelId: null,
+      variantKey: null,
+      engine: '',
+      degradedFromWebGpu: false,
+      degradedReason: null,
+    };
+  };
+
+  if (!sttWorker) {
+    clearRuntimeAfterDispose();
+    return { disposed: true, terminatedWorker: false };
+  }
+
+  // If sttWorker has an in-flight stuck job (e.g. slow WebGPU decode or active download),
+  // terminate & respawn sttWorker cleanly instead of blocking behind the wedged worker!
+  if (forceTerminateIfBusy && sttPending.size > 0) {
+    const abortErr = new Error('STT worker reset for model switch or timeout recovery');
+    abortErr.name = 'AbortError';
+    abortErr.code = 'STT_SWITCH_RESET';
+    resetSttWorkerState(abortErr);
+    clearRuntimeAfterDispose();
+    ensureSttWorker();
+    return { disposed: true, terminatedWorker: true };
+  }
+
+  let timer = null;
+  try {
+    const disposePromise = callSttWorker('DISPOSE');
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const err = new Error('sttWorker DISPOSE timed out');
+        err.code = 'STT_DISPOSE_TIMEOUT';
+        reject(err);
+      }, disposeTimeoutMs);
+      if (typeof timer.unref === 'function') timer.unref();
+    });
+    await Promise.race([disposePromise, timeoutPromise]);
+    clearRuntimeAfterDispose();
+    return { disposed: true, terminatedWorker: false };
+  } catch (err) {
+    resetSttWorkerState(err);
+    clearRuntimeAfterDispose();
+    ensureSttWorker();
+    return { disposed: true, terminatedWorker: true };
+  } finally {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  }
 }
 
 async function ensureSttInitialized(backendUrl, options = {}, { force = false } = {}) {
@@ -160,14 +271,12 @@ async function ensureSttInitialized(backendUrl, options = {}, { force = false } 
     budgetMB: options.budgetMB,
     pinnedModelIds: options.pinnedModelIds,
     skipCache: Boolean(options.skipCache),
+    forceWebGpuRetry: Boolean(options.forceWebGpuRetry),
+    ...(options.webgpuSanityMaxMs !== undefined
+      ? { webgpuSanityMaxMs: options.webgpuSanityMaxMs }
+      : {}),
   };
-  const key = JSON.stringify({
-    backendUrl: initPayload.backendUrl,
-    modelId: initPayload.modelId,
-    variantKey: initPayload.variantKey,
-    device: initPayload.device || null,
-    dtype: initPayload.dtype || null,
-  });
+  const key = buildSttInitKey(cleanBackend, initPayload);
 
   if (!force && sttInitKey === key && lastSttRuntimeInfo.sttReady) {
     return lastSttRuntimeInfo;
@@ -180,15 +289,28 @@ async function ensureSttInitialized(backendUrl, options = {}, { force = false } 
     try {
       const res = await callSttWorker('INIT', initPayload);
       sttInitKey = key;
-      lastSttRuntimeInfo = { ...lastSttRuntimeInfo, ...res };
+      lastSttRuntimeInfo = {
+        ...lastSttRuntimeInfo,
+        ...res,
+        degradedReason: res?.degradedReason ?? null,
+      };
       return res;
     } catch (err) {
       if (!initPayload.skipCache && cleanBackend && !isNonRetriableInitError(err)) {
-        // Offline fallback: if manifest fetch failed but weights are already cached, allow skipCache init
-        const retryRes = await callSttWorker('INIT', { ...initPayload, skipCache: true });
-        sttInitKey = key;
-        lastSttRuntimeInfo = { ...lastSttRuntimeInfo, ...retryRes };
-        return retryRes;
+        // Offline fallback: if manifest fetch failed but weights are already cached, allow skipCache init.
+        // If offline fallback also fails (not cached locally), preserve the original error for clear diagnostics.
+        try {
+          const retryRes = await callSttWorker('INIT', { ...initPayload, skipCache: true });
+          sttInitKey = key;
+          lastSttRuntimeInfo = {
+            ...lastSttRuntimeInfo,
+            ...retryRes,
+            degradedReason: retryRes?.degradedReason ?? null,
+          };
+          return retryRes;
+        } catch {
+          throw err;
+        }
       }
       throw err;
     }
@@ -202,6 +324,76 @@ async function ensureSttInitialized(backendUrl, options = {}, { force = false } 
   sttInitPromise = task;
   sttInitPromiseKey = key;
   return task;
+}
+
+async function handleSwitchStt(msg = {}) {
+  const cleanBackend = String(msg.backendUrl || '').replace(/\/+$/, '');
+  const nextModelId = msg.modelId || DEFAULT_STT_MODEL_ID;
+  const nextPinnedModelIds =
+    Array.isArray(msg.pinnedModelIds) && msg.pinnedModelIds.length > 0
+      ? Array.from(new Set([nextModelId, ...msg.pinnedModelIds].filter(Boolean)))
+      : Array.from(new Set([nextModelId, 'onnx-community/silero-vad'].filter(Boolean)));
+
+  const disposeRes = await disposeSttWorkerPipeline({
+    forceTerminateIfBusy: msg.forceTerminateIfBusy !== false,
+  });
+  ensureSttWorker();
+
+  const clearRes = await callSttWorker('CLEAR_INACTIVE', {
+    activeModelIds: nextPinnedModelIds,
+    budgetMB: msg.budgetMB,
+  }).catch(() => ({ freedBytes: 0, removedModels: [] }));
+
+  let evictedBytes = Number(clearRes?.freedBytes || 0);
+  const evictedModels = Array.isArray(clearRes?.removedModels) ? [...clearRes.removedModels] : [];
+
+  try {
+    const initRes = await ensureSttInitialized(
+      cleanBackend,
+      {
+        modelId: nextModelId,
+        variantKey: msg.variantKey || null,
+        device: msg.device,
+        dtype: msg.dtype,
+        budgetMB: msg.budgetMB,
+        pinnedModelIds: nextPinnedModelIds,
+        skipCache: Boolean(msg.skipCache),
+        forceWebGpuRetry: Boolean(msg.forceWebGpuRetry),
+        ...(msg.webgpuSanityMaxMs !== undefined
+          ? { webgpuSanityMaxMs: msg.webgpuSanityMaxMs }
+          : {}),
+      },
+      { force: true }
+    );
+
+    if (Number(initRes?.evictedBytes || 0) > 0) {
+      evictedBytes += Number(initRes.evictedBytes);
+    }
+    if (Array.isArray(initRes?.evictedModels)) {
+      for (const m of initRes.evictedModels) {
+        if (!evictedModels.includes(m)) evictedModels.push(m);
+      }
+    }
+
+    return {
+      ok: true,
+      terminatedWorker: Boolean(disposeRes.terminatedWorker),
+      ...lastSttRuntimeInfo,
+      ...initRes,
+      evictedBytes,
+      evictedModels,
+    };
+  } catch (err) {
+    const classified = classifySttError(err, 'STT_INIT_FAILED');
+    return {
+      ok: false,
+      code: classified.code,
+      error: classified.error,
+      terminatedWorker: Boolean(disposeRes.terminatedWorker),
+      evictedBytes,
+      evictedModels,
+    };
+  }
 }
 
 async function transcribeViaSttWorker(float32Pcm, backendUrl, options = {}) {
@@ -237,6 +429,7 @@ async function transcribeViaSttWorker(float32Pcm, backendUrl, options = {}) {
       ...(result.degradedFromWebGpu !== undefined
         ? { degradedFromWebGpu: Boolean(result.degradedFromWebGpu) }
         : {}),
+      ...(result.degradedReason !== undefined ? { degradedReason: result.degradedReason } : {}),
       ...(result.variantKey !== undefined ? { variantKey: result.variantKey } : {}),
     };
   }
@@ -447,6 +640,9 @@ const micEngine = new ExtensionMicEngine(
   {
     transcribePcm: (pcm, backendUrl, opts) => transcribeViaSttWorker(pcm, backendUrl, opts),
     getRuntimeInfo: () => lastSttRuntimeInfo,
+    onTranscribeTimeout: async () => {
+      await disposeSttWorkerPipeline({ forceTerminateIfBusy: true });
+    },
   }
 );
 
@@ -500,7 +696,7 @@ async function transcribeRawPcm(
 // Long-lived chunked PCM streaming Port from Service Worker -> Offscreen
 const activeStreams = new Map();
 
-extApi.runtime.onConnect.addListener((port) => {
+extApi?.runtime?.onConnect?.addListener((port) => {
   if (!port || port.name !== 'oosai-offscreen-stt') return;
   if (port.sender?.id && port.sender.id !== extApi.runtime.id) {
     try { port.disconnect(); } catch {}
@@ -579,8 +775,365 @@ extApi.runtime.onConnect.addListener((port) => {
   });
 });
 
-// Control messages (PING, WARMUP, NLP extraction, cache/hardware ops, live USER_MEDIA dictation, single-shot PCM)
-extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+async function handleOffscreenControlMessage(msg) {
+  if (msg.type === 'OFFSCREEN_PING') {
+    const sttStatus = await callSttWorker('STATUS', { budgetMB: msg.budgetMB }).catch(() => lastSttRuntimeInfo);
+    lastSttRuntimeInfo = {
+      ...lastSttRuntimeInfo,
+      ...sttStatus,
+      degradedReason: sttStatus?.degradedReason ?? lastSttRuntimeInfo.degradedReason ?? null,
+    };
+    return {
+      ok: true,
+      ...lastSttRuntimeInfo,
+      micActive: Boolean(micEngine.mediaStream),
+      nlpWorkerAlive: Boolean(nlpWorker),
+    };
+  }
+
+  if (msg.type === 'OFFSCREEN_WARMUP_STT') {
+    const res = await ensureSttInitialized(
+      msg.backendUrl,
+      {
+        modelId: msg.modelId,
+        variantKey: msg.variantKey,
+        device: msg.device,
+        dtype: msg.dtype,
+        budgetMB: msg.budgetMB,
+        pinnedModelIds: msg.pinnedModelIds,
+        skipCache: msg.skipCache,
+        forceWebGpuRetry: msg.forceWebGpuRetry,
+      },
+      { force: true }
+    );
+    return { ok: true, ...res };
+  }
+
+  if (msg.type === 'OFFSCREEN_DISPOSE_STT') {
+    const res = await disposeSttWorkerPipeline({
+      forceTerminateIfBusy: msg.forceTerminateIfBusy !== false,
+    });
+    return { ok: true, ...lastSttRuntimeInfo, ...res };
+  }
+
+  if (msg.type === 'OFFSCREEN_SWITCH_STT') {
+    return handleSwitchStt(msg);
+  }
+
+  if (msg.type === 'OFFSCREEN_VAD_FRAME') {
+    const pcm = decodeInt16Base64ToFloat32(msg.pcmBase64);
+    const vad = await analyzeFrameWithWasmVad(pcm, msg.threshold || 0.015);
+    return { ok: true, ...vad };
+  }
+
+  if (msg.type === 'OFFSCREEN_TRANSCRIBE_PCM') {
+    const rawPcm = decodeInt16Base64ToFloat32(msg.pcmBase64);
+    return transcribeRawPcm(rawPcm, msg.backendUrl, {
+      modelId: msg.modelId,
+      variantKey: msg.variantKey,
+      budgetMB: msg.budgetMB,
+      pinnedModelIds: msg.pinnedModelIds,
+      initialPrompt: msg.initialPrompt,
+      skipPrompt: Boolean(msg.skipPrompt),
+    });
+  }
+
+  if (msg.type === 'OFFSCREEN_PROBE_HARDWARE') {
+    const res = await callSttWorker('PROBE', { policy: msg.policy || {} });
+    return { ok: true, ...(res?.hardware || {}), ...res };
+  }
+
+  if (msg.type === 'OFFSCREEN_CACHE_STATUS') {
+    const status = await callSttWorker('CACHE_STATUS', { budgetMB: msg.budgetMB });
+    return { ok: true, ...status };
+  }
+
+  if (msg.type === 'OFFSCREEN_CLEAR_INACTIVE_MODELS') {
+    const res = await callSttWorker('CLEAR_INACTIVE', {
+      activeModelIds: msg.activeModelIds || [],
+      budgetMB: msg.budgetMB,
+    });
+    return { ok: true, ...res };
+  }
+
+  if (msg.type === 'OFFSCREEN_CANCEL_DOWNLOAD') {
+    const sttRes = await callSttWorker('CANCEL_DOWNLOAD').catch(() => ({ cancelled: false }));
+    const nlpRes = nlpWorker
+      ? await runNlpOp('CANCEL_DOWNLOAD').catch(() => ({ cancelled: false }))
+      : { cancelled: false };
+    return {
+      ok: true,
+      cancelled: Boolean(sttRes?.cancelled || nlpRes?.cancelled),
+      sttCancelled: Boolean(sttRes?.cancelled),
+      nlpCancelled: Boolean(nlpRes?.cancelled),
+    };
+  }
+
+  if (msg.type === 'OFFSCREEN_INIT_NLP' || msg.type === 'OFFSCREEN_WARMUP_NLP') {
+    const res = await ensureNlpInitialized(
+      {
+        backendUrl: msg.backendUrl,
+        nerModel: msg.nerModel,
+        embedModel: msg.embedModel,
+        vectorsModel: msg.vectorsModel,
+        enableSemanticLinking: msg.enableSemanticLinking,
+        budgetMB: msg.budgetMB,
+        pinnedModelIds: msg.pinnedModelIds,
+        ensureCache: msg.ensureCache !== false,
+      },
+      { force: Boolean(msg.force) }
+    );
+    return { ok: true, ...res };
+  }
+
+  if (msg.type === 'OFFSCREEN_SYNC_LEXICON' || msg.type === 'SYNC_LEXICON') {
+    const res = await runNlpOp('SYNC_LEXICON', {
+      masterBundle: msg.masterBundle ?? null,
+      terminologyBundle: msg.terminologyBundle ?? null,
+    });
+    return { ok: true, ...res };
+  }
+
+  if (msg.type === 'OFFSCREEN_EXTRACT_ENTITIES' || msg.type === 'EXTRACT_CLINICAL_ENTITIES') {
+    if (
+      msg.backendUrl ||
+      msg.nerModel ||
+      msg.embedModel ||
+      msg.vectorsModel ||
+      msg.enableSemanticLinking !== undefined
+    ) {
+      await ensureNlpInitialized(
+        {
+          backendUrl: msg.backendUrl,
+          nerModel: msg.nerModel,
+          embedModel: msg.embedModel,
+          vectorsModel: msg.vectorsModel,
+          enableSemanticLinking: msg.enableSemanticLinking,
+          budgetMB: msg.budgetMB,
+          pinnedModelIds: msg.pinnedModelIds,
+          ensureCache: msg.ensureCache !== false,
+        },
+        { allowOfflineFallback: true }
+      );
+    }
+    if (msg.masterBundle !== undefined || msg.terminologyBundle !== undefined) {
+      await runNlpOp('SYNC_LEXICON', {
+        masterBundle: msg.masterBundle ?? lastLexiconPayload?.masterBundle ?? null,
+        terminologyBundle: msg.terminologyBundle ?? lastLexiconPayload?.terminologyBundle ?? null,
+      });
+    }
+    const res = await runNlpOp('EXTRACT', {
+      text: msg.text || '',
+      options: msg.options || {},
+      backendUrl: msg.backendUrl,
+      nerModel: msg.nerModel,
+      embedModel: msg.embedModel,
+      vectorsModel: msg.vectorsModel,
+      enableSemanticLinking: msg.enableSemanticLinking,
+      budgetMB: msg.budgetMB,
+    });
+    return { ok: true, ...res };
+  }
+
+  if (msg.type === 'OFFSCREEN_LINK_ENTITIES') {
+    if (
+      msg.backendUrl ||
+      msg.nerModel ||
+      msg.embedModel ||
+      msg.vectorsModel ||
+      msg.enableSemanticLinking !== undefined
+    ) {
+      await ensureNlpInitialized(
+        {
+          backendUrl: msg.backendUrl,
+          nerModel: msg.nerModel,
+          embedModel: msg.embedModel,
+          vectorsModel: msg.vectorsModel,
+          enableSemanticLinking: msg.enableSemanticLinking !== undefined ? msg.enableSemanticLinking : true,
+          budgetMB: msg.budgetMB,
+          pinnedModelIds: msg.pinnedModelIds,
+          ensureCache: msg.ensureCache !== false,
+        },
+        { allowOfflineFallback: true }
+      );
+    }
+    const res = await runNlpOp('LINK', {
+      entities: msg.entities || [],
+      options: msg.options || {},
+      backendUrl: msg.backendUrl,
+      embedModel: msg.embedModel,
+      vectorsModel: msg.vectorsModel,
+      budgetMB: msg.budgetMB,
+    });
+    return { ok: true, ...res };
+  }
+
+  if (msg.type === 'OFFSCREEN_DISPOSE_NLP') {
+    if (nlpWorker) {
+      await runNlpOp('DISPOSE').catch(() => {});
+    }
+    terminateNlpWorker();
+    return { ok: true, nlpWorkerAlive: false };
+  }
+
+  if (msg.type === 'OFFSCREEN_MIC_START') {
+    const targetModelId = msg.modelId || DEFAULT_STT_MODEL_ID;
+    const cleanBackend = String(msg.backendUrl || '').replace(/\/+$/, '');
+    const warmupSessionId = msg.sessionId || `sess-${Date.now()}`;
+    const initOpts = {
+      modelId: targetModelId,
+      variantKey: msg.variantKey || null,
+      device: msg.device,
+      dtype: msg.dtype,
+      budgetMB: msg.budgetMB,
+      pinnedModelIds: msg.pinnedModelIds,
+      skipCache: Boolean(msg.skipCache),
+    };
+    const targetKey = buildSttInitKey(cleanBackend, initOpts);
+    const alreadyReady = Boolean(sttInitKey === targetKey && lastSttRuntimeInfo.sttReady);
+
+    let warmupResult = alreadyReady ? lastSttRuntimeInfo : null;
+    let warmupError = null;
+    let warmupDone = alreadyReady;
+    let micStartConfirmed = false;
+
+    const emitWarmupTerminal = () => {
+      if (!micStartConfirmed) return;
+      if (micEngine.sessionId !== warmupSessionId) return;
+      if (warmupError) {
+        const classified = classifySttError(warmupError, 'STT_INIT_FAILED');
+        micEngine.emitSttError({
+          sessionId: warmupSessionId,
+          code: classified.code,
+          error: classified.error,
+          modelId: targetModelId,
+        });
+      } else {
+        const rt = warmupResult || lastSttRuntimeInfo;
+        micEngine.emitSttReady({
+          sessionId: warmupSessionId,
+          modelId: rt?.modelId || targetModelId,
+          runtimeBackend: rt?.runtimeBackend || 'wasm',
+          sttThreads: rt?.sttThreads ?? 1,
+          degradedFromWebGpu: Boolean(rt?.degradedFromWebGpu),
+          degradedReason: rt?.degradedReason ?? null,
+        });
+      }
+    };
+
+    // Kick off non-blocking ensureSttInitialized() in parallel with mic start!
+    if (!alreadyReady) {
+      ensureSttInitialized(cleanBackend, initOpts).then(
+        (rt) => {
+          warmupResult = rt;
+          warmupDone = true;
+          if (activeMicWarmup?.sessionId === warmupSessionId) {
+            activeMicWarmup = null;
+          }
+          emitWarmupTerminal();
+        },
+        (err) => {
+          warmupError = err;
+          warmupDone = true;
+          if (activeMicWarmup?.sessionId === warmupSessionId) {
+            activeMicWarmup = null;
+          }
+          emitWarmupTerminal();
+        }
+      );
+    }
+
+    const res = await micEngine.start({
+      sessionId: warmupSessionId,
+      mode: msg.mode,
+      backendUrl: msg.backendUrl,
+      modelId: targetModelId,
+      variantKey: msg.variantKey,
+      budgetMB: msg.budgetMB,
+      pinnedModelIds: msg.pinnedModelIds,
+      micProfile: msg.micProfile,
+      initialPrompt: msg.initialPrompt,
+      handsFree: Boolean(msg.handsFree),
+    });
+
+    if (res?.ok) {
+      const deferMs = Math.max(0, Number(micWarmupEventDeferMs) || 0);
+      const t = setTimeout(() => {
+        if (micEngine.sessionId !== warmupSessionId) return;
+        micStartConfirmed = true;
+        if (warmupDone) {
+          emitWarmupTerminal();
+        } else {
+          activeMicWarmup = {
+            sessionId: warmupSessionId,
+            modelId: targetModelId,
+            startedAt: Date.now(),
+          };
+          micEngine.emitSttLoading({
+            sessionId: warmupSessionId,
+            modelId: targetModelId,
+            pct: 0,
+            phase: 'loading',
+          });
+        }
+      }, deferMs);
+      if (typeof t.unref === 'function') t.unref();
+    }
+
+    return {
+      ...res,
+      sttLoading: Boolean(res?.ok && !warmupDone),
+    };
+  }
+
+  if (msg.type === 'OFFSCREEN_MIC_PAUSE') {
+    return micEngine.pause();
+  }
+
+  if (msg.type === 'OFFSCREEN_MIC_RESUME') {
+    return micEngine.resume();
+  }
+
+  if (msg.type === 'OFFSCREEN_MIC_RESTART') {
+    return micEngine.restart();
+  }
+
+  if (msg.type === 'OFFSCREEN_MIC_SET_MODE') {
+    return micEngine.setMode(msg.mode);
+  }
+
+  if (msg.type === 'OFFSCREEN_MIC_STOP') {
+    activeMicWarmup = null;
+    try {
+      const res = await micEngine.stop({
+        keepHandsFree: Boolean(msg.keepHandsFree),
+        emitResultEvent: msg.emitResultEvent !== undefined ? Boolean(msg.emitResultEvent) : false,
+      });
+      return res;
+    } catch (err) {
+      const classified = classifySttError(err, 'STT_DECODE_FAILED');
+      return {
+        ok: false,
+        code: classified.code,
+        error: classified.error,
+      };
+    }
+  }
+
+  if (msg.type === 'OFFSCREEN_MIC_ABORT') {
+    activeMicWarmup = null;
+    return micEngine.abort();
+  }
+
+  if (msg.type === 'OFFSCREEN_MIC_GET_STATE') {
+    return { ok: true, ...micEngine.getState() };
+  }
+
+  return { ok: false, error: `Unknown offscreen message: ${msg.type}` };
+}
+
+// Control messages (PING, WARMUP, DISPOSE, SWITCH, NLP extraction, cache/hardware ops, live USER_MEDIA dictation, single-shot PCM)
+extApi?.runtime?.onMessage?.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.target !== 'offscreen') return false;
   if (sender?.id && sender.id !== extApi.runtime.id) {
     sendResponse({ ok: false, error: 'Unauthorized offscreen sender' });
@@ -589,262 +1142,8 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   (async () => {
     try {
-      if (msg.type === 'OFFSCREEN_PING') {
-        const sttStatus = await callSttWorker('STATUS', { budgetMB: msg.budgetMB }).catch(() => lastSttRuntimeInfo);
-        lastSttRuntimeInfo = { ...lastSttRuntimeInfo, ...sttStatus };
-        sendResponse({
-          ok: true,
-          ...lastSttRuntimeInfo,
-          micActive: Boolean(micEngine.mediaStream),
-          nlpWorkerAlive: Boolean(nlpWorker),
-        });
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_WARMUP_STT') {
-        const res = await ensureSttInitialized(
-          msg.backendUrl,
-          {
-            modelId: msg.modelId,
-            variantKey: msg.variantKey,
-            device: msg.device,
-            dtype: msg.dtype,
-            budgetMB: msg.budgetMB,
-            pinnedModelIds: msg.pinnedModelIds,
-            skipCache: msg.skipCache,
-          },
-          { force: true }
-        );
-        sendResponse({ ok: true, ...res });
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_VAD_FRAME') {
-        const pcm = decodeInt16Base64ToFloat32(msg.pcmBase64);
-        const vad = await analyzeFrameWithWasmVad(pcm, msg.threshold || 0.015);
-        sendResponse({ ok: true, ...vad });
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_TRANSCRIBE_PCM') {
-        const rawPcm = decodeInt16Base64ToFloat32(msg.pcmBase64);
-        const result = await transcribeRawPcm(rawPcm, msg.backendUrl, {
-          modelId: msg.modelId,
-          variantKey: msg.variantKey,
-          budgetMB: msg.budgetMB,
-          pinnedModelIds: msg.pinnedModelIds,
-          initialPrompt: msg.initialPrompt,
-          skipPrompt: Boolean(msg.skipPrompt),
-        });
-        sendResponse(result);
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_PROBE_HARDWARE') {
-        const res = await callSttWorker('PROBE', { policy: msg.policy || {} });
-        sendResponse({ ok: true, ...(res?.hardware || {}), ...res });
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_CACHE_STATUS') {
-        const status = await callSttWorker('CACHE_STATUS', { budgetMB: msg.budgetMB });
-        sendResponse({ ok: true, ...status });
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_CLEAR_INACTIVE_MODELS') {
-        const res = await callSttWorker('CLEAR_INACTIVE', {
-          activeModelIds: msg.activeModelIds || [],
-          budgetMB: msg.budgetMB,
-        });
-        sendResponse({ ok: true, ...res });
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_CANCEL_DOWNLOAD') {
-        const sttRes = await callSttWorker('CANCEL_DOWNLOAD').catch(() => ({ cancelled: false }));
-        const nlpRes = nlpWorker
-          ? await runNlpOp('CANCEL_DOWNLOAD').catch(() => ({ cancelled: false }))
-          : { cancelled: false };
-        sendResponse({
-          ok: true,
-          cancelled: Boolean(sttRes?.cancelled || nlpRes?.cancelled),
-          sttCancelled: Boolean(sttRes?.cancelled),
-          nlpCancelled: Boolean(nlpRes?.cancelled),
-        });
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_INIT_NLP' || msg.type === 'OFFSCREEN_WARMUP_NLP') {
-        const res = await ensureNlpInitialized(
-          {
-            backendUrl: msg.backendUrl,
-            nerModel: msg.nerModel,
-            embedModel: msg.embedModel,
-            vectorsModel: msg.vectorsModel,
-            enableSemanticLinking: msg.enableSemanticLinking,
-            budgetMB: msg.budgetMB,
-            pinnedModelIds: msg.pinnedModelIds,
-            ensureCache: msg.ensureCache !== false,
-          },
-          { force: Boolean(msg.force) }
-        );
-        sendResponse({ ok: true, ...res });
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_SYNC_LEXICON' || msg.type === 'SYNC_LEXICON') {
-        const res = await runNlpOp('SYNC_LEXICON', {
-          masterBundle: msg.masterBundle ?? null,
-          terminologyBundle: msg.terminologyBundle ?? null,
-        });
-        sendResponse({ ok: true, ...res });
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_EXTRACT_ENTITIES' || msg.type === 'EXTRACT_CLINICAL_ENTITIES') {
-        if (
-          msg.backendUrl ||
-          msg.nerModel ||
-          msg.embedModel ||
-          msg.vectorsModel ||
-          msg.enableSemanticLinking !== undefined
-        ) {
-          await ensureNlpInitialized(
-            {
-              backendUrl: msg.backendUrl,
-              nerModel: msg.nerModel,
-              embedModel: msg.embedModel,
-              vectorsModel: msg.vectorsModel,
-              enableSemanticLinking: msg.enableSemanticLinking,
-              budgetMB: msg.budgetMB,
-              pinnedModelIds: msg.pinnedModelIds,
-              ensureCache: msg.ensureCache !== false,
-            },
-            { allowOfflineFallback: true }
-          );
-        }
-        if (msg.masterBundle !== undefined || msg.terminologyBundle !== undefined) {
-          await runNlpOp('SYNC_LEXICON', {
-            masterBundle: msg.masterBundle ?? lastLexiconPayload?.masterBundle ?? null,
-            terminologyBundle: msg.terminologyBundle ?? lastLexiconPayload?.terminologyBundle ?? null,
-          });
-        }
-        const res = await runNlpOp('EXTRACT', {
-          text: msg.text || '',
-          options: msg.options || {},
-          backendUrl: msg.backendUrl,
-          nerModel: msg.nerModel,
-          embedModel: msg.embedModel,
-          vectorsModel: msg.vectorsModel,
-          enableSemanticLinking: msg.enableSemanticLinking,
-          budgetMB: msg.budgetMB,
-        });
-        sendResponse({ ok: true, ...res });
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_LINK_ENTITIES') {
-        if (
-          msg.backendUrl ||
-          msg.nerModel ||
-          msg.embedModel ||
-          msg.vectorsModel ||
-          msg.enableSemanticLinking !== undefined
-        ) {
-          await ensureNlpInitialized(
-            {
-              backendUrl: msg.backendUrl,
-              nerModel: msg.nerModel,
-              embedModel: msg.embedModel,
-              vectorsModel: msg.vectorsModel,
-              enableSemanticLinking: msg.enableSemanticLinking !== undefined ? msg.enableSemanticLinking : true,
-              budgetMB: msg.budgetMB,
-              pinnedModelIds: msg.pinnedModelIds,
-              ensureCache: msg.ensureCache !== false,
-            },
-            { allowOfflineFallback: true }
-          );
-        }
-        const res = await runNlpOp('LINK', {
-          entities: msg.entities || [],
-          options: msg.options || {},
-          backendUrl: msg.backendUrl,
-          embedModel: msg.embedModel,
-          vectorsModel: msg.vectorsModel,
-          budgetMB: msg.budgetMB,
-        });
-        sendResponse({ ok: true, ...res });
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_DISPOSE_NLP') {
-        if (nlpWorker) {
-          await runNlpOp('DISPOSE').catch(() => {});
-        }
-        terminateNlpWorker();
-        sendResponse({ ok: true, nlpWorkerAlive: false });
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_MIC_START') {
-        const res = await micEngine.start({
-          sessionId: msg.sessionId,
-          mode: msg.mode,
-          backendUrl: msg.backendUrl,
-          modelId: msg.modelId,
-          variantKey: msg.variantKey,
-          budgetMB: msg.budgetMB,
-          pinnedModelIds: msg.pinnedModelIds,
-          micProfile: msg.micProfile,
-          initialPrompt: msg.initialPrompt,
-          handsFree: Boolean(msg.handsFree),
-        });
-        sendResponse(res);
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_MIC_PAUSE') {
-        sendResponse(micEngine.pause());
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_MIC_RESUME') {
-        sendResponse(micEngine.resume());
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_MIC_RESTART') {
-        sendResponse(micEngine.restart());
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_MIC_SET_MODE') {
-        sendResponse(micEngine.setMode(msg.mode));
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_MIC_STOP') {
-        const res = await micEngine.stop({
-          keepHandsFree: Boolean(msg.keepHandsFree),
-          emitResultEvent: msg.emitResultEvent !== undefined ? Boolean(msg.emitResultEvent) : false,
-        });
-        sendResponse(res);
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_MIC_ABORT') {
-        const res = await micEngine.abort();
-        sendResponse(res);
-        return;
-      }
-
-      if (msg.type === 'OFFSCREEN_MIC_GET_STATE') {
-        sendResponse({ ok: true, ...micEngine.getState() });
-        return;
-      }
-
-      sendResponse({ ok: false, error: `Unknown offscreen message: ${msg.type}` });
+      const res = await handleOffscreenControlMessage(msg);
+      sendResponse(res);
     } catch (err) {
       sendResponse({
         ok: false,
@@ -856,3 +1155,42 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   return true;
 });
+
+export function _configureOffscreenForTesting({
+  workerFactory,
+  warmupDeferMs,
+} = {}) {
+  if (typeof workerFactory === 'function') {
+    sttWorkerFactory = workerFactory;
+  } else if (workerFactory === null) {
+    sttWorkerFactory = (workerUrl) => new Worker(workerUrl, { type: 'module' });
+  }
+  if (warmupDeferMs !== undefined) {
+    micWarmupEventDeferMs = Number(warmupDeferMs);
+  }
+}
+
+export function _resetOffscreenStateForTesting() {
+  activeMicWarmup = null;
+  resetSttWorkerState(new Error('test reset'));
+  lastSttRuntimeInfo = {
+    sttReady: false,
+    modelId: DEFAULT_STT_MODEL_ID,
+    engine: 'whisper-base.en-wasm',
+    sttThreads: 1,
+    runtimeBackend: 'wasm',
+    degradedFromWebGpu: false,
+    degradedReason: null,
+    variantKey: null,
+    crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
+    sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined',
+  };
+  micWarmupEventDeferMs = MIC_WARMUP_EVENT_DEFER_MS;
+}
+
+export {
+  disposeSttWorkerPipeline,
+  handleOffscreenControlMessage,
+  handleSwitchStt,
+  micEngine,
+};

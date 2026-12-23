@@ -177,12 +177,43 @@ async function handleInit(requestId, payload = {}) {
       customCache,
       ensureCachedFn,
       pinnedModelIds,
+      forceWebGpuRetry: Boolean(payload.forceWebGpuRetry),
+      ...(payload.webgpuSanityMaxMs !== undefined
+        ? { webgpuSanityMaxMs: payload.webgpuSanityMaxMs }
+        : {}),
       onProgress,
     });
 
+    const rt = sttEngine.getSttRuntimeInfo();
+    let evictedBytes = 0;
+    let evictedModels = [];
+    // If WebGPU sanity probe stepped down due to WEBGPU_TOO_SLOW, immediately evict the
+    // oversized slow WebGPU model from OPFS so cache stays lean under <= 1 GB.
+    if (
+      rt.degradedFromWebGpu &&
+      rt.degradedReason === 'webgpu-too-slow' &&
+      rt.modelId &&
+      rt.modelId !== resolvedModelId
+    ) {
+      const keepActive = Array.from(
+        new Set(
+          [
+            ...activePinned.filter((id) => (getModelSpec(id)?.id || id) !== resolvedModelId),
+            rt.modelId,
+          ].filter(Boolean)
+        )
+      );
+      const evictRes = await clearInactiveModels(keepActive, { budgetMB }).catch(() => null);
+      if (evictRes) {
+        evictedBytes = Number(evictRes.freedBytes || 0);
+        evictedModels = Array.isArray(evictRes.removedModels) ? evictRes.removedModels : [];
+      }
+    }
+
     return {
-      ...sttEngine.getSttRuntimeInfo(),
+      ...rt,
       ortDir: resolveOrtDir(),
+      ...(evictedBytes > 0 || evictedModels.length > 0 ? { evictedBytes, evictedModels } : {}),
     };
   } finally {
     if (activeDownloadAbort?.signal === signal) {
@@ -254,6 +285,28 @@ async function handleMessage(msg) {
         return { cancelled: true };
       }
       return { cancelled: false };
+
+    case 'DISPOSE': {
+      if (activeDownloadAbort) {
+        try { activeDownloadAbort.abort(); } catch {}
+        activeDownloadAbort = null;
+      }
+      lastInitCacheContext = {
+        backendUrl: '',
+        primaryModelId: '',
+        budgetMB: CLIENT_CACHE_DEFAULT_BUDGET_MB,
+        pinnedModelIds: [],
+        skipCache: false,
+      };
+      const disposeRes =
+        typeof sttEngine.disposeSttPipeline === 'function'
+          ? await sttEngine.disposeSttPipeline()
+          : { disposed: true };
+      return {
+        disposed: true,
+        hadActivePipeline: Boolean(disposeRes?.hadActivePipeline),
+      };
+    }
 
     case 'STATUS': {
       const cache = await getBudgetStatus({ budgetMB: payload.budgetMB }).catch(() => null);

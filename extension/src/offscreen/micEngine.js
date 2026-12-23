@@ -38,6 +38,52 @@ import {
 } from '../../../shared/offlineVoiceSpotter.js';
 import { DEFAULT_MODEL_ID } from '../../../shared/modelCatalog.js';
 
+export const DEFAULT_CHUNK_TIMEOUT_WASM_MS = 25_000;
+export const DEFAULT_CHUNK_TIMEOUT_WEBGPU_MS = 15_000;
+
+const KNOWN_STT_ERROR_CODES = new Set([
+  'MODEL_NOT_FOUND',
+  'SERVER_UNREACHABLE',
+  'STT_INIT_FAILED',
+  'MODEL_BUDGET_EXCEEDED',
+  'STT_CHUNK_TIMEOUT',
+  'STT_DECODE_FAILED',
+  'MODEL_CHECKSUM_MISMATCH',
+  'WEBGPU_TOO_SLOW',
+  'WEBGPU_DEVICE_LOST',
+  'ABORT_ERR',
+  'STT_SWITCH_RESET',
+]);
+
+export function classifySttError(err, fallbackCode = 'STT_DECODE_FAILED') {
+  const rawCode = String(err?.code || '').trim();
+  const rawName = String(err?.name || '').trim();
+  const message = String(err?.message || err || 'Local speech recognition failed').trim();
+
+  if (rawName === 'AbortError' || rawCode === 'ABORT_ERR') {
+    return { code: 'ABORT_ERR', error: message || 'Local speech recognition aborted' };
+  }
+  if (KNOWN_STT_ERROR_CODES.has(rawCode)) {
+    return { code: rawCode, error: message };
+  }
+  if (/MODEL_BUDGET_EXCEEDED|exceeds.*budget/i.test(message)) {
+    return { code: 'MODEL_BUDGET_EXCEEDED', error: message };
+  }
+  if (/MODEL_CHECKSUM_MISMATCH|checksum|sha256/i.test(message)) {
+    return { code: 'MODEL_CHECKSUM_MISMATCH', error: message };
+  }
+  if (/\b404\b|not found|unknown model/i.test(message)) {
+    return { code: 'MODEL_NOT_FOUND', error: message };
+  }
+  if (/timed?\s*out|timeout/i.test(message)) {
+    return { code: 'STT_CHUNK_TIMEOUT', error: message };
+  }
+  if (/failed to fetch|network|ECONNREFUSED|unreachable|fetch failed|manifest\.json/i.test(message)) {
+    return { code: 'SERVER_UNREACHABLE', error: message };
+  }
+  return { code: fallbackCode, error: message || 'Local speech recognition failed' };
+}
+
 function isPermissionError(err) {
   const name = String(err?.name || '');
   const msg = String(err?.message || '');
@@ -69,6 +115,21 @@ export class ExtensionMicEngine {
             runtimeBackend: 'wasm',
             crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
           });
+    this._onTranscribeTimeoutFn =
+      typeof sttBridge?.onTranscribeTimeout === 'function'
+        ? sttBridge.onTranscribeTimeout
+        : null;
+    this._chunkTimeoutWasmMs =
+      Number(sttBridge?.chunkTimeoutWasmMs) > 0
+        ? Number(sttBridge.chunkTimeoutWasmMs)
+        : DEFAULT_CHUNK_TIMEOUT_WASM_MS;
+    this._chunkTimeoutWebGpuMs =
+      Number(sttBridge?.chunkTimeoutWebGpuMs) > 0
+        ? Number(sttBridge.chunkTimeoutWebGpuMs)
+        : DEFAULT_CHUNK_TIMEOUT_WEBGPU_MS;
+    this._emittedSttReadyForSession = false;
+    this._lastSttError = null;
+    this._hadSuccessfulChunk = false;
 
     this.sessionId = null;
     this.mode = null; // 'voice-typing' | 'dictation-panel' | 'smart-fill'
@@ -153,6 +214,160 @@ export class ExtensionMicEngine {
     return runtimeBackend === 'webgpu' ? 8000 : 20000;
   }
 
+  _getChunkTimeoutMs(runtimeBackend = this._getRuntimeBackend()) {
+    return runtimeBackend === 'webgpu' ? this._chunkTimeoutWebGpuMs : this._chunkTimeoutWasmMs;
+  }
+
+  emitSttLoading({
+    sessionId = this.sessionId,
+    modelId = this.modelId,
+    pct = 0,
+    phase = 'loading',
+  } = {}) {
+    if (!sessionId) return;
+    const clampedPct = Number.isFinite(Number(pct))
+      ? Math.max(0, Math.min(100, Math.round(Number(pct))))
+      : 0;
+    this.emitEvent({
+      kind: 'stt_loading',
+      sessionId,
+      modelId: modelId || this.modelId || DEFAULT_MODEL_ID,
+      pct: clampedPct,
+      phase: String(phase || 'loading'),
+    });
+  }
+
+  emitSttReady({
+    sessionId = this.sessionId,
+    modelId = this.modelId,
+    runtimeBackend,
+    sttThreads,
+    degradedFromWebGpu,
+    degradedReason,
+  } = {}) {
+    if (!sessionId) return;
+    const rt = this._getSttRuntimeInfoFn() || {};
+    this._emittedSttReadyForSession = true;
+    this._lastSttError = null;
+    this.emitEvent({
+      kind: 'stt_ready',
+      sessionId,
+      modelId: modelId || rt.modelId || this.modelId || DEFAULT_MODEL_ID,
+      runtimeBackend: runtimeBackend || rt.runtimeBackend || 'wasm',
+      sttThreads: Number(sttThreads ?? rt.sttThreads ?? 1) || 1,
+      degradedFromWebGpu: Boolean(degradedFromWebGpu ?? rt.degradedFromWebGpu),
+      degradedReason: degradedReason !== undefined ? degradedReason : (rt.degradedReason ?? null),
+    });
+  }
+
+  emitSttError({
+    sessionId = this.sessionId,
+    code = 'STT_DECODE_FAILED',
+    error = 'Local speech recognition failed',
+    modelId = this.modelId,
+  } = {}) {
+    const cleanCode = String(code || 'STT_DECODE_FAILED');
+    const cleanError = String(error || 'Local speech recognition failed');
+    const cleanModelId = modelId || this.modelId || DEFAULT_MODEL_ID;
+    this._lastSttError = { code: cleanCode, error: cleanError, modelId: cleanModelId };
+    if (!sessionId) return;
+    this.emitEvent({
+      kind: 'stt_error',
+      sessionId,
+      code: cleanCode,
+      error: cleanError,
+      modelId: cleanModelId,
+    });
+  }
+
+  emitChunkTranscribing({ sessionId = this.sessionId, active = false } = {}) {
+    if (!sessionId) return;
+    this.emitEvent({
+      kind: 'chunk_transcribing',
+      sessionId,
+      active: Boolean(active),
+    });
+  }
+
+  async _transcribeChunkWithTimeout(
+    pcm,
+    transcribeOpts,
+    { sessionId = this.sessionId, emitIndicator = true } = {}
+  ) {
+    const runtimeBackend = this._getRuntimeBackend();
+    const timeoutMs = this._getChunkTimeoutMs(runtimeBackend);
+    if (emitIndicator) {
+      this.emitChunkTranscribing({ sessionId, active: true });
+    }
+
+    let timer = null;
+    let timedOut = false;
+    let rawPromise;
+    try {
+      rawPromise = Promise.resolve(this._transcribePcmFn(pcm, this.backendUrl, transcribeOpts));
+    } catch (syncErr) {
+      rawPromise = Promise.reject(syncErr);
+    }
+
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        const err = new Error(
+          `Local speech decode timed out after ${Math.round(timeoutMs / 1000)}s (${runtimeBackend.toUpperCase()}). Resetting speech engine.`
+        );
+        err.code = 'STT_CHUNK_TIMEOUT';
+        err.timeoutMs = timeoutMs;
+        err.runtimeBackend = runtimeBackend;
+        reject(err);
+      }, timeoutMs);
+      if (typeof timer.unref === 'function') timer.unref();
+    });
+
+    try {
+      const sttRes = await Promise.race([rawPromise, timeoutPromise]);
+      if (sttRes?.runtimeBackend) {
+        this._syncVadHangover(sttRes.runtimeBackend);
+      }
+      this._hadSuccessfulChunk = true;
+      this._lastSttError = null;
+      if (!this._emittedSttReadyForSession) {
+        this.emitSttReady({
+          sessionId,
+          modelId: sttRes?.modelId || this.modelId,
+          runtimeBackend: sttRes?.runtimeBackend || this._getRuntimeBackend(),
+          sttThreads: sttRes?.sttThreads ?? this._getSttRuntimeInfoFn()?.sttThreads ?? 1,
+          degradedFromWebGpu: Boolean(sttRes?.degradedFromWebGpu),
+          degradedReason: sttRes?.degradedReason ?? null,
+        });
+      }
+      return sttRes;
+    } catch (err) {
+      if (timedOut) {
+        // Prevent unhandled rejection when the hung underlying STT promise later aborts/rejects
+        rawPromise.catch(() => {});
+        if (this._onTranscribeTimeoutFn) {
+          await Promise.resolve(
+            this._onTranscribeTimeoutFn({
+              sessionId,
+              modelId: this.modelId,
+              runtimeBackend,
+              timeoutMs,
+            })
+          ).catch(() => {});
+        }
+      }
+      throw err;
+    } finally {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (emitIndicator) {
+        this.emitChunkTranscribing({ sessionId, active: false });
+      }
+    }
+  }
+
   _buildSttTranscribeOpts(extra = {}) {
     return {
       modelId: this.modelId,
@@ -183,15 +398,15 @@ export class ExtensionMicEngine {
         compactGuardMs: 15000,
       });
     } else {
-      // Responsive pause-triggered transcription with 14s/18s coalescing & 150ms forced-split overlap
+      // Responsive pause-triggered streaming (5.5s soft / 7.5s hard max & 180ms forced-split overlap)
       this.progressiveTracker = new ProgressiveTranscriptionTracker(this.audioTimeline, {
         sampleRate: 16000,
-        minSegmentMs: 750,
-        minSpeechMs: 260,
-        silenceSplitMs: 200,
-        maxSegmentMs: 14000,
-        hardMaxMs: 18000,
-        splitOverlapMs: 150,
+        minSegmentMs: 650,
+        minSpeechMs: 240,
+        silenceSplitMs: 180,
+        maxSegmentMs: 5500,
+        hardMaxMs: 7500,
+        splitOverlapMs: 180,
         preRollMs: 320,
         compactGuardMs: 3000,
       });
@@ -381,6 +596,9 @@ export class ExtensionMicEngine {
     this._lastProgressiveTextBySegment.clear();
     this._postRestartCarriedText = '';
     this._wasVadSpeech = false;
+    this._emittedSttReadyForSession = false;
+    this._lastSttError = null;
+    this._hadSuccessfulChunk = false;
     if (this.hpf) this.hpf.reset();
     this.commandSegmenter.reset();
     this._configureTrackerForMode(mode);
@@ -460,6 +678,9 @@ export class ExtensionMicEngine {
     this._lastProgressiveTextBySegment.clear();
     this._postRestartCarriedText = '';
     this._wasVadSpeech = false;
+    this._emittedSttReadyForSession = false;
+    this._lastSttError = null;
+    this._hadSuccessfulChunk = false;
     if (this.hpf) this.hpf.reset();
     this.commandSegmenter.reset();
     this.sileroVad.reset();
@@ -491,6 +712,9 @@ export class ExtensionMicEngine {
     this._lastProgressiveTextBySegment.clear();
     this._postRestartCarriedText = '';
     this._wasVadSpeech = false;
+    this._emittedSttReadyForSession = false;
+    this._lastSttError = null;
+    this._hadSuccessfulChunk = false;
     this.handsFreeEnabled = false;
     this.commandSegmenter.reset();
     this.sileroVad.reset();
@@ -561,55 +785,70 @@ export class ExtensionMicEngine {
       const tailChunks = [];
       let sttMeta = this._getSttRuntimeInfoFn();
       const trimThresh = 0.006;
+      let tailError = null;
 
-      for (const step of plan) {
-        if (step.type !== 'transcribe_pcm' || !step.pcm || step.pcm.length < 1600) continue;
-        const trimmed = trimSilence(step.pcm, trimThresh);
-        if (trimmed.length < 1600) continue; // < 0.1s speech
-        const normalizedUtterance = normalizeRmsToTarget(trimmed);
-        const sttRes = await this._transcribePcmFn(
-          normalizedUtterance,
-          this.backendUrl,
-          this._buildSttTranscribeOpts({ initialPrompt: this.initialPrompt })
-        );
-        if (sttRes?.runtimeBackend) {
-          this._syncVadHangover(sttRes.runtimeBackend);
-        }
-        tailLatencyMs += Number(sttRes?.latencyMs || 0);
-        sttMeta = { ...sttMeta, modelId: sttRes.modelId || sttMeta.modelId, engine: sttRes.engine || sttMeta.engine };
-        let chunk = String(sttRes?.text || '').trim();
-        if (chunk && step.hasOverlapPrefix && step.previousText) {
-          chunk = deduplicateSplitOverlap(step.previousText, chunk);
-        }
-        if (chunk) {
-          tailText = tailText ? `${tailText} ${chunk}` : chunk;
-          const chunkEvent = {
-            kind: 'transcript_chunk',
-            sessionId: activeSessionId,
-            mode: activeMode,
-            text: chunk,
-            latencyMs: sttRes.latencyMs || 0,
-            durationSec: sttRes.durationSec || 0,
-            modelId: sttRes.modelId || this.modelId,
-            engine: sttRes.engine || sttMeta.engine,
-            usedPromptBias: Boolean(sttRes.usedPromptBias),
-            isFinal: true,
+      try {
+        for (const step of plan) {
+          if (step.type !== 'transcribe_pcm' || !step.pcm || step.pcm.length < 1600) continue;
+          const trimmed = trimSilence(step.pcm, trimThresh);
+          if (trimmed.length < 1600) continue; // < 0.1s speech
+          const normalizedUtterance = normalizeRmsToTarget(trimmed);
+          const sttRes = await this._transcribeChunkWithTimeout(
+            normalizedUtterance,
+            this._buildSttTranscribeOpts({ initialPrompt: this.initialPrompt }),
+            { sessionId: activeSessionId, emitIndicator: true }
+          );
+          tailLatencyMs += Number(sttRes?.latencyMs || 0);
+          sttMeta = {
+            ...sttMeta,
+            modelId: sttRes?.modelId || sttMeta.modelId,
+            engine: sttRes?.engine || sttMeta.engine,
           };
-          tailChunks.push(chunkEvent);
-          // Only push via side-channel event when stop() wasn't initiated by caller awaiting the response
-          if (emitResultEvent) {
-            this.emitEvent(chunkEvent);
+          let chunk = String(sttRes?.text || '').trim();
+          if (chunk && step.hasOverlapPrefix && step.previousText) {
+            chunk = deduplicateSplitOverlap(step.previousText, chunk);
+          }
+          if (chunk) {
+            tailText = tailText ? `${tailText} ${chunk}` : chunk;
+            const chunkEvent = {
+              kind: 'transcript_chunk',
+              sessionId: activeSessionId,
+              mode: activeMode,
+              text: chunk,
+              latencyMs: sttRes.latencyMs || 0,
+              durationSec: sttRes.durationSec || 0,
+              modelId: sttRes.modelId || this.modelId,
+              engine: sttRes.engine || sttMeta.engine,
+              usedPromptBias: Boolean(sttRes.usedPromptBias),
+              isFinal: true,
+            };
+            tailChunks.push(chunkEvent);
+            // Only push via side-channel event when stop() wasn't initiated by caller awaiting the response
+            if (emitResultEvent) {
+              this.emitEvent(chunkEvent);
+            }
           }
         }
+      } catch (err) {
+        tailError = classifySttError(err, 'STT_DECODE_FAILED');
+        this.emitSttError({
+          sessionId: activeSessionId,
+          code: tailError.code,
+          error: tailError.error,
+          modelId: this.modelId,
+        });
+      } finally {
+        this.audioTimeline.reset();
+        this.progressiveTracker.reset();
+        this._lastProgressiveTextBySegment.clear();
+        this.session.markProcessingComplete();
+        this.session.reset();
+        this.sessionId = null;
+        this.mode = null;
       }
 
-      this.audioTimeline.reset();
-      this.progressiveTracker.reset();
-      this._lastProgressiveTextBySegment.clear();
-      this.session.markProcessingComplete();
-      this.session.reset();
-      this.sessionId = null;
-      this.mode = null;
+      const terminalError =
+        tailError || (!this._hadSuccessfulChunk && !tailText && this._lastSttError ? this._lastSttError : null);
 
       if (emitResultEvent) {
         this.emitEvent({
@@ -620,7 +859,24 @@ export class ExtensionMicEngine {
           tailLatencyMs,
           modelId: sttMeta.modelId,
           engine: sttMeta.engine,
+          ...(terminalError ? { ok: false, code: terminalError.code, error: terminalError.error } : {}),
         });
+      }
+
+      if (terminalError) {
+        return {
+          ok: false,
+          code: terminalError.code,
+          error: terminalError.error,
+          sessionId: activeSessionId,
+          mode: activeMode,
+          durationMs,
+          tailText,
+          tailChunks,
+          tailLatencyMs,
+          modelId: sttMeta.modelId,
+          engine: sttMeta.engine,
+        };
       }
 
       return {
@@ -680,43 +936,51 @@ export class ExtensionMicEngine {
     }
     const trailingRemoves = [];
     const trimThresh = 0.006;
+    let tailError = null;
 
-    for (const step of plan) {
-      if (step.type === 'remove') {
-        assembledParts.push(`Remove ${step.target}.`);
-      } else if (step.type === 'cached_text') {
-        if (step.text) assembledParts.push(step.text);
-      } else if (step.type === 'transcribe_pcm' && step.pcm && step.pcm.length >= 800) {
-        const trimmed = trimSilence(step.pcm, trimThresh);
-        if (trimmed.length >= 800) {
-          const normalizedUtterance = normalizeRmsToTarget(trimmed);
-          const res = await this._transcribePcmFn(
-            normalizedUtterance,
-            this.backendUrl,
-            this._buildSttTranscribeOpts({ initialPrompt: this.initialPrompt })
-          );
-          if (res?.runtimeBackend) {
-            this._syncVadHangover(res.runtimeBackend);
-          }
-          sttLatencyMs += Number(res?.latencyMs || 0);
-          modelIdUsed = res.modelId || modelIdUsed;
-          engineUsed = res.engine || engineUsed;
-          sttThreads = res.sttThreads || sttThreads;
-          crossOriginIsolated = Boolean(res.crossOriginIsolated);
-          let partText = String(res?.text || '').trim();
-          if (partText && step.hasOverlapPrefix && step.previousText) {
-            partText = deduplicateSplitOverlap(step.previousText, partText);
-          }
-          if (partText) {
-            // Strip any trailing "stop recording" command from post-stop tail audio
-            const tailCmd = inspectProgressiveTranscriptForCommands(partText, RecordingState.RECORDING);
-            if (tailCmd && tailCmd.command === VoiceCommand.STOP) {
-              partText = tailCmd.isStandalone ? '' : String(tailCmd.cleanedText || '').trim();
+    try {
+      for (const step of plan) {
+        if (step.type === 'remove') {
+          assembledParts.push(`Remove ${step.target}.`);
+        } else if (step.type === 'cached_text') {
+          if (step.text) assembledParts.push(step.text);
+        } else if (step.type === 'transcribe_pcm' && step.pcm && step.pcm.length >= 800) {
+          const trimmed = trimSilence(step.pcm, trimThresh);
+          if (trimmed.length >= 800) {
+            const normalizedUtterance = normalizeRmsToTarget(trimmed);
+            const res = await this._transcribeChunkWithTimeout(
+              normalizedUtterance,
+              this._buildSttTranscribeOpts({ initialPrompt: this.initialPrompt }),
+              { sessionId: activeSessionId, emitIndicator: true }
+            );
+            sttLatencyMs += Number(res?.latencyMs || 0);
+            modelIdUsed = res.modelId || modelIdUsed;
+            engineUsed = res.engine || engineUsed;
+            sttThreads = res.sttThreads || sttThreads;
+            crossOriginIsolated = Boolean(res.crossOriginIsolated);
+            let partText = String(res?.text || '').trim();
+            if (partText && step.hasOverlapPrefix && step.previousText) {
+              partText = deduplicateSplitOverlap(step.previousText, partText);
             }
+            if (partText) {
+              // Strip any trailing "stop recording" command from post-stop tail audio
+              const tailCmd = inspectProgressiveTranscriptForCommands(partText, RecordingState.RECORDING);
+              if (tailCmd && tailCmd.command === VoiceCommand.STOP) {
+                partText = tailCmd.isStandalone ? '' : String(tailCmd.cleanedText || '').trim();
+              }
+            }
+            if (partText) assembledParts.push(partText);
           }
-          if (partText) assembledParts.push(partText);
         }
       }
+    } catch (err) {
+      tailError = classifySttError(err, 'STT_DECODE_FAILED');
+      this.emitSttError({
+        sessionId: activeSessionId,
+        code: tailError.code,
+        error: tailError.error,
+        modelId: this.modelId,
+      });
     }
 
     for (const r of this.session.inlineRemoves || []) {
@@ -732,10 +996,14 @@ export class ExtensionMicEngine {
     this.progressiveTracker.reset();
     this._lastProgressiveTextBySegment.clear();
 
+    const terminalError =
+      tailError || (!this._hadSuccessfulChunk && !transcript && this._lastSttError ? this._lastSttError : null);
+
     const payload = {
       kind: 'smart_fill_result',
       sessionId: activeSessionId,
-      ok: true,
+      ok: !terminalError,
+      ...(terminalError ? { code: terminalError.code, error: terminalError.error } : {}),
       transcript,
       trailingRemoves,
       durationMs,
@@ -928,13 +1196,24 @@ export class ExtensionMicEngine {
     if (trimmed.length < 800) return;
 
     const normalizedUtterance = normalizeRmsToTarget(trimmed);
-    const sttRes = await this._transcribePcmFn(
-      normalizedUtterance,
-      this.backendUrl,
-      this._buildSttTranscribeOpts({ skipPrompt: true })
-    ).catch(() => null);
-    if (sttRes?.runtimeBackend) {
-      this._syncVadHangover(sttRes.runtimeBackend);
+    let sttRes;
+    try {
+      sttRes = await this._transcribeChunkWithTimeout(
+        normalizedUtterance,
+        this._buildSttTranscribeOpts({ skipPrompt: true }),
+        { sessionId: candidate.sessionId, emitIndicator: false }
+      );
+    } catch (err) {
+      if (candidate.epoch === this.workerEpoch) {
+        const classified = classifySttError(err, 'STT_DECODE_FAILED');
+        this.emitSttError({
+          sessionId: candidate.sessionId,
+          code: classified.code,
+          error: classified.error,
+          modelId: this.modelId,
+        });
+      }
+      return;
     }
     if (!sttRes?.text || candidate.epoch !== this.workerEpoch) return;
 
@@ -1032,17 +1311,32 @@ export class ExtensionMicEngine {
     }
 
     const normalizedUtterance = normalizeRmsToTarget(audioToTranscribe);
-    const promise = this._transcribePcmFn(
+    const outcomePromise = this._transcribeChunkWithTimeout(
       normalizedUtterance,
-      this.backendUrl,
-      this._buildSttTranscribeOpts({ initialPrompt: this.initialPrompt })
-    ).catch(() => null);
+      this._buildSttTranscribeOpts({ initialPrompt: this.initialPrompt }),
+      { sessionId: job.sessionId, emitIndicator: true }
+    ).then(
+      (res) => ({ ok: true, res }),
+      (err) => ({ ok: false, err })
+    );
 
-    this.progressiveTracker.attachJobPromise(job.segmentId, job.jobId, promise);
-    const sttRes = await promise;
-    if (sttRes?.runtimeBackend) {
-      this._syncVadHangover(sttRes.runtimeBackend);
+    this.progressiveTracker.attachJobPromise(job.segmentId, job.jobId, outcomePromise);
+    const outcome = await outcomePromise;
+    if (!outcome.ok) {
+      this.progressiveTracker.failJob(job.segmentId, job.jobId);
+      if (job.workerEpoch === this.workerEpoch) {
+        const classified = classifySttError(outcome.err, 'STT_DECODE_FAILED');
+        this.emitSttError({
+          sessionId: job.sessionId,
+          code: classified.code,
+          error: classified.error,
+          modelId: this.modelId,
+        });
+      }
+      return;
     }
+
+    const sttRes = outcome.res;
     if (!sttRes || job.workerEpoch !== this.workerEpoch) {
       this.progressiveTracker.failJob(job.segmentId, job.jobId);
       return;

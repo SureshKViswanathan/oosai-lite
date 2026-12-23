@@ -36,6 +36,96 @@ function normalizeAdapterInfo(rawInfo) {
   };
 }
 
+export function normalizeAdapterKey(adapterLabel) {
+  const clean = String(adapterLabel || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+  return clean || 'default';
+}
+
+export function buildAdapterLabel(adapterInfo) {
+  if (!adapterInfo || typeof adapterInfo !== 'object') return '';
+  const vendor = String(adapterInfo.vendor || '').trim();
+  const description = String(adapterInfo.description || '').trim();
+  const architecture = String(adapterInfo.architecture || '').trim();
+  const device = String(adapterInfo.device || '').trim();
+  if (description) {
+    if (vendor && !description.toLowerCase().includes(vendor.toLowerCase())) {
+      return `${vendor} ${description}`.trim();
+    }
+    return description;
+  }
+  return [vendor, architecture, device].filter(Boolean).join(' ').trim();
+}
+
+const DEDICATED_OR_FAST_GPU_RE =
+  /\b(?:nvidia|geforce|rtx|gtx|quadro|tesla|radeon\s+rx|radeon\s+pro|firepro|instinct|apple\s*m\d|apple\s+gpu|arc\s*a\d{3})\b/i;
+
+const INTEGRATED_OR_SOFTWARE_GPU_RE =
+  /\b(?:uhd\s*graphics|hd\s*graphics|iris\s*(?:xe|plus|pro)?|intel\b.*\b(?:graphics|gen-?\d+|skylake|kabylake|coffeelake|cometlake|tigerlake|alderlake|raptorlake)|swiftshader|llvmpipe|microsoft\s+basic\s+render|software\s+adapter|radeon\s*\(tm\)\s*graphics|vega\s*(?:[3678]|1[01])\b|adreno|mali|powervr)\b/i;
+
+export function detectLikelyIntegratedGpu(adapterInfo, adapterLabel = '') {
+  const label = adapterLabel || buildAdapterLabel(adapterInfo);
+  const vendor = String(adapterInfo?.vendor || '').trim().toLowerCase();
+  const text = [
+    adapterInfo?.vendor,
+    adapterInfo?.architecture,
+    adapterInfo?.device,
+    adapterInfo?.description,
+    label,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  if (!text) return false;
+  if (/\b(?:swiftshader|llvmpipe|microsoft\s+basic\s+render|software\s+adapter)\b/i.test(text)) {
+    return true;
+  }
+  if (DEDICATED_OR_FAST_GPU_RE.test(text)) {
+    return false;
+  }
+  if (vendor === 'apple') {
+    return false;
+  }
+  if (INTEGRATED_OR_SOFTWARE_GPU_RE.test(text)) {
+    return true;
+  }
+  if (vendor === 'intel') {
+    return true;
+  }
+  return false;
+}
+
+export function isAdapterMarkedWebGpuTooSlow(adapterLabel = '', policy = {}) {
+  if (!policy || typeof policy !== 'object') return false;
+  if (policy.webgpuTooSlow === true) return true;
+  const map = policy.webgpuTooSlowByAdapter;
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return false;
+
+  const raw = String(adapterLabel || '').trim();
+  const normKey = normalizeAdapterKey(raw);
+  const candidates = [normKey];
+  if (raw && raw !== normKey) candidates.push(raw);
+  if (normKey !== 'default') {
+    candidates.push('*');
+  } else {
+    candidates.push('unknown', '*');
+  }
+
+  for (const key of candidates) {
+    if (Object.prototype.hasOwnProperty.call(map, key) && Boolean(map[key])) {
+      return true;
+    }
+  }
+  for (const [k, v] of Object.entries(map)) {
+    if (!v) continue;
+    const nk = normalizeAdapterKey(k);
+    if (nk === normKey || nk === '*') return true;
+  }
+  return false;
+}
+
 export async function probeClientHardware(policy = {}, deps = {}) {
   const nav = deps.navigator ?? globalThis.navigator;
   const crossOriginIsolated = Boolean(
@@ -133,12 +223,23 @@ export async function probeClientHardware(policy = {}, deps = {}) {
       ? Math.max(0, Math.round((storageQuotaMB - (Number.isFinite(storageUsageMB) ? storageUsageMB : 0)) * 10) / 10)
       : null;
 
+  const adapterLabel = buildAdapterLabel(adapterInfo);
+  const isLikelyIntegratedGpu = webgpuAvailable
+    ? detectLikelyIntegratedGpu(adapterInfo, adapterLabel)
+    : false;
+  const webgpuTooSlow = Boolean(
+    deps.webgpuTooSlow === true || isAdapterMarkedWebGpuTooSlow(adapterLabel, policy)
+  );
+
   const probe = {
     webgpuAvailable,
     shaderF16,
     maxBufferSize,
     maxStorageBufferBindingSize,
     adapterInfo,
+    adapterLabel,
+    isLikelyIntegratedGpu,
+    webgpuTooSlow,
     crossOriginIsolated,
     sharedArrayBuffer,
     hardwareConcurrency,
@@ -151,7 +252,9 @@ export async function probeClientHardware(policy = {}, deps = {}) {
     browserFamily,
   };
 
-  const selection = selectProfileForHardware(probe, policy);
+  // Honor persisted webgpuTooSlow flag in selectProfileForHardware compatibility
+  const selectionProbe = webgpuTooSlow ? { ...probe, webgpuAvailable: false } : probe;
+  const selection = selectProfileForHardware(selectionProbe, policy);
 
   return {
     ...probe,

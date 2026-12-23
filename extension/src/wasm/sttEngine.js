@@ -32,11 +32,14 @@ import { preprocessTranscriptCommands } from '../../../shared/voiceCommands.js';
 
 export const DEFAULT_MODEL_ID = 'Xenova/whisper-base.en';
 export const FALLBACK_MODEL_ID = 'Xenova/whisper-tiny.en';
+export const WEBGPU_SANITY_PROBE_MAX_MS = 2500;
 const PREFERRED_CPU_FALLBACK_MODEL_ID = 'onnx-community/whisper-small';
 const REPETITION_COMPRESSION_THRESHOLD = 2.4;
 const TEMP_FALLBACK_SCHEDULE = [0, 0.2, 0.4];
 
 let transcriberPromise = null;
+let activePipeRef = null;
+let pipelineEpoch = 0;
 let loadedRequestKey = '';
 let loadedBackendUrl = null;
 let requestedModelId = DEFAULT_MODEL_ID;
@@ -47,6 +50,8 @@ let activeDtype = 'q8';
 let activeModelType = 'whisper';
 let activeSupportsPromptBias = true;
 let degradedFromWebGpu = false;
+let degradedReason = null;
+let lastWebGpuProbeMs = null;
 let webgpuDeviceLost = false;
 let modelReady = false;
 let hasInitializedOnce = false;
@@ -118,12 +123,75 @@ export function getSttRuntimeInfo() {
     dtype: activeDtype,
     runtimeBackend: activeDevice,
     degradedFromWebGpu,
+    degradedReason,
+    ...(lastWebGpuProbeMs !== null ? { webgpuProbeMs: lastWebGpuProbeMs } : {}),
     supportsPromptBias: activeSupportsPromptBias,
     modelType: activeModelType,
-    engine: `${activeModelId.split('/').pop()}-${activeDevice}`,
+    engine: activeModelId ? `${activeModelId.split('/').pop()}-${activeDevice}` : '',
     sttThreads: modelReady ? activeThreads : computeOptimalWasmThreads(),
     crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
     sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined',
+  };
+}
+
+export async function disposeSttPipeline() {
+  pipelineEpoch += 1;
+  const prevPromise = transcriberPromise;
+  const prevPipe = activePipeRef;
+
+  transcriberPromise = null;
+  activePipeRef = null;
+  loadedRequestKey = '';
+  loadedBackendUrl = null;
+  requestedModelId = DEFAULT_MODEL_ID;
+  activeModelId = null;
+  activeVariantKey = null;
+  activeDevice = 'wasm';
+  activeDtype = 'q8';
+  activeModelType = 'whisper';
+  activeSupportsPromptBias = true;
+  degradedFromWebGpu = false;
+  degradedReason = null;
+  lastWebGpuProbeMs = null;
+  webgpuDeviceLost = false;
+  modelReady = false;
+  hasInitializedOnce = false;
+  cachedPromptKey = '';
+  cachedPromptPipe = null;
+  cachedDecoderInputIds = null;
+  rollingTailText = '';
+
+  const pipesToDispose = new Set();
+  if (prevPipe) pipesToDispose.add(prevPipe);
+  if (prevPromise) {
+    try {
+      const resolved = await Promise.race([
+        prevPromise.catch(() => null),
+        new Promise((resolve) => {
+          const t = setTimeout(() => resolve(null), 1500);
+          if (typeof t.unref === 'function') t.unref();
+        }),
+      ]);
+      if (resolved) pipesToDispose.add(resolved);
+    } catch {}
+  }
+
+  let disposedPipeCount = 0;
+  for (const pipe of pipesToDispose) {
+    try {
+      if (typeof pipe?.dispose === 'function') {
+        await pipe.dispose();
+        disposedPipeCount += 1;
+      }
+    } catch (err) {
+      console.warn('[sttEngine] Error disposing STT pipeline:', err?.message || err);
+    }
+  }
+
+  return {
+    disposed: true,
+    hadActivePipeline: pipesToDispose.size > 0,
+    disposedPipeCount,
   };
 }
 
@@ -141,7 +209,9 @@ function attachWebGpuDeviceLostWatcher(gpuDevice) {
           );
           webgpuDeviceLost = true;
           degradedFromWebGpu = true;
+          degradedReason = 'webgpu-device-lost';
           transcriberPromise = null;
+          activePipeRef = null;
           loadedRequestKey = '';
           modelReady = false;
           cachedPromptKey = '';
@@ -177,27 +247,65 @@ class WebGpuNaNProbeProcessor extends Callable {
   }
 }
 
-async function runWebGpuSanityProbe(pipe) {
-  const probeAudio = new Float32Array(8000); // 0.5 s @ 16 kHz
+function buildSanityProbeAudio() {
+  const sr = 16000;
+  const audio = new Float32Array(sr); // 1.0 s @ 16 kHz synthetic speech-like clip
+  for (let i = 0; i < sr; i++) {
+    const t = i / sr;
+    const envelope = Math.min(1, t / 0.05, (1 - t) / 0.05);
+    audio[i] =
+      envelope *
+      (0.04 * Math.sin(2 * Math.PI * 180 * t) + 0.025 * Math.sin(2 * Math.PI * 540 * t));
+  }
+  return audio;
+}
+
+export async function runWebGpuSanityProbe(pipe, opts = {}) {
+  const probeAudio = buildSanityProbeAudio();
   const nanProbe = new WebGpuNaNProbeProcessor();
   const lp = new LogitsProcessorList();
   lp.push(nanProbe);
 
+  const maxMs =
+    Number.isFinite(Number(opts.webgpuSanityMaxMs)) && Number(opts.webgpuSanityMaxMs) > 0
+      ? Number(opts.webgpuSanityMaxMs)
+      : WEBGPU_SANITY_PROBE_MAX_MS;
+  const nowFn = typeof opts.nowFn === 'function' ? opts.nowFn : () => performance.now();
+
+  const t0 = nowFn();
   const output = await pipe(probeAudio, {
     max_new_tokens: 16,
     return_timestamps: false,
     logits_processor: lp,
   });
+  const elapsedMs = Math.max(0, Math.round(nowFn() - t0));
+  lastWebGpuProbeMs = elapsedMs;
 
   if (nanProbe.detectedNaN) {
-    throw new Error('WebGPU startup sanity probe detected NaN logits');
+    const err = new Error('WebGPU startup sanity probe detected NaN logits');
+    err.code = 'WEBGPU_NAN_LOGITS';
+    throw err;
   }
   if (!output || typeof output.text !== 'string') {
-    throw new Error('WebGPU startup sanity probe returned invalid output');
+    const err = new Error('WebGPU startup sanity probe returned invalid output');
+    err.code = 'WEBGPU_INVALID_OUTPUT';
+    throw err;
   }
   if (webgpuDeviceLost) {
-    throw new Error('WebGPU device lost during startup sanity probe');
+    const err = new Error('WebGPU device lost during startup sanity probe');
+    err.code = 'WEBGPU_DEVICE_LOST';
+    throw err;
   }
+  if (elapsedMs > maxMs) {
+    const err = new Error(
+      `WebGPU sanity probe too slow (${elapsedMs}ms > ${maxMs}ms for 1s clip); stepping down to Standard CPU`
+    );
+    err.code = 'WEBGPU_TOO_SLOW';
+    err.elapsedMs = elapsedMs;
+    err.thresholdMs = maxMs;
+    throw err;
+  }
+  return { ok: true, elapsedMs };
 }
 
 export function normalizeTransformersProgress(info, fallbackModelId) {
@@ -307,12 +415,20 @@ async function createSttPipeline(cleanBackend, plan, threads, opts = {}) {
     pipelineOpts.use_external_data_format = useExternalData;
   }
 
-  const pipe = await pipeline('automatic-speech-recognition', modelId, pipelineOpts);
+  const pipelineFn = typeof opts.pipelineFactory === 'function' ? opts.pipelineFactory : pipeline;
+  const pipe = await pipelineFn('automatic-speech-recognition', modelId, pipelineOpts);
 
   if (device === 'webgpu') {
-    attachWebGpuDeviceLostWatcher(env.backends?.onnx?.webgpu?.device);
-    await runWebGpuSanityProbe(pipe);
-    attachWebGpuDeviceLostWatcher(env.backends?.onnx?.webgpu?.device);
+    try {
+      attachWebGpuDeviceLostWatcher(env.backends?.onnx?.webgpu?.device);
+      await runWebGpuSanityProbe(pipe, opts);
+      attachWebGpuDeviceLostWatcher(env.backends?.onnx?.webgpu?.device);
+    } catch (err) {
+      try {
+        if (typeof pipe?.dispose === 'function') await pipe.dispose();
+      } catch {}
+      throw err;
+    }
   }
 
   return pipe;
@@ -453,6 +569,7 @@ export async function initWasmStt(backendUrl, optionsOrProgress = null) {
   if (Array.isArray(opts.pinnedModelIds)) lastPinnedModelIds = [...opts.pinnedModelIds];
   if (opts.forceWebGpuRetry) {
     degradedFromWebGpu = false;
+    degradedReason = null;
     webgpuDeviceLost = false;
   }
 
@@ -482,6 +599,10 @@ export async function initWasmStt(backendUrl, optionsOrProgress = null) {
     rollingTailText = '';
   }
 
+  const initEpoch = ++pipelineEpoch;
+  const previousPipe = activePipeRef;
+  activePipeRef = null;
+
   loadedBackendUrl = cleanBackend;
   requestedModelId = desiredModel;
   loadedRequestKey = requestKey;
@@ -496,13 +617,30 @@ export async function initWasmStt(backendUrl, optionsOrProgress = null) {
   const desiredThreads = computeOptimalWasmThreads();
 
   transcriberPromise = (async () => {
+    if (previousPipe && typeof previousPipe.dispose === 'function') {
+      try {
+        await previousPipe.dispose();
+      } catch {}
+    }
+
     let primaryErr = null;
     let triedWebGpu = false;
+    let webgpuFailureReason = null;
+    let skipRemainingWebGpu = false;
     const ensureFn =
       opts.ensureCachedFn !== undefined ? opts.ensureCachedFn : lastEnsureCachedFn;
 
     for (let i = 0; i < candidatePlans.length; i++) {
       const plan = candidatePlans[i];
+      if (skipRemainingWebGpu && plan.device === 'webgpu') {
+        continue;
+      }
+      if (initEpoch !== pipelineEpoch) {
+        const abortErr = new Error('STT initialization superseded by dispose');
+        abortErr.name = 'AbortError';
+        abortErr.code = 'ABORT_ERR';
+        throw abortErr;
+      }
       if (plan.device === 'webgpu') {
         triedWebGpu = true;
       }
@@ -510,11 +648,33 @@ export async function initWasmStt(backendUrl, optionsOrProgress = null) {
         if (typeof ensureFn === 'function') {
           await ensureFn(plan.modelId, plan.variantKey);
         }
+        if (initEpoch !== pipelineEpoch) {
+          const abortErr = new Error('STT initialization superseded by dispose');
+          abortErr.name = 'AbortError';
+          abortErr.code = 'ABORT_ERR';
+          throw abortErr;
+        }
         const pipe = await loadPipelineWithThreadFallback(cleanBackend, plan, desiredThreads, opts);
+        if (initEpoch !== pipelineEpoch) {
+          try {
+            if (typeof pipe?.dispose === 'function') await pipe.dispose();
+          } catch {}
+          const abortErr = new Error('STT initialization superseded by dispose');
+          abortErr.name = 'AbortError';
+          abortErr.code = 'ABORT_ERR';
+          throw abortErr;
+        }
         if (triedWebGpu && plan.device === 'wasm') {
           degradedFromWebGpu = true;
+          degradedReason = webgpuFailureReason || 'webgpu-init-failed';
+        } else if (plan.device === 'webgpu') {
+          degradedFromWebGpu = false;
+          degradedReason = null;
+        } else if (!opts.forceWasmFallback && !degradedFromWebGpu) {
+          degradedReason = null;
         }
         webgpuDeviceLost = false;
+        activePipeRef = pipe;
         activeModelId = plan.modelId;
         activeVariantKey = plan.variantKey;
         activeDevice = plan.device;
@@ -532,6 +692,13 @@ export async function initWasmStt(backendUrl, optionsOrProgress = null) {
         if (err?.code === 'MODEL_BUDGET_EXCEEDED' && i === 0 && plan.device === 'wasm') {
           throw err;
         }
+        if (err?.code === 'WEBGPU_TOO_SLOW') {
+          webgpuFailureReason = 'webgpu-too-slow';
+          skipRemainingWebGpu = true;
+        } else if (plan.device === 'webgpu' && !webgpuFailureReason) {
+          webgpuFailureReason =
+            err?.code === 'WEBGPU_DEVICE_LOST' ? 'webgpu-device-lost' : 'webgpu-init-failed';
+        }
         if (!primaryErr) primaryErr = err;
         console.warn(
           `[sttEngine] Failed loading ${plan.modelId} (${plan.variantKey}/${plan.device}):`,
@@ -542,9 +709,11 @@ export async function initWasmStt(backendUrl, optionsOrProgress = null) {
 
     throw primaryErr || new Error(`Failed to initialize STT model ${desiredModel}`);
   })().catch((err) => {
-    transcriberPromise = null;
-    loadedRequestKey = '';
-    modelReady = false;
+    if (initEpoch === pipelineEpoch) {
+      transcriberPromise = null;
+      loadedRequestKey = '';
+      modelReady = false;
+    }
     throw err;
   });
 
@@ -923,11 +1092,12 @@ export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrPro
         latencyMs: 0,
         durationSec: 0,
         segmentsDecoded: 0,
-        engine: `${activeModelId.split('/').pop()}-${activeDevice}`,
+        engine: activeModelId ? `${activeModelId.split('/').pop()}-${activeDevice}` : '',
         modelId: activeModelId,
         variantKey: activeVariantKey,
         runtimeBackend: activeDevice,
         degradedFromWebGpu,
+        degradedReason,
         sttThreads: activeThreads,
         crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
         usedPromptBias: false,
@@ -954,8 +1124,14 @@ export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrPro
             '[sttEngine] WebGPU runtime decode error; falling back to CPU WASM:',
             err?.message || err
           );
+          const wasLost = webgpuDeviceLost;
           degradedFromWebGpu = true;
+          degradedReason = wasLost ? 'webgpu-device-lost' : 'webgpu-decode-failed';
           webgpuDeviceLost = false;
+          try {
+            if (typeof pipe?.dispose === 'function') await pipe.dispose();
+          } catch {}
+          activePipeRef = null;
           transcriberPromise = null;
           loadedRequestKey = '';
           modelReady = false;
@@ -1000,11 +1176,12 @@ export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrPro
       latencyMs,
       durationSec,
       segmentsDecoded: segments.length,
-      engine: `${activeModelId.split('/').pop()}-${activeDevice}`,
+      engine: activeModelId ? `${activeModelId.split('/').pop()}-${activeDevice}` : '',
       modelId: activeModelId,
       variantKey: activeVariantKey,
       runtimeBackend: activeDevice,
       degradedFromWebGpu,
+      degradedReason,
       sttThreads: activeThreads,
       crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
       usedPromptBias,

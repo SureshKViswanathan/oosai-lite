@@ -69,6 +69,12 @@
       ],
       "default": "auto"
     },
+    "lockModelProfile": {
+      "title": "Lock Client AI Model Profile",
+      "description": "When true under enterprise managed policy, locks the Client AI Model Profile setting so users cannot override modelProfile in extension Settings.",
+      "type": "boolean",
+      "default": false
+    },
     "sttModel": {
       "title": "Explicit Offline STT Model",
       "description": "Optional explicit STT model ID from model catalog (empty uses whisperModel legacy key or modelProfile).",
