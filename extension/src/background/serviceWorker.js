@@ -18,7 +18,10 @@ import {
   getExtensionOrigin,
   getExtensionVersion,
   sendRuntimeMessage,
+  storageGet,
   storageManagedGet,
+  storageRemove,
+  storageSet,
   tabsCreate,
   tabsQuery,
   tabsSendMessage,
@@ -26,6 +29,8 @@ import {
 } from '../common/browserApi.js';
 import {
   getAuthSession,
+  clearAuthSession,
+  refreshAuthSession,
   getBackendUrl,
   setBackendUrl,
   ensureActiveSession,
@@ -58,18 +63,26 @@ import {
   buildCatalogBundleIndex,
   normalizeClinicalDataWithCatalogs,
 } from '../../../shared/catalogMatcher.js';
-import { buildWhisperVocabularyPrompt } from '../../../shared/termCorrections.js';
+import {
+  buildWhisperVocabularyPrompt,
+  mergeTermCorrections,
+  normalizeTermCorrectionList,
+} from '../../../shared/termCorrections.js';
+import * as terminologyEngine from '../../../shared/terminologyEngine.js';
 import {
   buildSpecialtyWhisperPrompt,
   buildTerminologyIndex,
+  isLasaProtected,
   resolveSpecialtyRouting,
   runTerminologyEngine,
+  violatesNegationGuard,
 } from '../../../shared/terminologyEngine.js';
 import {
   domainToMatchPatterns,
   isAllowedEmrHost,
   isLoopbackHost,
   validateExtensionSender,
+  validateIntranetBackendUrl,
 } from '../../../shared/networkGuard.js';
 import {
   CLIENT_CACHE_DEFAULT_BUDGET_MB,
@@ -93,11 +106,21 @@ const INTERNAL_ONLY_MESSAGES = new Set([
   'MIC_PERMISSION_GRANTED',
   'OFFSCREEN_MIC_EVENT',
   'MODEL_DOWNLOAD_PROGRESS',
+  'STT_RUNTIME_UPDATED',
+  'DOCTOR_PROFILE_CHANGED',
   'CLEAR_INACTIVE_MODELS',
   'CANCEL_MODEL_DOWNLOAD',
 ]);
 
 const DYNAMIC_SCRIPT_ID = 'oosai-policy-domains';
+const ACTIVE_DOCTOR_PROFILE_KEY = 'oosai_active_doctor_profile_v1';
+const DOCTOR_RULES_CACHE_KEY = 'oosai_doctor_rules_cache_v1';
+const UPDATE_STATUS_KEY = 'oosai_update_status_v1';
+const WEBGPU_TOO_SLOW_KEY = 'oosai_webgpu_too_slow_v1';
+const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
+const PROFILE_FETCH_TIMEOUT_MS = 6000;
+const MAX_PERSONAL_RULES = 500;
+const MAX_PERSONAL_RULE_CHARS = 80;
 
 let creatingOffscreen = null;
 let offscreenPort = null;
@@ -122,6 +145,22 @@ let cachedHardwareProbe = null;
 let hardwareProbeInFlight = null;
 let lastRuntimeBackend = '';
 let autoPreloadAttempted = false;
+let lastLoadedSttInfo = {
+  sttReady: false,
+  modelId: '',
+  runtimeBackend: '',
+  sttThreads: 1,
+  degradedFromWebGpu: false,
+  degradedReason: null,
+  variantKey: null,
+  engine: '',
+};
+let cachedUpdateStatus = null;
+let updateCheckInFlight = null;
+let updateCheckTimer = null;
+let cachedActiveDoctorProfile = undefined; // undefined = not loaded from storage yet; null = Guest
+let cachedDoctorRulesByProfile = null;
+let lastAllowSelfService = true;
 
 const MANAGED_LOCKABLE_KEYS = [
   'serverUrl',
@@ -143,9 +182,706 @@ const MANAGED_LOCKABLE_KEYS = [
 async function getManagedLockedKeys() {
   const managed = await storageManagedGet(null).catch(() => ({}));
   if (!managed || typeof managed !== 'object') return [];
-  return MANAGED_LOCKABLE_KEYS.filter(
-    (k) => managed[k] !== undefined && managed[k] !== null && managed[k] !== ''
-  );
+  const lockExplicit = managed.lockModelProfile === true || managed.lockModelProfile === 'true';
+  const hasManagedSttModel =
+    managed.sttModel !== undefined && managed.sttModel !== null && String(managed.sttModel).trim() !== '';
+  return MANAGED_LOCKABLE_KEYS.filter((k) => {
+    if (managed[k] === undefined || managed[k] === null || managed[k] === '') return false;
+    if (k === 'modelProfile') {
+      const val = String(managed.modelProfile).trim();
+      return lockExplicit || hasManagedSttModel || (val !== '' && val !== 'auto');
+    }
+    return true;
+  });
+}
+
+function updateLoadedSttInfo(info = {}) {
+  if (!info || typeof info !== 'object') return lastLoadedSttInfo;
+  if (info.runtimeBackend) lastRuntimeBackend = info.runtimeBackend;
+  lastLoadedSttInfo = {
+    ...lastLoadedSttInfo,
+    ...(info.sttReady !== undefined ? { sttReady: Boolean(info.sttReady) } : {}),
+    ...(info.modelId ? { modelId: String(info.modelId) } : {}),
+    ...(info.runtimeBackend ? { runtimeBackend: String(info.runtimeBackend) } : {}),
+    ...(info.sttThreads !== undefined ? { sttThreads: Number(info.sttThreads || 1) } : {}),
+    ...(info.degradedFromWebGpu !== undefined
+      ? { degradedFromWebGpu: Boolean(info.degradedFromWebGpu) }
+      : {}),
+    ...(info.degradedReason !== undefined
+      ? { degradedReason: info.degradedReason ? String(info.degradedReason) : null }
+      : {}),
+    ...(info.variantKey !== undefined ? { variantKey: info.variantKey } : {}),
+    ...(info.engine ? { engine: String(info.engine) } : {}),
+  };
+  if (lastLoadedSttInfo.degradedReason === 'webgpu-too-slow') {
+    persistWebGpuTooSlowFlag().catch(() => {});
+  }
+  return lastLoadedSttInfo;
+}
+
+async function persistWebGpuTooSlowFlag() {
+  const adapterLabel = getAdapterLabelFromProbe(cachedHardwareProbe);
+  const existing = (await storageGet([WEBGPU_TOO_SLOW_KEY]).catch(() => ({})))[WEBGPU_TOO_SLOW_KEY] || {};
+  const byAdapter = {
+    ...(existing.byAdapter && typeof existing.byAdapter === 'object' ? existing.byAdapter : {}),
+    ...(adapterLabel ? { [adapterLabel]: true } : {}),
+  };
+  const globalTooSlow = adapterLabel ? Boolean(existing.webgpuTooSlow) : true;
+  await storageSet({
+    [WEBGPU_TOO_SLOW_KEY]: {
+      webgpuTooSlow: globalTooSlow,
+      degradedReason: 'webgpu-too-slow',
+      adapterLabel,
+      byAdapter,
+      updatedAt: new Date().toISOString(),
+    },
+  }).catch(() => {});
+  // When adapterLabel is known, persist per-adapter webgpuTooSlowByAdapter ONLY (never poison other GPUs globally!)
+  const prefPatch = adapterLabel
+    ? { webgpuTooSlowByAdapter: byAdapter }
+    : { webgpuTooSlow: true };
+  await saveUserPrefs(prefPatch).catch(() => {});
+}
+
+async function clearWebGpuTooSlowFlag(adapterLabel = '') {
+  const cleanLabel = String(adapterLabel || getAdapterLabelFromProbe(cachedHardwareProbe) || '').trim();
+  const existing = (await storageGet([WEBGPU_TOO_SLOW_KEY]).catch(() => ({})))[WEBGPU_TOO_SLOW_KEY] || {};
+  const byAdapter = {
+    ...(existing.byAdapter && typeof existing.byAdapter === 'object' ? existing.byAdapter : {}),
+  };
+  if (cleanLabel) {
+    delete byAdapter[cleanLabel];
+    for (const k of Object.keys(byAdapter)) {
+      if (k.trim().toLowerCase() === cleanLabel.toLowerCase()) delete byAdapter[k];
+    }
+  }
+  const hasRemainingSlowAdapters = Object.values(byAdapter).some(Boolean);
+  await storageSet({
+    [WEBGPU_TOO_SLOW_KEY]: {
+      webgpuTooSlow: false,
+      degradedReason: hasRemainingSlowAdapters ? 'webgpu-too-slow' : null,
+      adapterLabel: cleanLabel,
+      byAdapter,
+      updatedAt: new Date().toISOString(),
+    },
+  }).catch(() => {});
+  await saveUserPrefs({ webgpuTooSlow: false, webgpuTooSlowByAdapter: byAdapter }).catch(() => {});
+}
+
+async function readWebGpuTooSlowState(adapterLabel = '') {
+  const res = await storageGet([WEBGPU_TOO_SLOW_KEY]).catch(() => ({}));
+  const raw = res?.[WEBGPU_TOO_SLOW_KEY];
+  if (!raw || typeof raw !== 'object') {
+    return { globalWebgpuTooSlow: false, webgpuTooSlow: false, degradedReason: null, byAdapter: {} };
+  }
+  const byAdapter = raw.byAdapter && typeof raw.byAdapter === 'object' ? raw.byAdapter : {};
+  const cleanLabel = String(adapterLabel || getAdapterLabelFromProbe(cachedHardwareProbe) || '').trim();
+  const matchedAdapter = cleanLabel
+    ? Boolean(
+        byAdapter[cleanLabel] ||
+          Object.entries(byAdapter).some(([k, v]) => Boolean(v) && k.trim().toLowerCase() === cleanLabel.toLowerCase())
+      )
+    : Object.values(byAdapter).some(Boolean);
+  const globalWebgpuTooSlow = Boolean(raw.webgpuTooSlow);
+  const webgpuTooSlow = globalWebgpuTooSlow || matchedAdapter;
+  return {
+    globalWebgpuTooSlow,
+    webgpuTooSlow,
+    degradedReason: webgpuTooSlow ? String(raw.degradedReason || 'webgpu-too-slow') : null,
+    byAdapter,
+  };
+}
+
+function getAdapterLabelFromProbe(probe) {
+  if (!probe || typeof probe !== 'object') return '';
+  if (typeof probe.adapterLabel === 'string' && probe.adapterLabel.trim()) return probe.adapterLabel.trim();
+  const info = probe.adapterInfo;
+  if (!info || typeof info !== 'object') return '';
+  return [info.vendor, info.architecture, info.device, info.description]
+    .map((x) => String(x || '').trim())
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+}
+
+// ---- Centralized Zero-Internet Extension Update Check (Semver + ETag) ----
+
+function parseSemverParts(raw) {
+  const clean = String(raw || '')
+    .trim()
+    .replace(/^v/i, '')
+    .split('-')[0];
+  if (!/^\d+(?:\.\d+){0,2}$/.test(clean)) return null;
+  const parts = clean.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  while (parts.length < 3) parts.push(0);
+  return parts;
+}
+
+function compareSemver(a, b) {
+  const pa = parseSemverParts(a);
+  const pb = parseSemverParts(b);
+  if (!pa || !pb) return 0;
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] > pb[i]) return 1;
+    if (pa[i] < pb[i]) return -1;
+  }
+  return 0;
+}
+
+function isNewerSemver(serverVersion, localVersion) {
+  return compareSemver(serverVersion, localVersion) > 0;
+}
+
+async function loadCachedUpdateStatus() {
+  if (cachedUpdateStatus) return cachedUpdateStatus;
+  const res = await storageGet([UPDATE_STATUS_KEY]).catch(() => ({}));
+  if (res?.[UPDATE_STATUS_KEY] && typeof res[UPDATE_STATUS_KEY] === 'object') {
+    cachedUpdateStatus = res[UPDATE_STATUS_KEY];
+  }
+  return cachedUpdateStatus;
+}
+
+function formatUpdateStatusForUi(cached, baseUrl = '') {
+  const localVersion = getExtensionVersion();
+  const serverVersion = String(cached?.serverVersion || '').trim();
+  const available = Boolean(serverVersion && isNewerSemver(serverVersion, localVersion));
+  const cleanBase = String(baseUrl || '').replace(/\/+$/, '');
+  const updateUrl = String(cached?.updatePageUrl || (cleanBase ? `${cleanBase}/update` : '')).trim();
+  return {
+    available,
+    localVersion,
+    serverVersion,
+    buildTag: String(cached?.buildTag || ''),
+    publishedAt: String(cached?.publishedAt || ''),
+    releaseNotes: String(cached?.releaseNotes || ''),
+    updateUrl,
+    checkedAt: cached?.checkedAt || null,
+  };
+}
+
+function scheduleNextUpdateCheck() {
+  if (updateCheckTimer) {
+    clearTimeout(updateCheckTimer);
+    updateCheckTimer = null;
+  }
+  updateCheckTimer = setTimeout(() => {
+    updateCheckTimer = null;
+    checkExtensionUpdate({ force: true }).catch(() => {});
+  }, UPDATE_CHECK_INTERVAL_MS);
+  if (typeof updateCheckTimer.unref === 'function') {
+    updateCheckTimer.unref();
+  }
+}
+
+async function fetchWithShortTimeout(url, options = {}, timeoutMs = 5000) {
+  if (typeof AbortController !== 'function' || !timeoutMs || timeoutMs <= 0) {
+    return fetch(url, options);
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(new Error(`Request timed out after ${timeoutMs}ms`)), timeoutMs);
+  if (typeof timer.unref === 'function') timer.unref();
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function checkExtensionUpdate({ force = false } = {}) {
+  if (!force && updateCheckInFlight) return updateCheckInFlight;
+  const task = (async () => {
+    const cached = await loadCachedUpdateStatus();
+    const cfg = await loadEffectiveConfig().catch(() => ({}));
+    const rawBase = cfg?.serverUrl || (await getBackendUrl().catch(() => ''));
+    let baseUrl = '';
+    if (rawBase) {
+      try {
+        baseUrl = validateIntranetBackendUrl(rawBase);
+      } catch {
+        baseUrl = '';
+      }
+    }
+    if (!baseUrl) {
+      return formatUpdateStatusForUi(cached, '');
+    }
+
+    const lastCheckedMs = cached?.checkedAt ? Date.parse(cached.checkedAt) : 0;
+    const sameServer = cached?.serverUrl === baseUrl;
+    if (
+      !force &&
+      sameServer &&
+      Number.isFinite(lastCheckedMs) &&
+      Date.now() - lastCheckedMs < UPDATE_CHECK_INTERVAL_MS
+    ) {
+      scheduleNextUpdateCheck();
+      return formatUpdateStatusForUi(cached, baseUrl);
+    }
+
+    try {
+      const headers = { Accept: 'application/json' };
+      if (!force && sameServer && cached?.etag) {
+        headers['If-None-Match'] = cached.etag;
+      }
+      const res = await fetchWithShortTimeout(
+        `${baseUrl}/api/v1/extension/version`,
+        { method: 'GET', headers, cache: 'no-cache' },
+        5000
+      );
+      const nowIso = new Date().toISOString();
+      const localVersion = getExtensionVersion();
+      if (res.status === 304 && cached) {
+        const next = {
+          ...cached,
+          serverUrl: baseUrl,
+          localVersion,
+          updateAvailable: isNewerSemver(cached.serverVersion, localVersion),
+          updatePageUrl: `${baseUrl}/update`,
+          checkedAt: nowIso,
+        };
+        cachedUpdateStatus = next;
+        await storageSet({ [UPDATE_STATUS_KEY]: next }).catch(() => {});
+        scheduleNextUpdateCheck();
+        return formatUpdateStatusForUi(next, baseUrl);
+      }
+      if (!res.ok) {
+        scheduleNextUpdateCheck();
+        return formatUpdateStatusForUi(cached, baseUrl);
+      }
+      const data = await res.json().catch(() => null);
+      if (data && typeof data === 'object' && data.version) {
+        const etag = res.headers?.get?.('etag') || '';
+        const serverVersion = String(data.version).trim();
+        const next = {
+          serverUrl: baseUrl,
+          etag,
+          serverVersion,
+          localVersion,
+          updateAvailable: isNewerSemver(serverVersion, localVersion),
+          buildTag: String(data.buildTag || ''),
+          publishedAt: String(data.publishedAt || ''),
+          releaseNotes: String(data.releaseNotes || ''),
+          artifacts: data.artifacts && typeof data.artifacts === 'object' ? data.artifacts : null,
+          updatePageUrl: `${baseUrl}/update`,
+          checkedAt: nowIso,
+        };
+        cachedUpdateStatus = next;
+        await storageSet({ [UPDATE_STATUS_KEY]: next }).catch(() => {});
+        scheduleNextUpdateCheck();
+        return formatUpdateStatusForUi(next, baseUrl);
+      }
+    } catch {
+      // Never block or throw if server is offline or /api/v1/extension/version is absent
+    }
+    scheduleNextUpdateCheck();
+    return formatUpdateStatusForUi(cached, baseUrl);
+  })().finally(() => {
+    if (updateCheckInFlight === task) updateCheckInFlight = null;
+  });
+  if (!force) updateCheckInFlight = task;
+  return task;
+}
+
+// ---- Roaming Per-User Doctor Profile & Personal Pronunciation Dictionary ----
+
+const PERSONAL_EMAIL_OR_URL_RE =
+  /(?:@|https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|org|net|in|gov|edu|io|co|uk|us|local|intranet)\b)/i;
+const PERSONAL_DATE_RE =
+  /(?:\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b|\b\d{4}[/-]\d{1,2}[/-]\d{1,2}\b|\bdate\s+of\s+birth\b|\bdob\b)/i;
+const PERSONAL_ID_RE =
+  /\b(?:uhid|mrn|ipd|opd|pid|ssn|aadhaar|aadhar|passport|reg\s*no|patient\s*id|mobile|phone|email|address|pincode|zip\s*code)\b/i;
+const PERSONAL_SALUTATION_RE = /\b(?:mr|mrs|ms|miss|shri|smt|kumari|patient)\b/i;
+const PERSONAL_CLEAN_RE = /^[A-Za-z]+(?:[-'/][A-Za-z]+)*(?:\s+[A-Za-z]+(?:[-'/][A-Za-z]+)*)*$/;
+
+function validatePersonalRulePair(fromRaw, toRaw) {
+  const from = String(fromRaw ?? '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const to = String(toRaw ?? '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  for (const [label, val] of [
+    ['Spoken', from],
+    ['Replacement', to],
+  ]) {
+    if (!val || val.length < 2) {
+      return { ok: false, code: 'PHI_PHRASE_TOO_SHORT', error: `${label} phrase must be at least 2 characters` };
+    }
+    if (val.length > MAX_PERSONAL_RULE_CHARS) {
+      return {
+        ok: false,
+        code: 'PHI_PHRASE_TOO_LONG',
+        error: `${label} phrase must be at most ${MAX_PERSONAL_RULE_CHARS} characters`,
+      };
+    }
+    if (/\d/.test(val)) {
+      return { ok: false, code: 'PHI_CONTAINS_DIGITS', error: `${label} phrase cannot contain digits` };
+    }
+    if (PERSONAL_EMAIL_OR_URL_RE.test(val)) {
+      return { ok: false, code: 'PHI_EMAIL_OR_URL', error: `${label} phrase cannot contain emails or URLs` };
+    }
+    if (PERSONAL_DATE_RE.test(val) || PERSONAL_ID_RE.test(val)) {
+      return { ok: false, code: 'PHI_IDENTIFIER_PATTERN', error: `${label} phrase cannot contain patient identifiers` };
+    }
+    if (PERSONAL_SALUTATION_RE.test(val.replace(/\./g, ' '))) {
+      return { ok: false, code: 'PHI_PERSON_SALUTATION', error: `${label} phrase cannot contain person salutations` };
+    }
+    if (!PERSONAL_CLEAN_RE.test(val)) {
+      return {
+        ok: false,
+        code: 'PHI_NON_ALPHABETIC',
+        error: `${label} phrase must use letters, spaces, hyphens, apostrophes, or slashes only`,
+      };
+    }
+  }
+  if (from === to) {
+    return { ok: false, code: 'RULE_IDENTICAL', error: 'Spoken and replacement phrases must differ' };
+  }
+  if (violatesNegationGuard(from, to)) {
+    return { ok: false, code: 'NEGATION_GUARD_BLOCKED', error: 'Rule cannot invert clinical negation' };
+  }
+  if (isLasaProtected(from, to)) {
+    return {
+      ok: false,
+      code: 'LASA_PROTECTED_PAIR',
+      error: `Blocked by ISMP LASA safety guard: "${from}" -> "${to}" cannot be silently overwritten`,
+    };
+  }
+  return { ok: true, from, to };
+}
+
+function normalizePersonalRuleRecord(r) {
+  if (!r || typeof r !== 'object') return null;
+  const from = String(r.from ?? r.from_phrase ?? '').trim();
+  const to = String(r.to ?? r.to_phrase ?? '').trim();
+  if (!from || !to) return null;
+  return {
+    ...(r.id !== undefined && r.id !== null ? { id: r.id } : {}),
+    from,
+    to,
+    specialtyPack: String(r.specialtyPack ?? r.specialty_pack ?? '').trim(),
+    source: String(r.source || 'manual'),
+    ...(r.updatedAt || r.updated_at ? { updatedAt: String(r.updatedAt || r.updated_at) } : {}),
+  };
+}
+
+function normalizePersonalRulesList(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  const seen = new Map();
+  for (const item of list) {
+    const rec = normalizePersonalRuleRecord(item);
+    if (!rec) continue;
+    const key = rec.from.toLowerCase();
+    if (seen.has(key)) {
+      out[seen.get(key)] = rec;
+    } else if (out.length < MAX_PERSONAL_RULES) {
+      seen.set(key, out.length);
+      out.push(rec);
+    }
+  }
+  return out;
+}
+
+async function loadDoctorProfileStore() {
+  if (cachedActiveDoctorProfile !== undefined && cachedDoctorRulesByProfile !== null) {
+    return { active: cachedActiveDoctorProfile, rulesByProfile: cachedDoctorRulesByProfile };
+  }
+  const res = await storageGet([ACTIVE_DOCTOR_PROFILE_KEY, DOCTOR_RULES_CACHE_KEY]).catch(() => ({}));
+  const rawActive = res?.[ACTIVE_DOCTOR_PROFILE_KEY];
+  cachedActiveDoctorProfile =
+    rawActive && typeof rawActive === 'object' && rawActive.profileId ? rawActive : null;
+  const rawMap = res?.[DOCTOR_RULES_CACHE_KEY];
+  cachedDoctorRulesByProfile = rawMap && typeof rawMap === 'object' ? { ...rawMap } : {};
+  return { active: cachedActiveDoctorProfile, rulesByProfile: cachedDoctorRulesByProfile };
+}
+
+async function saveActiveDoctorProfile(active) {
+  cachedActiveDoctorProfile = active && active.profileId ? { ...active } : null;
+  if (cachedActiveDoctorProfile) {
+    await storageSet({ [ACTIVE_DOCTOR_PROFILE_KEY]: cachedActiveDoctorProfile }).catch(() => {});
+  } else {
+    await storageRemove([ACTIVE_DOCTOR_PROFILE_KEY]).catch(() => {});
+  }
+}
+
+async function saveDoctorRulesCacheEntry(profileId, entry) {
+  const { rulesByProfile } = await loadDoctorProfileStore();
+  const key = String(profileId || '').trim().toLowerCase();
+  if (!key) return;
+  rulesByProfile[key] = {
+    profileId: key,
+    displayName: String(entry.displayName || key),
+    specialtyPack: String(entry.specialtyPack || ''),
+    hasPin: Boolean(entry.hasPin),
+    termsVersion: Number(entry.termsVersion || 1),
+    etag: String(entry.etag || ''),
+    rules: normalizePersonalRulesList(entry.rules || []),
+    cachedAt: new Date().toISOString(),
+  };
+  cachedDoctorRulesByProfile = rulesByProfile;
+  await storageSet({ [DOCTOR_RULES_CACHE_KEY]: rulesByProfile }).catch(() => {});
+}
+
+function buildPublicDoctorProfile(active, rules = []) {
+  if (!active || !active.profileId) {
+    return {
+      isGuest: true,
+      profileId: '',
+      displayName: 'Guest',
+      specialtyPack: '',
+      hasPin: false,
+      termsVersion: 0,
+      ruleCount: 0,
+      allowSelfService: lastAllowSelfService,
+      lastSyncedAt: null,
+    };
+  }
+  return {
+    isGuest: false,
+    profileId: active.profileId,
+    displayName: active.displayName || active.profileId,
+    specialtyPack: active.specialtyPack || '',
+    hasPin: Boolean(active.hasPin),
+    termsVersion: Number(active.termsVersion || 1),
+    ruleCount: Array.isArray(rules) ? rules.length : Number(active.ruleCount || 0),
+    allowSelfService: lastAllowSelfService,
+    lastSyncedAt: active.lastSyncedAt || null,
+    hasToken: Boolean(active.profileToken),
+  };
+}
+
+async function getActiveDoctorState() {
+  const { active, rulesByProfile } = await loadDoctorProfileStore();
+  if (!active || !active.profileId) {
+    return {
+      activeInternal: null,
+      doctorProfile: buildPublicDoctorProfile(null, []),
+      personalRules: [],
+    };
+  }
+  const cacheEntry = rulesByProfile[active.profileId.toLowerCase()];
+  const personalRules = normalizePersonalRulesList(cacheEntry?.rules || active.personalRules || []);
+  return {
+    activeInternal: active,
+    doctorProfile: buildPublicDoctorProfile(active, personalRules),
+    personalRules,
+  };
+}
+
+async function broadcastDoctorProfileChanged() {
+  cachedSwTermIndex = { key: '', index: null };
+  const { doctorProfile, personalRules } = await getActiveDoctorState();
+  sendRuntimeMessage({
+    type: 'DOCTOR_PROFILE_CHANGED',
+    doctorProfile,
+    personalRules,
+  }).catch(() => {});
+  const tabs = await tabsQuery({}).catch(() => []);
+  for (const tab of tabs) {
+    if (!tab?.id) continue;
+    tabsSendMessage(tab.id, {
+      type: 'OOSAI_DOCTOR_PROFILE_UPDATED',
+      doctorProfile,
+      personalRules,
+    }).catch(() => {});
+  }
+}
+
+async function authenticatedProfileFetch(
+  urlPath,
+  { method = 'GET', extraHeaders = {}, body = undefined, timeoutMs = PROFILE_FETCH_TIMEOUT_MS } = {}
+) {
+  const cfg = await loadEffectiveConfig().catch(() => ({}));
+  const eff = resolveEffectiveModelsSafe(cfg, cachedHardwareProbe || {});
+  let session = await ensureActiveSession({
+    autoEnroll: true,
+    ...getSessionTelemetryOpts(cfg, eff),
+  });
+  if (!session?.accessToken) {
+    const err = new Error('Workstation not enrolled or server unreachable');
+    err.code = 'OFFLINE_OR_UNENROLLED';
+    throw err;
+  }
+  const baseUrl = validateIntranetBackendUrl(await getBackendUrl());
+  const identity = await getOrCreateDeviceIdentity(cfg.workstationName || '');
+
+  const doReq = async (token) => {
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-OOSAI-Device-Id': identity.deviceId,
+      'X-OOSAI-Browser-Fingerprint': identity.browserFingerprint,
+      'X-OOSAI-Browser': `${identity.browserFamily}/${identity.browserVersion}`,
+      'X-OOSAI-Extension-Version': identity.extensionVersion,
+      Authorization: `Bearer ${token}`,
+      ...extraHeaders,
+    };
+    return fetchWithShortTimeout(
+      `${baseUrl}${urlPath}`,
+      {
+        method,
+        headers,
+        ...(body !== undefined ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}),
+      },
+      timeoutMs
+    );
+  };
+
+  let res = await doReq(session.accessToken);
+  if (res.status === 401) {
+    const clone = typeof res.clone === 'function' ? res.clone() : null;
+    const errJson = clone ? await clone.json().catch(() => ({})) : {};
+    const code = String(errJson?.code || '');
+    const isProfileAuthError =
+      code === 'INVALID_PIN' ||
+      code === 'PIN_REQUIRED' ||
+      code.startsWith('PROFILE_TOKEN') ||
+      (urlPath.includes('/profiles/select') && !code);
+    if (!isProfileAuthError) {
+      let recovered = session.refreshToken ? await refreshAuthSession().catch(() => null) : null;
+      if (!recovered?.accessToken) {
+        await clearAuthSession().catch(() => {});
+        recovered = await ensureActiveSession({
+          autoEnroll: true,
+          ...getSessionTelemetryOpts(cfg, eff),
+        });
+      }
+      if (recovered?.accessToken) {
+        res = await doReq(recovered.accessToken);
+      }
+    }
+  }
+  if (res.status === 403) {
+    const clone = res.clone ? res.clone() : null;
+    const errJson = clone ? await clone.json().catch(() => ({})) : {};
+    if (errJson?.code === 'DEVICE_REVOKED') {
+      await clearAuthSession().catch(() => {});
+    }
+  }
+  return res;
+}
+
+async function syncActiveDoctorRulesInBackground({ force = false } = {}) {
+  const { activeInternal, personalRules } = await getActiveDoctorState();
+  if (!activeInternal?.profileId || !activeInternal?.profileToken) {
+    return { ok: true, guest: !activeInternal?.profileId, rules: personalRules, termsVersion: activeInternal?.termsVersion || 0 };
+  }
+  const pid = activeInternal.profileId;
+  const extraHeaders = { 'X-OOSAI-Profile-Token': activeInternal.profileToken };
+  if (!force && activeInternal.etag) {
+    extraHeaders['If-None-Match'] = activeInternal.etag;
+  }
+  try {
+    const res = await authenticatedProfileFetch(`/api/v1/profiles/${encodeURIComponent(pid)}/rules`, {
+      method: 'GET',
+      extraHeaders,
+    });
+    if (res.status === 304) {
+      const updated = { ...activeInternal, lastSyncedAt: new Date().toISOString() };
+      await saveActiveDoctorProfile(updated);
+      return {
+        ok: true,
+        notModified: true,
+        profile: buildPublicDoctorProfile(updated, personalRules),
+        termsVersion: Number(updated.termsVersion || 1),
+        rules: personalRules,
+      };
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        code: data.code || (res.status === 401 ? 'PROFILE_TOKEN_EXPIRED' : 'SYNC_FAILED'),
+        error: data.error || `Failed to sync personal rules (HTTP ${res.status})`,
+        profile: buildPublicDoctorProfile(activeInternal, personalRules),
+        termsVersion: Number(activeInternal.termsVersion || 1),
+        rules: personalRules,
+      };
+    }
+    const nextRules = normalizePersonalRulesList(data.rules || []);
+    const nextEtag = res.headers?.get?.('etag') || data.etag || '';
+    const nextVersion = Number(data.termsVersion ?? activeInternal.termsVersion ?? 1);
+    const updated = {
+      ...activeInternal,
+      termsVersion: nextVersion,
+      etag: nextEtag,
+      lastSyncedAt: new Date().toISOString(),
+    };
+    await saveActiveDoctorProfile(updated);
+    await saveDoctorRulesCacheEntry(pid, {
+      displayName: updated.displayName,
+      specialtyPack: updated.specialtyPack,
+      hasPin: updated.hasPin,
+      termsVersion: nextVersion,
+      etag: nextEtag,
+      rules: nextRules,
+    });
+    await broadcastDoctorProfileChanged();
+    return {
+      ok: true,
+      notModified: false,
+      profile: buildPublicDoctorProfile(updated, nextRules),
+      termsVersion: nextVersion,
+      etag: nextEtag,
+      rules: nextRules,
+    };
+  } catch (err) {
+    return {
+      ok: true,
+      offline: true,
+      warning: err?.message || 'Offline — using cached personal rules',
+      profile: buildPublicDoctorProfile(activeInternal, personalRules),
+      termsVersion: Number(activeInternal.termsVersion || 1),
+      rules: personalRules,
+    };
+  }
+}
+
+function prependPersonalTermsFallback(basePrompt, personalRules = [], maxChars = 280) {
+  const normalized = normalizePersonalRulesList(personalRules);
+  if (normalized.length === 0) return basePrompt;
+  const uniqueTargets = [];
+  const seen = new Set();
+  for (const r of normalized) {
+    const t = String(r.to || '').trim();
+    if (!t) continue;
+    const k = t.toLowerCase();
+    if (!seen.has(k)) {
+      seen.add(k);
+      uniqueTargets.push(t);
+      if (uniqueTargets.length >= 30) break;
+    }
+  }
+  if (uniqueTargets.length === 0) return basePrompt;
+  const colonIdx = String(basePrompt || '').indexOf(':');
+  const prefix = colonIdx >= 0 ? basePrompt.slice(0, colonIdx + 1) + ' ' : 'Clinical dictation: ';
+  const existingBody = (colonIdx >= 0 ? basePrompt.slice(colonIdx + 1) : String(basePrompt || ''))
+    .replace(/\.$/, '')
+    .trim();
+  const existingTerms = existingBody
+    ? existingBody
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+  const combined = [];
+  const outSeen = new Set();
+  for (const t of [...uniqueTargets, ...existingTerms]) {
+    const k = t.toLowerCase();
+    if (!outSeen.has(k)) {
+      outSeen.add(k);
+      combined.push(t);
+    }
+  }
+  let out = prefix;
+  for (const term of combined) {
+    const sep = out.length === prefix.length ? '' : ', ';
+    if (out.length + sep.length + term.length + 1 > maxChars) break;
+    out += sep + term;
+  }
+  return out === prefix ? basePrompt : `${out}.`;
 }
 
 function getPinnedModelsForEffective(effective) {
@@ -182,6 +918,17 @@ async function probeHardwareCached(cfg = {}, { refresh = false } = {}) {
   }
   const task = (async () => {
     try {
+      const slowState = await readWebGpuTooSlowState().catch(() => ({
+        globalWebgpuTooSlow: false,
+        byAdapter: {},
+      }));
+      const webgpuTooSlow = Boolean(cfg.webgpuTooSlow || slowState.globalWebgpuTooSlow);
+      const webgpuTooSlowByAdapter = {
+        ...(slowState.byAdapter || {}),
+        ...(cfg.webgpuTooSlowByAdapter && typeof cfg.webgpuTooSlowByAdapter === 'object'
+          ? cfg.webgpuTooSlowByAdapter
+          : {}),
+      };
       const res = await runSttMessage({
         type: 'OFFSCREEN_PROBE_HARDWARE',
         policy: {
@@ -189,6 +936,8 @@ async function probeHardwareCached(cfg = {}, { refresh = false } = {}) {
           nerModel: cfg.nerModel,
           enableSemanticLinking: cfg.enableSemanticLinking,
           maxClientModelBudgetMB: cfg.maxClientModelBudgetMB,
+          webgpuTooSlow,
+          webgpuTooSlowByAdapter,
         },
       });
       if (res?.ok) {
@@ -475,9 +1224,11 @@ function bootstrapWorkstationSilently() {
         return { configured: true, enrolled: false };
       }
 
-      // Sync central terms, versioned terminology packs & OneHealth master catalogs in the background (non-blocking)
+      // Sync central terms, versioned terminology packs, active doctor rules, extension updates & OneHealth master catalogs in the background (non-blocking)
       fetchCentralTerms().catch(() => {});
       syncTerminologyBundleIfAuthenticated(false).catch(() => {});
+      syncActiveDoctorRulesInBackground({ force: false }).catch(() => {});
+      checkExtensionUpdate({ force: false }).catch(() => {});
       syncCatalogsIfAuthenticated(false).catch(() => {});
       auditOutbox.flush().catch(() => {});
 
@@ -934,9 +1685,14 @@ async function computeWhisperPromptForSender(cfg, sender, { overridePackKey = ''
   if (customPrompt && typeof customPrompt === 'string' && customPrompt.trim()) {
     return customPrompt.trim().slice(0, 360);
   }
-  const bundle = await getCachedTerminologyBundle();
+  const [bundle, { personalRules }] = await Promise.all([
+    getCachedTerminologyBundle(),
+    getActiveDoctorState(),
+  ]);
+  const hasV13Engine = typeof terminologyEngine.refineTranscriptLocally === 'function';
   if (!bundle || bundle.config?.mode === 'OFF') {
-    return buildWhisperVocabularyPrompt(cfg.effectiveTermCorrections);
+    const prompt = buildWhisperVocabularyPrompt(cfg.effectiveTermCorrections, 320, { personalRules });
+    return hasV13Engine ? prompt : prependPersonalTermsFallback(prompt, personalRules, 320);
   }
   const { hostname, pathname } = parseSenderTabUrl(sender?.url || sender?.tab?.url || '');
   const identity = await getOrCreateDeviceIdentity(cfg.workstationName || '').catch(() => null);
@@ -948,7 +1704,10 @@ async function computeWhisperPromptForSender(cfg, sender, { overridePackKey = ''
     title: sender?.tab?.title || '',
     overridePackKey,
   });
-  return buildSpecialtyWhisperPrompt(bundle, routing, cfg.effectiveTermCorrections);
+  const prompt = buildSpecialtyWhisperPrompt(bundle, routing, cfg.effectiveTermCorrections, 260, {
+    personalRules,
+  });
+  return hasV13Engine ? prompt : prependPersonalTermsFallback(prompt, personalRules, 260);
 }
 
 async function buildLexiconSyncPayload(sender, cfg, { overridePackKey = '' } = {}) {
@@ -980,9 +1739,10 @@ async function buildLexiconSyncPayload(sender, cfg, { overridePackKey = '' } = {
 }
 
 async function runSwTerminologyEngine(cfg, sender, text, { overridePackKey = '', tabUrl = '', tabTitle = '' } = {}) {
-  const [bundle, identity] = await Promise.all([
+  const [bundle, identity, { personalRules }] = await Promise.all([
     getCachedTerminologyBundle().catch(() => null),
     getOrCreateDeviceIdentity(cfg?.workstationName || '').catch(() => null),
+    getActiveDoctorState(),
   ]);
   const wsName = cfg?.workstationName || identity?.workstationName || '';
   const effectiveUrl = tabUrl || sender?.url || sender?.tab?.url || '';
@@ -1003,6 +1763,12 @@ async function runSwTerminologyEngine(cfg, sender, text, { overridePackKey = '',
       };
 
   const mode = bundle?.config?.mode || 'OFF';
+  const hasV13Engine = typeof terminologyEngine.refineTranscriptLocally === 'function';
+  const userRulesWithPersonal = hasV13Engine
+    ? cfg?.userTermCorrections || []
+    : mergeTermCorrections(cfg?.userTermCorrections || [], personalRules);
+  const fallbackWithPersonal = mergeTermCorrections(cfg?.effectiveTermCorrections || [], personalRules);
+
   const indexKey = JSON.stringify([
     bundle?.etag || bundle?.version || 0,
     mode,
@@ -1010,6 +1776,7 @@ async function runSwTerminologyEngine(cfg, sender, text, { overridePackKey = '',
     routing.activePackKeys,
     cfg?.policyTermCorrections || [],
     cfg?.userTermCorrections || [],
+    personalRules,
   ]);
 
   if (cachedSwTermIndex.key !== indexKey || !cachedSwTermIndex.index) {
@@ -1019,14 +1786,24 @@ async function runSwTerminologyEngine(cfg, sender, text, { overridePackKey = '',
         primaryPack: routing.primaryPack,
         activePackKeys: routing.activePackKeys,
         policyTermCorrections: cfg?.policyTermCorrections || [],
-        userTermCorrections: cfg?.userTermCorrections || [],
+        userTermCorrections: userRulesWithPersonal,
+        personalRules,
       }),
     };
   }
 
+  if (hasV13Engine) {
+    return terminologyEngine.refineTranscriptLocally(text, {
+      index: cachedSwTermIndex.index,
+      mode,
+      personalRules,
+      fallbackExactRules: fallbackWithPersonal,
+    });
+  }
+
   return runTerminologyEngine(text, cachedSwTermIndex.index, {
     mode,
-    fallbackExactRules: cfg?.effectiveTermCorrections || [],
+    fallbackExactRules: fallbackWithPersonal,
   });
 }
 
@@ -1297,6 +2074,23 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       switch (msg.type) {
         case 'OFFSCREEN_MIC_EVENT': {
           const evt = msg.event;
+          if (evt?.kind === 'stt_ready') {
+            updateLoadedSttInfo({
+              sttReady: true,
+              modelId: evt.modelId,
+              runtimeBackend: evt.runtimeBackend,
+              sttThreads: evt.sttThreads,
+              degradedFromWebGpu: evt.degradedFromWebGpu,
+              degradedReason: evt.degradedReason,
+            });
+            if (evt.degradedReason === 'webgpu-too-slow') {
+              await persistWebGpuTooSlowFlag();
+            }
+            sendRuntimeMessage({
+              type: 'STT_RUNTIME_UPDATED',
+              runtime: lastLoadedSttInfo,
+            }).catch(() => {});
+          }
           if (evt && activeMicSession?.tabId) {
             if (evt.kind === 'session_stopped' && activeMicSession.sessionId === evt.sessionId) {
               activeMicSession = null;
@@ -1307,12 +2101,57 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           return;
         }
 
+        case 'OPEN_OPTIONS_PAGE': {
+          try {
+            if (extApi?.runtime?.openOptionsPage) {
+              await extApi.runtime.openOptionsPage();
+            } else {
+              const url = extApi?.runtime?.getURL?.('options/options.html');
+              if (url) await tabsCreate({ url, active: true });
+            }
+            sendResponse({ ok: true });
+          } catch (err) {
+            const url = extApi?.runtime?.getURL?.('options/options.html');
+            if (url) await tabsCreate({ url, active: true }).catch(() => {});
+            sendResponse({ ok: Boolean(url), error: url ? undefined : err?.message || String(err) });
+          }
+          return;
+        }
+
+        case 'OPEN_UPDATE_PAGE': {
+          const cfg = await loadEffectiveConfig().catch(() => ({}));
+          const rawUrl = cfg?.serverUrl || (await getBackendUrl().catch(() => ''));
+          if (!rawUrl) {
+            sendResponse({ ok: false, error: 'Intranet server URL is not configured.' });
+            return;
+          }
+          const baseUrl = validateIntranetBackendUrl(rawUrl);
+          const updateUrl = `${baseUrl}/update`;
+          await tabsCreate({ url: updateUrl, active: true });
+          sendResponse({ ok: true, url: updateUrl });
+          return;
+        }
+
+        case 'CHECK_EXTENSION_UPDATE': {
+          const updateStatus = await checkExtensionUpdate({ force: Boolean(msg.force) });
+          sendResponse({ ok: true, updateStatus });
+          return;
+        }
+
+        case 'STT_RUNTIME_UPDATED':
+        case 'DOCTOR_PROFILE_CHANGED': {
+          // Broadcast notification consumed by open Options / Popup views
+          sendResponse({ ok: true });
+          return;
+        }
+
         case 'MIC_PERMISSION_GRANTED': {
           await saveUserPrefs({ micPermissionGranted: true });
           sendResponse({ ok: true });
           return;
         }
 
+        case 'GET_POPUP_STATE':
         case 'GET_STATUS': {
           const cfg = await loadEffectiveConfig();
           cachedAllowedDomains = cfg.allowedDomains || [];
@@ -1322,20 +2161,37 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           if (session?.accessToken) {
             auditOutbox.flush().catch(() => {});
           }
-          const [backendUrl, identity, catalogs, termBundle, pendingAudit] = await Promise.all([
-            getBackendUrl().catch(() => cfg.serverUrl || ''),
-            getOrCreateDeviceIdentity(cfg.workstationName || ''),
-            loadCatalogBundle(),
-            getCachedTerminologyBundle(),
-            auditOutbox.getPendingCount(),
-          ]);
+          const [backendUrl, identity, catalogs, termBundle, pendingAudit, doctorState, cachedUpd, slowState] =
+            await Promise.all([
+              getBackendUrl().catch(() => cfg.serverUrl || ''),
+              getOrCreateDeviceIdentity(cfg.workstationName || ''),
+              loadCatalogBundle(),
+              getCachedTerminologyBundle(),
+              auditOutbox.getPendingCount(),
+              getActiveDoctorState(),
+              (async () => {
+                const existing = await loadCachedUpdateStatus();
+                if (existing?.serverVersion) {
+                  checkExtensionUpdate({ force: false }).catch(() => {});
+                  return existing;
+                }
+                const fresh = await Promise.race([
+                  checkExtensionUpdate({ force: false }).catch(() => null),
+                  new Promise((r) => setTimeout(() => r(null), 600)),
+                ]);
+                return (await loadCachedUpdateStatus()) || fresh || existing;
+              })(),
+              readWebGpuTooSlowState(),
+            ]);
 
           let sttInfo = {
-            sttReady: false,
-            modelId: cfg.whisperModel,
-            sttThreads: 1,
+            sttReady: Boolean(lastLoadedSttInfo.sttReady),
+            modelId: lastLoadedSttInfo.modelId || cfg.whisperModel,
+            sttThreads: Number(lastLoadedSttInfo.sttThreads || 1),
             crossOriginIsolated: false,
             micActive: Boolean(activeMicSession),
+            degradedFromWebGpu: Boolean(lastLoadedSttInfo.degradedFromWebGpu),
+            degradedReason: lastLoadedSttInfo.degradedReason || slowState.degradedReason || null,
           };
           let cacheStatus = null;
           try {
@@ -1344,7 +2200,7 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               budgetMB: cfg.maxClientModelBudgetMB,
             });
             if (ping?.ok) {
-              if (ping.runtimeBackend) lastRuntimeBackend = ping.runtimeBackend;
+              updateLoadedSttInfo(ping);
               cacheStatus = ping.cache || null;
               sttInfo = {
                 sttReady: Boolean(ping.sttReady),
@@ -1352,6 +2208,9 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 sttThreads: Number(ping.sttThreads || 1),
                 crossOriginIsolated: Boolean(ping.crossOriginIsolated),
                 micActive: Boolean(ping.micActive || activeMicSession),
+                degradedFromWebGpu: Boolean(ping.degradedFromWebGpu),
+                degradedReason:
+                  ping.degradedReason || lastLoadedSttInfo.degradedReason || slowState.degradedReason || null,
                 ...(ping.runtimeBackend ? { runtimeBackend: ping.runtimeBackend } : {}),
                 ...(ping.variantKey ? { variantKey: ping.variantKey } : {}),
               };
@@ -1366,7 +2225,7 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
           let activeTabAllowed = true;
           let activeTabReason = '';
-          if (msg.includeActiveTab) {
+          if (msg.includeActiveTab || msg.type === 'GET_POPUP_STATE') {
             const tabs = await tabsQuery({ active: true, currentWindow: true });
             const evalRes = evaluateTabUrlAllowed(tabs[0]?.url || '', cfg.allowedDomains);
             activeTabAllowed = evalRes.allowed;
@@ -1374,6 +2233,7 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           }
 
           const enrolled = Boolean(session?.accessToken && session.expiresAt > Date.now());
+          const updateStatus = formatUpdateStatusForUi(cachedUpd, backendUrl || cfg.serverUrl || '');
           sendResponse({
             ok: true,
             configured: cfg.configured,
@@ -1404,6 +2264,10 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             autoPreloadModels: cfg.autoPreloadModels,
             hardware: hwProbe || null,
             cache: cacheStatus,
+            loadedSttInfo: { ...lastLoadedSttInfo },
+            webgpuTooSlow: Boolean(slowState.webgpuTooSlow || cfg.webgpuTooSlow || sttInfo.degradedReason === 'webgpu-too-slow'),
+            updateStatus,
+            doctorProfile: doctorState.doctorProfile,
             micPermissionGranted: cfg.micPermissionGranted,
             allowedDomains: cfg.allowedDomains,
             termCorrections: cfg.effectiveTermCorrections,
@@ -1442,11 +2306,12 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             sendResponse({ ok: true, allowed: false, reason: allowedCheck.reason });
             return;
           }
-          // Kick off silent workstation enrollment + term/catalog sync without blocking page init!
+          // Kick off silent workstation enrollment + term/catalog/profile/update sync without blocking page init!
           bootstrapWorkstationSilently().catch(() => {});
-          let [termBundle, identity] = await Promise.all([
+          let [termBundle, identity, doctorState] = await Promise.all([
             getCachedTerminologyBundle(),
             getOrCreateDeviceIdentity(cfg.workstationName || '').catch(() => null),
+            getActiveDoctorState(),
           ]);
           if (!termBundle && cfg.configured) {
             // Fast bounded initial bundle sync so first page load picks up specialty packs promptly
@@ -1458,6 +2323,9 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           } else if (cfg.configured) {
             // Non-blocking ETag 304 background check for new published releases
             syncTerminologyBundleIfAuthenticated(false).catch(() => {});
+          }
+          if (cfg.configured && doctorState.activeInternal?.profileId) {
+            syncActiveDoctorRulesInBackground({ force: false }).catch(() => {});
           }
           const effective = await resolveEffectiveModelsWithProbe(cfg, {
             allowProbe: Boolean(extApi?.offscreen?.createDocument),
@@ -1492,6 +2360,8 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             termCorrections: cfg.effectiveTermCorrections,
             policyTermCorrections: cfg.policyTermCorrections,
             userTermCorrections: cfg.userTermCorrections,
+            doctorProfile: doctorState.doctorProfile,
+            personalRules: doctorState.personalRules,
             terminologyBundle: scopedTerminologyBundle,
             hostname: allowedCheck.hostname,
           });
@@ -1503,12 +2373,41 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           cachedAllowedDomains = cfg.allowedDomains || [];
           const quickEff = resolveEffectiveModelsSafe(cfg, cachedHardwareProbe || {});
           const session = await ensureSessionFast(1200, getSessionTelemetryOpts(cfg, quickEff));
-          const [identity, termBundle, managedLockedKeys] = await Promise.all([
-            getOrCreateDeviceIdentity(cfg.workstationName || ''),
-            getCachedTerminologyBundle(),
-            getManagedLockedKeys(),
+          const [identity, termBundle, managedLockedKeys, doctorState, cachedUpd, slowState] =
+            await Promise.all([
+              getOrCreateDeviceIdentity(cfg.workstationName || ''),
+              getCachedTerminologyBundle(),
+              getManagedLockedKeys(),
+              getActiveDoctorState(),
+              (async () => {
+                const existing = await loadCachedUpdateStatus();
+                if (existing?.serverVersion) {
+                  checkExtensionUpdate({ force: false }).catch(() => {});
+                  return existing;
+                }
+                const fresh = await Promise.race([
+                  checkExtensionUpdate({ force: false }).catch(() => null),
+                  new Promise((r) => setTimeout(() => r(null), 600)),
+                ]);
+                return (await loadCachedUpdateStatus()) || fresh || existing;
+              })(),
+              readWebGpuTooSlowState(),
+            ]);
+          // Bounded offscreen ping so Settings always shows what model is actually loaded in memory
+          const pingRes = await Promise.race([
+            runSttMessage({
+              type: 'OFFSCREEN_PING',
+              budgetMB: cfg.maxClientModelBudgetMB,
+            }).catch(() => null),
+            new Promise((r) => setTimeout(() => r(null), 1200)),
           ]);
+          if (pingRes?.ok) {
+            updateLoadedSttInfo(pingRes);
+          }
           const effective = await resolveEffectiveModelsWithProbe(cfg);
+          const updateStatus = formatUpdateStatusForUi(cachedUpd, cfg.serverUrl || '');
+          const effectiveDegradedReason =
+            lastLoadedSttInfo.degradedReason || slowState.degradedReason || null;
           // Never expose plaintext enrollmentKey over IPC to the Options page DOM!
           const { enrollmentKey: _redactedEnrollKey, ...safeCfg } = cfg;
           void _redactedEnrollKey;
@@ -1516,11 +2415,26 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             ok: true,
             ...safeCfg,
             managedLockedKeys,
+            modelProfileLocked:
+              cfg.modelProfileLocked !== undefined
+                ? Boolean(cfg.modelProfileLocked)
+                : managedLockedKeys.includes('modelProfile'),
             effectiveProfileId: effective.profileId,
             effectiveSttModel: effective.sttModel,
             effectiveSttVariant: effective.sttVariant,
             effectiveNerModel: effective.nerModel,
             hardware: cachedHardwareProbe,
+            loadedSttInfo: {
+              ...lastLoadedSttInfo,
+              degradedReason: effectiveDegradedReason,
+            },
+            degradedReason: effectiveDegradedReason,
+            webgpuTooSlow: Boolean(
+              slowState.webgpuTooSlow || cfg.webgpuTooSlow || effectiveDegradedReason === 'webgpu-too-slow'
+            ),
+            updateStatus,
+            doctorProfile: doctorState.doctorProfile,
+            personalRules: doctorState.personalRules,
             enrolled: Boolean(session?.accessToken),
             terminologyBundleSummary: termBundle
               ? {
@@ -1547,6 +2461,581 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const saved = await saveUserPrefs(msg.prefs || {});
           const cfg = await loadEffectiveConfig();
           sendResponse({ ok: true, prefs: saved, effectiveTermCorrections: cfg.effectiveTermCorrections });
+          return;
+        }
+
+        case 'SWITCH_STT_MODEL': {
+          if (senderCheck.kind !== 'internal' && !isLoopbackHost(senderCheck.hostname)) {
+            sendResponse({
+              ok: false,
+              code: 'INTERNAL_EXTENSION_PAGE_REQUIRED',
+              error: 'SWITCH_STT_MODEL is only allowed from extension pages or loopback test hosts',
+            });
+            return;
+          }
+          if (msg.prefs && typeof msg.prefs === 'object') {
+            await saveUserPrefs(msg.prefs);
+          }
+          const [backendUrl, cfg] = await Promise.all([
+            getBackendUrl().catch(() => ''),
+            loadEffectiveConfig(),
+          ]);
+          const hwProbe = await probeHardwareCached(cfg, { refresh: !cachedHardwareProbe });
+          const forceWebGpuRetry = Boolean(msg.forceWebGpuRetry);
+          const effective = resolveEffectiveModelsSafe(
+            { ...cfg, ...(forceWebGpuRetry ? { forceWebGpuRetry: true } : {}) },
+            forceWebGpuRetry ? { ...hwProbe, webgpuTooSlow: false } : hwProbe
+          );
+          const targetModelId = msg.modelId || effective.sttModel || cfg.whisperModel;
+          const useEffectiveVariant = !msg.modelId || msg.modelId === effective.sttModel;
+          const targetVariant =
+            msg.variantKey !== undefined
+              ? msg.variantKey
+              : useEffectiveVariant
+                ? effective.sttVariant || null
+                : null;
+          const budgetMB =
+            msg.budgetMB ?? effective.budgetMB ?? cfg.maxClientModelBudgetMB ?? CLIENT_CACHE_DEFAULT_BUDGET_MB;
+          const pinnedModelIds = Array.isArray(msg.pinnedModelIds)
+            ? msg.pinnedModelIds
+            : Array.from(new Set([targetModelId, ...getPinnedModelsForEffective(effective)].filter(Boolean)));
+
+          // Abort any live mic capture cleanly before tearing down the STT pipeline
+          if (activeMicSession) {
+            const prev = activeMicSession;
+            activeMicSession = null;
+            await sendOffscreenControl({ type: 'OFFSCREEN_MIC_ABORT' }, { createIfMissing: false }).catch(() => {});
+            if (prev.tabId) {
+              tabsSendMessage(prev.tabId, {
+                type: 'OOSAI_MIC_EVENT',
+                event: { kind: 'session_stopped', sessionId: prev.sessionId, reason: 'model_switched' },
+              }).catch(() => {});
+            }
+          }
+
+          let switchRes = await runSttMessage({
+            type: 'OFFSCREEN_SWITCH_STT',
+            backendUrl: backendUrl || cfg.serverUrl || '',
+            modelId: targetModelId,
+            variantKey: targetVariant,
+            budgetMB,
+            pinnedModelIds,
+            forceTerminateIfBusy: msg.forceTerminateIfBusy !== false,
+            ...(msg.forceWebGpuRetry !== undefined
+              ? { forceWebGpuRetry: Boolean(msg.forceWebGpuRetry) }
+              : {}),
+          });
+
+          // Defensive fallback for capture-tab or pre-v1.3 hosts lacking OFFSCREEN_SWITCH_STT
+          if (
+            !switchRes?.ok &&
+            /Unknown offscreen message:\s*OFFSCREEN_SWITCH_STT/i.test(String(switchRes?.error || ''))
+          ) {
+            await runSttMessage({ type: 'OFFSCREEN_DISPOSE_STT' }).catch(() => {});
+            const evictRes = await runSttMessage({
+              type: 'OFFSCREEN_CLEAR_INACTIVE_MODELS',
+              activeModelIds: pinnedModelIds,
+              budgetMB,
+            }).catch(() => ({ freedBytes: 0, removedModels: [] }));
+            const warmRes = await runSttMessage({
+              type: 'OFFSCREEN_WARMUP_STT',
+              backendUrl: backendUrl || cfg.serverUrl || '',
+              modelId: targetModelId,
+              variantKey: targetVariant,
+              budgetMB,
+              pinnedModelIds,
+            });
+            switchRes = {
+              ...warmRes,
+              evictedBytes: Number(evictRes?.freedBytes || 0),
+              evictedModels: Array.isArray(evictRes?.removedModels) ? evictRes.removedModels : [],
+            };
+          }
+
+          if (switchRes?.ok) {
+            updateLoadedSttInfo({
+              sttReady: Boolean(switchRes.sttReady ?? true),
+              modelId: switchRes.modelId || targetModelId,
+              runtimeBackend: switchRes.runtimeBackend || lastRuntimeBackend || 'wasm',
+              sttThreads: Number(switchRes.sttThreads || 1),
+              degradedFromWebGpu: Boolean(switchRes.degradedFromWebGpu),
+              degradedReason: switchRes.degradedReason ? String(switchRes.degradedReason) : null,
+              variantKey: switchRes.variantKey ?? targetVariant,
+              engine: switchRes.engine || '',
+            });
+            if (switchRes.degradedReason === 'webgpu-too-slow') {
+              await persistWebGpuTooSlowFlag();
+            } else if (switchRes.runtimeBackend === 'webgpu' && !switchRes.degradedFromWebGpu) {
+              await clearWebGpuTooSlowFlag(getAdapterLabelFromProbe(hwProbe));
+              if (cachedHardwareProbe && typeof cachedHardwareProbe === 'object') {
+                cachedHardwareProbe = { ...cachedHardwareProbe, webgpuTooSlow: false };
+              }
+            }
+            sendRuntimeMessage({
+              type: 'STT_RUNTIME_UPDATED',
+              runtime: { ...lastLoadedSttInfo },
+              evictedBytes: Number(switchRes.evictedBytes ?? switchRes.freedBytes ?? 0),
+              evictedModels: Array.isArray(switchRes.evictedModels)
+                ? switchRes.evictedModels
+                : Array.isArray(switchRes.removedModels)
+                  ? switchRes.removedModels
+                  : [],
+            }).catch(() => {});
+          }
+
+          sendResponse({
+            ok: Boolean(switchRes?.ok),
+            ...(switchRes?.error ? { error: switchRes.error } : {}),
+            ...(switchRes?.code ? { code: switchRes.code } : {}),
+            evictedBytes: Number(switchRes?.evictedBytes ?? switchRes?.freedBytes ?? 0),
+            evictedModels: Array.isArray(switchRes?.evictedModels)
+              ? switchRes.evictedModels
+              : Array.isArray(switchRes?.removedModels)
+                ? switchRes.removedModels
+                : [],
+            modelId: switchRes?.modelId || lastLoadedSttInfo.modelId || targetModelId,
+            runtimeBackend: switchRes?.runtimeBackend || lastLoadedSttInfo.runtimeBackend || 'wasm',
+            sttThreads: Number(switchRes?.sttThreads || lastLoadedSttInfo.sttThreads || 1),
+            degradedFromWebGpu: Boolean(switchRes?.degradedFromWebGpu),
+            degradedReason: switchRes?.degradedReason ? String(switchRes.degradedReason) : null,
+            sttReady: Boolean(switchRes?.sttReady ?? switchRes?.ok),
+            profileId: effective.profileId,
+          });
+          return;
+        }
+
+        case 'GET_ACTIVE_DOCTOR_PROFILE': {
+          const state = await getActiveDoctorState();
+          sendResponse({
+            ok: true,
+            doctorProfile: state.doctorProfile,
+            personalRules: state.personalRules,
+          });
+          return;
+        }
+
+        case 'LIST_DOCTOR_PROFILES': {
+          const { active, rulesByProfile } = await loadDoctorProfileStore();
+          const activeRules = active?.profileId
+            ? normalizePersonalRulesList(rulesByProfile[active.profileId.toLowerCase()]?.rules || [])
+            : [];
+          const activeProfile = buildPublicDoctorProfile(active, activeRules);
+          try {
+            const res = await authenticatedProfileFetch('/api/v1/profiles', { method: 'GET' });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              sendResponse({
+                ok: false,
+                status: res.status,
+                code: data.code || 'LIST_PROFILES_FAILED',
+                error: data.error || `Could not load doctor profiles (HTTP ${res.status})`,
+                allowSelfService: lastAllowSelfService,
+                profiles: [],
+                activeProfile,
+              });
+              return;
+            }
+            lastAllowSelfService = data.allowSelfService !== false;
+            const profiles = Array.isArray(data.profiles) ? data.profiles : [];
+            sendResponse({
+              ok: true,
+              allowSelfService: lastAllowSelfService,
+              profiles,
+              activeProfile: { ...activeProfile, allowSelfService: lastAllowSelfService },
+            });
+          } catch (err) {
+            const cachedProfiles = Object.values(rulesByProfile || {}).map((c) => ({
+              profileId: c.profileId,
+              displayName: c.displayName || c.profileId,
+              specialtyPack: c.specialtyPack || '',
+              hasPin: Boolean(c.hasPin),
+              termsVersion: Number(c.termsVersion || 1),
+              ruleCount: Array.isArray(c.rules) ? c.rules.length : 0,
+              offlineCached: true,
+            }));
+            sendResponse({
+              ok: cachedProfiles.length > 0,
+              offline: true,
+              error: err?.message || 'Server unreachable',
+              allowSelfService: lastAllowSelfService,
+              profiles: cachedProfiles,
+              activeProfile,
+            });
+          }
+          return;
+        }
+
+        case 'SELECT_DOCTOR_PROFILE': {
+          const rawId = String(msg.profileId || '').trim().toLowerCase();
+          if (msg.guest === true || !rawId || rawId === 'guest') {
+            await saveActiveDoctorProfile(null);
+            await broadcastDoctorProfileChanged();
+            sendResponse({
+              ok: true,
+              guest: true,
+              profile: buildPublicDoctorProfile(null, []),
+              termsVersion: 0,
+              rules: [],
+            });
+            return;
+          }
+
+          const payload = {
+            profileId: rawId,
+            ...(msg.displayName ? { displayName: String(msg.displayName).trim() } : {}),
+            ...(msg.specialtyPack ? { specialtyPack: String(msg.specialtyPack).trim() } : {}),
+            ...(msg.pin !== undefined && msg.pin !== '' ? { pin: String(msg.pin).trim() } : {}),
+            ...(msg.createIfMissing !== undefined ? { createIfMissing: Boolean(msg.createIfMissing) } : {}),
+          };
+
+          try {
+            const res = await authenticatedProfileFetch('/api/v1/profiles/select', {
+              method: 'POST',
+              body: payload,
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              const retryAfterSec = Number(data.retryAfterSec || res.headers?.get?.('retry-after') || 0);
+              sendResponse({
+                ok: false,
+                status: res.status,
+                code: data.code || 'SELECT_PROFILE_FAILED',
+                error: data.error || `Could not select profile (HTTP ${res.status})`,
+                ...(Number.isFinite(retryAfterSec) && retryAfterSec > 0
+                  ? { retryAfterSec: Math.ceil(retryAfterSec) }
+                  : {}),
+              });
+              return;
+            }
+            const prof = data.profile || {};
+            const profileId = String(prof.profileId || rawId).trim().toLowerCase();
+            const displayName = String(prof.displayName || msg.displayName || profileId).trim();
+            const specialtyPack = String(prof.specialtyPack || '').trim();
+            const hasPin = Boolean(prof.hasPin);
+            const termsVersion = Number(data.termsVersion ?? prof.termsVersion ?? 1);
+            const etag = res.headers?.get?.('etag') || data.etag || '';
+            const rules = normalizePersonalRulesList(data.rules || []);
+
+            const activeRecord = {
+              profileId,
+              displayName,
+              specialtyPack,
+              hasPin,
+              profileToken: String(data.profileToken || ''),
+              termsVersion,
+              etag,
+              lastSyncedAt: new Date().toISOString(),
+            };
+            await saveActiveDoctorProfile(activeRecord);
+            await saveDoctorRulesCacheEntry(profileId, {
+              displayName,
+              specialtyPack,
+              hasPin,
+              termsVersion,
+              etag,
+              rules,
+            });
+            await broadcastDoctorProfileChanged();
+            sendResponse({
+              ok: true,
+              created: Boolean(data.created),
+              profile: buildPublicDoctorProfile(activeRecord, rules),
+              termsVersion,
+              etag,
+              rules,
+            });
+          } catch (err) {
+            // Offline fallback ONLY for cached profiles that do NOT require a PIN
+            const { rulesByProfile } = await loadDoctorProfileStore();
+            const cached = rulesByProfile[rawId];
+            if (cached && !cached.hasPin && !msg.createIfMissing) {
+              const offlineActive = {
+                profileId: cached.profileId,
+                displayName: cached.displayName || cached.profileId,
+                specialtyPack: cached.specialtyPack || '',
+                hasPin: false,
+                profileToken: '',
+                termsVersion: Number(cached.termsVersion || 1),
+                etag: cached.etag || '',
+                lastSyncedAt: cached.cachedAt || null,
+              };
+              const rules = normalizePersonalRulesList(cached.rules || []);
+              await saveActiveDoctorProfile(offlineActive);
+              await broadcastDoctorProfileChanged();
+              sendResponse({
+                ok: true,
+                offline: true,
+                profile: buildPublicDoctorProfile(offlineActive, rules),
+                termsVersion: offlineActive.termsVersion,
+                rules,
+                warning: 'Offline — loaded cached personal pronunciation rules',
+              });
+              return;
+            }
+            sendResponse({
+              ok: false,
+              offline: true,
+              code: 'SERVER_UNREACHABLE',
+              error: err?.message || 'Unable to reach hospital server to select profile',
+            });
+          }
+          return;
+        }
+
+        case 'SYNC_DOCTOR_RULES': {
+          const syncRes = await syncActiveDoctorRulesInBackground({ force: Boolean(msg.force) });
+          sendResponse(syncRes);
+          return;
+        }
+
+        case 'SAVE_DOCTOR_RULE': {
+          const check = validatePersonalRulePair(msg.from, msg.to);
+          if (!check.ok) {
+            sendResponse({ ok: false, code: check.code, error: check.error });
+            return;
+          }
+          const { activeInternal } = await getActiveDoctorState();
+          // Guest-mode fallback when explicitly requested (e.g. inline "Save for Me" while in Guest mode)
+          if (!activeInternal?.profileId) {
+            if (msg.fallbackToLocal) {
+              const cfg = await loadEffectiveConfig();
+              const mergedLocal = mergeTermCorrections(cfg.userTermCorrections || [], [
+                { from: check.from, to: check.to },
+              ]);
+              await saveUserPrefs({ userTermCorrections: mergedLocal });
+              await broadcastDoctorProfileChanged();
+              sendResponse({
+                ok: true,
+                savedLocally: true,
+                guest: true,
+                rule: { from: check.from, to: check.to },
+                userTermCorrections: mergedLocal,
+              });
+              return;
+            }
+            sendResponse({
+              ok: false,
+              code: 'NO_ACTIVE_PROFILE',
+              error: 'Select a Doctor Profile first to save synced personal rules.',
+            });
+            return;
+          }
+          if (!activeInternal.profileToken) {
+            sendResponse({
+              ok: false,
+              code: 'PROFILE_TOKEN_REQUIRED',
+              error: 'Re-select your Doctor Profile while connected to save synced rules.',
+            });
+            return;
+          }
+
+          const pid = activeInternal.profileId;
+          const res = await authenticatedProfileFetch(`/api/v1/profiles/${encodeURIComponent(pid)}/rules`, {
+            method: 'PUT',
+            extraHeaders: { 'X-OOSAI-Profile-Token': activeInternal.profileToken },
+            body: {
+              from: check.from,
+              to: check.to,
+              ...(msg.specialtyPack ? { specialtyPack: String(msg.specialtyPack).trim() } : {}),
+              source: msg.source === 'inline_edit' ? 'inline_edit' : 'manual',
+            },
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            sendResponse({
+              ok: false,
+              status: res.status,
+              code: data.code || 'SAVE_RULE_FAILED',
+              error: data.error || `Failed to save personal rule (HTTP ${res.status})`,
+              ...(Array.isArray(data.warnings) ? { warnings: data.warnings } : {}),
+            });
+            return;
+          }
+          const nextRules = normalizePersonalRulesList(data.rules || []);
+          const nextVersion = Number(data.termsVersion ?? activeInternal.termsVersion ?? 1);
+          const nextEtag = res.headers?.get?.('etag') || data.etag || '';
+          const updated = {
+            ...activeInternal,
+            termsVersion: nextVersion,
+            etag: nextEtag,
+            lastSyncedAt: new Date().toISOString(),
+          };
+          await saveActiveDoctorProfile(updated);
+          await saveDoctorRulesCacheEntry(pid, {
+            displayName: updated.displayName,
+            specialtyPack: updated.specialtyPack,
+            hasPin: updated.hasPin,
+            termsVersion: nextVersion,
+            etag: nextEtag,
+            rules: nextRules,
+          });
+          await broadcastDoctorProfileChanged();
+          sendResponse({
+            ok: true,
+            profile: buildPublicDoctorProfile(updated, nextRules),
+            termsVersion: nextVersion,
+            etag: nextEtag,
+            rules: nextRules,
+            savedCount: Number(data.savedCount ?? 1),
+            skippedCount: Number(data.skippedCount ?? 0),
+            warnings: Array.isArray(data.warnings) ? data.warnings : [],
+          });
+          return;
+        }
+
+        case 'SAVE_DOCTOR_RULES_BULK': {
+          const { activeInternal } = await getActiveDoctorState();
+          if (!activeInternal?.profileId || !activeInternal.profileToken) {
+            sendResponse({
+              ok: false,
+              code: 'NO_ACTIVE_PROFILE',
+              error: 'Select an active Doctor Profile while connected to migrate/save rules.',
+            });
+            return;
+          }
+          const incoming = Array.isArray(msg.rules) ? msg.rules : [];
+          if (incoming.length === 0) {
+            sendResponse({ ok: false, code: 'EMPTY_RULES', error: 'No rules provided to save.' });
+            return;
+          }
+          const sanitized = [];
+          const localWarnings = [];
+          for (const item of incoming) {
+            const check = validatePersonalRulePair(item?.from, item?.to);
+            if (check.ok) {
+              sanitized.push({
+                from: check.from,
+                to: check.to,
+                ...(item?.specialtyPack ? { specialtyPack: String(item.specialtyPack).trim() } : {}),
+                source: item?.source === 'inline_edit' ? 'inline_edit' : 'manual',
+              });
+            } else {
+              localWarnings.push({
+                from: String(item?.from || ''),
+                to: String(item?.to || ''),
+                code: check.code,
+                reason: check.error,
+              });
+            }
+          }
+          if (sanitized.length === 0) {
+            sendResponse({
+              ok: false,
+              code: 'ALL_RULES_REJECTED',
+              error: localWarnings[0]?.reason || 'All rules were blocked by PHI/LASA safety validation.',
+              warnings: localWarnings,
+            });
+            return;
+          }
+          const pid = activeInternal.profileId;
+          const res = await authenticatedProfileFetch(`/api/v1/profiles/${encodeURIComponent(pid)}/rules`, {
+            method: 'PUT',
+            extraHeaders: { 'X-OOSAI-Profile-Token': activeInternal.profileToken },
+            body: { rules: sanitized },
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            sendResponse({
+              ok: false,
+              status: res.status,
+              code: data.code || 'SAVE_BULK_FAILED',
+              error: data.error || `Failed to save rules (HTTP ${res.status})`,
+              warnings: [...localWarnings, ...(Array.isArray(data.warnings) ? data.warnings : [])],
+            });
+            return;
+          }
+          const nextRules = normalizePersonalRulesList(data.rules || []);
+          const nextVersion = Number(data.termsVersion ?? activeInternal.termsVersion ?? 1);
+          const nextEtag = res.headers?.get?.('etag') || data.etag || '';
+          const updated = {
+            ...activeInternal,
+            termsVersion: nextVersion,
+            etag: nextEtag,
+            lastSyncedAt: new Date().toISOString(),
+          };
+          await saveActiveDoctorProfile(updated);
+          await saveDoctorRulesCacheEntry(pid, {
+            displayName: updated.displayName,
+            specialtyPack: updated.specialtyPack,
+            hasPin: updated.hasPin,
+            termsVersion: nextVersion,
+            etag: nextEtag,
+            rules: nextRules,
+          });
+          await broadcastDoctorProfileChanged();
+          sendResponse({
+            ok: true,
+            profile: buildPublicDoctorProfile(updated, nextRules),
+            termsVersion: nextVersion,
+            etag: nextEtag,
+            rules: nextRules,
+            savedCount: Number(data.savedCount ?? sanitized.length),
+            skippedCount: Number(data.skippedCount ?? 0) + localWarnings.length,
+            warnings: [...localWarnings, ...(Array.isArray(data.warnings) ? data.warnings : [])],
+          });
+          return;
+        }
+
+        case 'DELETE_DOCTOR_RULE': {
+          const { activeInternal } = await getActiveDoctorState();
+          if (!activeInternal?.profileId || !activeInternal.profileToken) {
+            sendResponse({
+              ok: false,
+              code: 'NO_ACTIVE_PROFILE',
+              error: 'Select an active Doctor Profile while connected to delete rules.',
+            });
+            return;
+          }
+          const ruleId = msg.ruleId;
+          if (ruleId === undefined || ruleId === null || String(ruleId).trim() === '') {
+            sendResponse({ ok: false, code: 'MISSING_RULE_ID', error: 'Rule ID is required.' });
+            return;
+          }
+          const pid = activeInternal.profileId;
+          const res = await authenticatedProfileFetch(
+            `/api/v1/profiles/${encodeURIComponent(pid)}/rules/${encodeURIComponent(String(ruleId))}`,
+            {
+              method: 'DELETE',
+              extraHeaders: { 'X-OOSAI-Profile-Token': activeInternal.profileToken },
+            }
+          );
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            sendResponse({
+              ok: false,
+              status: res.status,
+              code: data.code || 'DELETE_RULE_FAILED',
+              error: data.error || `Failed to delete rule (HTTP ${res.status})`,
+            });
+            return;
+          }
+          const nextRules = normalizePersonalRulesList(data.rules || []);
+          const nextVersion = Number(data.termsVersion ?? activeInternal.termsVersion ?? 1);
+          const nextEtag = res.headers?.get?.('etag') || data.etag || '';
+          const updated = {
+            ...activeInternal,
+            termsVersion: nextVersion,
+            etag: nextEtag,
+            lastSyncedAt: new Date().toISOString(),
+          };
+          await saveActiveDoctorProfile(updated);
+          await saveDoctorRulesCacheEntry(pid, {
+            displayName: updated.displayName,
+            specialtyPack: updated.specialtyPack,
+            hasPin: updated.hasPin,
+            termsVersion: nextVersion,
+            etag: nextEtag,
+            rules: nextRules,
+          });
+          await broadcastDoctorProfileChanged();
+          sendResponse({
+            ok: true,
+            profile: buildPublicDoctorProfile(updated, nextRules),
+            deletedRuleId: data.deletedRuleId ?? ruleId,
+            termsVersion: nextVersion,
+            etag: nextEtag,
+            rules: nextRules,
+          });
           return;
         }
 
@@ -1752,7 +3241,7 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           });
 
           if (res?.ok) {
-            if (res.runtimeBackend) lastRuntimeBackend = res.runtimeBackend;
+            updateLoadedSttInfo(res);
             activeMicSession = {
               sessionId,
               tabId,
@@ -1905,7 +3394,11 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case 'WARMUP_STT': {
           const [backendUrl, cfg] = await Promise.all([getBackendUrl(), loadEffectiveConfig()]);
           const hwProbe = await probeHardwareCached(cfg, { refresh: !cachedHardwareProbe });
-          const effective = resolveEffectiveModelsSafe(cfg, hwProbe);
+          const forceWebGpuRetry = Boolean(msg.forceWebGpuRetry);
+          const effective = resolveEffectiveModelsSafe(
+            { ...cfg, ...(forceWebGpuRetry ? { forceWebGpuRetry: true } : {}) },
+            hwProbe
+          );
           const targetModelId = msg.modelId || effective.sttModel || cfg.whisperModel;
           const useEffectiveVariant = !msg.modelId || msg.modelId === effective.sttModel;
           const res = await runSttMessage({
@@ -1920,7 +3413,13 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             micProfile: msg.micProfile || cfg.micProfile || 'standard',
             modelProfile: effective.profileId || cfg.modelProfile,
           });
-          if (res?.runtimeBackend) {
+          if (res?.ok) {
+            updateLoadedSttInfo({ ...res, sttReady: true });
+            sendRuntimeMessage({
+              type: 'STT_RUNTIME_UPDATED',
+              runtime: { ...lastLoadedSttInfo },
+            }).catch(() => {});
+          } else if (res?.runtimeBackend) {
             lastRuntimeBackend = res.runtimeBackend;
           }
           let nlpWarmup = null;
@@ -1968,7 +3467,13 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             initialPrompt,
             skipPrompt: Boolean(msg.skipPrompt),
           });
-          if (res?.runtimeBackend) {
+          if (res?.ok) {
+            updateLoadedSttInfo({ ...res, sttReady: true });
+            sendRuntimeMessage({
+              type: 'STT_RUNTIME_UPDATED',
+              runtime: { ...lastLoadedSttInfo },
+            }).catch(() => {});
+          } else if (res?.runtimeBackend) {
             lastRuntimeBackend = res.runtimeBackend;
           }
           sendResponse(res);
@@ -1982,7 +3487,17 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
 
         case 'PROBE_HARDWARE': {
-          const cfg = await loadEffectiveConfig().catch(() => ({}));
+          const [cfg, slowState] = await Promise.all([
+            loadEffectiveConfig().catch(() => ({})),
+            readWebGpuTooSlowState().catch(() => ({ globalWebgpuTooSlow: false, byAdapter: {} })),
+          ]);
+          const webgpuTooSlow = Boolean(cfg.webgpuTooSlow || slowState.globalWebgpuTooSlow);
+          const webgpuTooSlowByAdapter = {
+            ...(slowState.byAdapter || {}),
+            ...(cfg.webgpuTooSlowByAdapter && typeof cfg.webgpuTooSlowByAdapter === 'object'
+              ? cfg.webgpuTooSlowByAdapter
+              : {}),
+          };
           const res = await runSttMessage({
             type: 'OFFSCREEN_PROBE_HARDWARE',
             policy: {
@@ -1990,6 +3505,8 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               nerModel: cfg.nerModel,
               enableSemanticLinking: cfg.enableSemanticLinking,
               maxClientModelBudgetMB: cfg.maxClientModelBudgetMB,
+              webgpuTooSlow,
+              webgpuTooSlowByAdapter,
               ...(msg.policy || {}),
             },
           });

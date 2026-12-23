@@ -47,6 +47,7 @@ import {
 } from '../../../shared/textInsertion.js';
 import { isLoopbackHost } from '../../../shared/networkGuard.js';
 import { applyTermCorrections, mergeTermCorrections } from '../../../shared/termCorrections.js';
+import * as terminologyEngine from '../../../shared/terminologyEngine.js';
 import {
   buildSpecialtyWhisperPrompt,
   buildTerminologyIndex,
@@ -180,6 +181,136 @@ function hasOpFormDomCandidate() {
   );
 }
 
+const REMEMBER_EMAIL_OR_URL_RE =
+  /(?:@|https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|org|net|in|gov|edu|io|co|uk|us|local|intranet)\b)/i;
+const REMEMBER_DATE_RE =
+  /(?:\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b|\b\d{4}[/-]\d{1,2}[/-]\d{1,2}\b|\bdate\s+of\s+birth\b|\bdob\b)/i;
+const REMEMBER_ID_RE =
+  /\b(?:uhid|mrn|ipd|opd|pid|ssn|aadhaar|aadhar|passport|reg\s*no|patient\s*id|mobile|phone|email|address|pincode|zip\s*code)\b/i;
+const REMEMBER_SALUTATION_RE = /\b(?:mr|mrs|ms|miss|shri|smt|kumari|patient)\b/i;
+const REMEMBER_CONTEXT_SALUTATION_RE =
+  /\b(?:mr|mrs|ms|miss|dr|prof|shri|smt|kumari|master|baby|patient|pt|sir|madam)\b/i;
+const REMEMBER_RELATION_RE = /\b(?:s\/o|d\/o|w\/o|c\/o|son\s+of|daughter\s+of|wife\s+of)\b/i;
+const REMEMBER_NAME_INTRO_RE =
+  /^(?:named|name|called|patient|doctor|attending|consultant|referred|son|daughter|wife)$/;
+const REMEMBER_CLEAN_RE = /^[A-Za-z]+(?:[-'/][A-Za-z]+)*(?:\s+[A-Za-z]+(?:[-'/][A-Za-z]+)*)*$/;
+
+function isPhiSafePersonalPhrase(raw) {
+  const s = String(raw || '').trim();
+  if (s.length < 2 || s.length > 80) return false;
+  if (/\d/.test(s)) return false;
+  if (REMEMBER_EMAIL_OR_URL_RE.test(s)) return false;
+  if (REMEMBER_DATE_RE.test(s) || REMEMBER_ID_RE.test(s) || REMEMBER_RELATION_RE.test(s)) return false;
+  if (REMEMBER_SALUTATION_RE.test(s.replace(/\./g, ' '))) return false;
+  if (!REMEMBER_CLEAN_RE.test(s)) return false;
+  const words = s.split(/\s+/).filter(Boolean);
+  if (words.length < 1 || words.length > 4) return false;
+  const isNameCase = (w) => /^[A-Z][a-z]{2,}$/.test(w) || /^[A-Z]{3,}$/.test(w);
+  if (words.length >= 2 && words.every(isNameCase)) return false;
+  return true;
+}
+
+/**
+ * Extracts a single short manual phrase edit (1-4 words, non-PHI, no digits) from Dictation Panel
+ * text for the non-blocking "Fix & Remember for Me" chip.
+ */
+function extractPersonalEditCandidate(beforeText, afterText) {
+  const before = String(beforeText || '').trim();
+  const after = String(afterText || '').trim();
+  if (!before || !after || before === after) return null;
+
+  const tokRe = /[A-Za-z0-9'/-]+/g;
+  const aTokens = before.match(tokRe) || [];
+  const bTokens = after.match(tokRe) || [];
+  if (aTokens.length === 0 || bTokens.length === 0) return null;
+
+  let prefix = 0;
+  const minLen = Math.min(aTokens.length, bTokens.length);
+  while (prefix < minLen && aTokens[prefix].toLowerCase() === bTokens[prefix].toLowerCase()) {
+    prefix++;
+  }
+
+  let suffix = 0;
+  while (
+    suffix < aTokens.length - prefix &&
+    suffix < bTokens.length - prefix &&
+    aTokens[aTokens.length - 1 - suffix].toLowerCase() === bTokens[bTokens.length - 1 - suffix].toLowerCase()
+  ) {
+    suffix++;
+  }
+
+  const fromSlice = aTokens.slice(prefix, aTokens.length - suffix);
+  const toSlice = bTokens.slice(prefix, bTokens.length - suffix);
+  if (fromSlice.length < 1 || fromSlice.length > 4 || toSlice.length < 1 || toSlice.length > 4) {
+    return null;
+  }
+
+  // Context-aware person-name guard BEFORE stripping surrounding sentence context
+  const prevTok = prefix > 0 ? aTokens[prefix - 1] : '';
+  const prev2Tok = prefix > 1 ? aTokens[prefix - 2] : '';
+  const prevClean = prevTok.replace(/\./g, '').toLowerCase();
+  const prev2Clean = prev2Tok.replace(/\./g, '').toLowerCase();
+  if (
+    REMEMBER_CONTEXT_SALUTATION_RE.test(prevClean) ||
+    REMEMBER_NAME_INTRO_RE.test(prevClean) ||
+    REMEMBER_RELATION_RE.test(prevClean) ||
+    ((/^[A-Za-z]\.?$/.test(prevTok) || /^[A-Z][a-z]{2,}$/.test(prevTok) || /^[A-Z]{3,}$/.test(prevTok)) &&
+      (REMEMBER_CONTEXT_SALUTATION_RE.test(prev2Clean) || REMEMBER_NAME_INTRO_RE.test(prev2Clean)))
+  ) {
+    return null;
+  }
+
+  const from = fromSlice.join(' ').trim();
+  const to = toSlice.join(' ').trim();
+  if (!from || !to || from === to) return null;
+  if (!isPhiSafePersonalPhrase(from) || !isPhiSafePersonalPhrase(to)) return null;
+  return { from, to };
+}
+
+function prependPersonalTermsFallback(basePrompt, personalRules = [], maxChars = 260) {
+  if (!Array.isArray(personalRules) || personalRules.length === 0) return basePrompt;
+  const uniqueTargets = [];
+  const seen = new Set();
+  for (const r of personalRules) {
+    const t = String(r?.to ?? r?.to_phrase ?? '').trim();
+    if (!t) continue;
+    const k = t.toLowerCase();
+    if (!seen.has(k)) {
+      seen.add(k);
+      uniqueTargets.push(t);
+      if (uniqueTargets.length >= 30) break;
+    }
+  }
+  if (uniqueTargets.length === 0) return basePrompt;
+  const colonIdx = String(basePrompt || '').indexOf(':');
+  const prefix = colonIdx >= 0 ? basePrompt.slice(0, colonIdx + 1) + ' ' : 'Clinical dictation: ';
+  const existingBody = (colonIdx >= 0 ? basePrompt.slice(colonIdx + 1) : String(basePrompt || ''))
+    .replace(/\.$/, '')
+    .trim();
+  const existingTerms = existingBody
+    ? existingBody
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+  const combined = [];
+  const outSeen = new Set();
+  for (const t of [...uniqueTargets, ...existingTerms]) {
+    const k = t.toLowerCase();
+    if (!outSeen.has(k)) {
+      outSeen.add(k);
+      combined.push(t);
+    }
+  }
+  let out = prefix;
+  for (const term of combined) {
+    const sep = out.length === prefix.length ? '' : ', ';
+    if (out.length + sep.length + term.length + 1 > maxChars) break;
+    out += sep + term;
+  }
+  return out === prefix ? basePrompt : `${out}.`;
+}
+
 function isMutationInsideOverlay(mutation) {
   const host = document.getElementById('oosai-lite-overlay-root');
   if (!host) return false;
@@ -232,6 +363,16 @@ class OosaiUniversalContentApp {
       onPanelSuggestionAccept: (suggestion) => this.handlePanelSuggestionAccept(suggestion),
       onTeachTermSubmit: (payload) => this.handleTeachTermSubmit(payload),
       onPanelTextEdit: (val) => this.handlePanelManualEdit(val),
+      onOpenSettings: () => sendRuntimeMessage({ type: 'OPEN_OPTIONS_PAGE' }).catch(() => {}),
+      onListDoctorProfiles: () =>
+        sendRuntimeMessage({ type: 'LIST_DOCTOR_PROFILES' }).catch((err) => ({
+          ok: false,
+          error: err?.message || 'Unable to load profiles',
+        })),
+      onSelectDoctorProfile: (payload) => this.handleSelectDoctorProfile(payload),
+      onRememberSaveForMe: (cand) => this.handleRememberSaveForMe(cand),
+      onRememberSubmitHospital: (cand) => this.handleRememberSubmitHospital(cand),
+      onRememberDismiss: (cand) => this.handleRememberDismiss(cand),
       onSmartFillOpen: () => {
         if (
           this.activeMode &&
@@ -265,6 +406,8 @@ class OosaiUniversalContentApp {
       termCorrections: [],
       policyTermCorrections: [],
       userTermCorrections: [],
+      doctorProfile: { isGuest: true, profileId: '', displayName: 'Guest', allowSelfService: true },
+      personalRules: [],
       terminologyBundle: null,
       hostname: location.hostname,
     };
@@ -286,6 +429,8 @@ class OosaiUniversalContentApp {
     this.lastPanelDictatedText = '';
     this.suppressPanelEditEvent = false;
     this.passiveDiffTimer = null;
+    this.rememberEditTimer = null;
+    this.handledRememberKeys = new Set();
     this.panelExtractTimer = null;
     this.panelExtractSeq = 0;
     this.lastPanelExtraction = null;
@@ -345,6 +490,7 @@ class OosaiUniversalContentApp {
 
       this.overlay.mount();
       this.overlay.setMedicalExtractionEnabled(this.pageConfig.enableMedicalExtraction !== false);
+      this.overlay.setDoctorProfileState(this.pageConfig.doctorProfile || null);
       this._rebuildTerminologyState(cfg.terminologyBundle || null);
       this.attachFocusAndIframeTrackers();
       this.startRouteAndDomObservers();
@@ -403,6 +549,17 @@ class OosaiUniversalContentApp {
         return false;
       }
 
+      if (msg.type === 'OOSAI_DOCTOR_PROFILE_UPDATED') {
+        if (this.pageConfig.allowed) {
+          this.pageConfig.doctorProfile = msg.doctorProfile || { isGuest: true, profileId: '', displayName: 'Guest' };
+          this.pageConfig.personalRules = Array.isArray(msg.personalRules) ? msg.personalRules : [];
+          this.overlay.setDoctorProfileState(this.pageConfig.doctorProfile);
+          this._rebuildTerminologyState(this.terminologyBundle);
+        }
+        sendResponse({ ok: true });
+        return false;
+      }
+
       return false;
     });
   }
@@ -416,6 +573,7 @@ class OosaiUniversalContentApp {
     if (cfg?.ok && cfg.allowed) {
       this.pageConfig = { ...this.pageConfig, ...cfg };
       this.overlay.setMedicalExtractionEnabled(this.pageConfig.enableMedicalExtraction !== false);
+      this.overlay.setDoctorProfileState(this.pageConfig.doctorProfile || null);
       this._rebuildTerminologyState(cfg.terminologyBundle || this.terminologyBundle);
     }
     return this.pageConfig;
@@ -434,6 +592,10 @@ class OosaiUniversalContentApp {
 
     const policyRules = this.pageConfig.policyTermCorrections || [];
     const userRules = this.pageConfig.userTermCorrections || [];
+    const personalRules = Array.isArray(this.pageConfig.personalRules) ? this.pageConfig.personalRules : [];
+    const hasV13Engine = typeof terminologyEngine.refineTranscriptLocally === 'function';
+    const effectiveUserRules = hasV13Engine ? userRules : mergeTermCorrections(userRules, personalRules);
+
     const key = JSON.stringify([
       this.terminologyBundle?.etag || this.terminologyBundle?.version || 0,
       mode,
@@ -441,6 +603,7 @@ class OosaiUniversalContentApp {
       routing.activePackKeys,
       policyRules,
       userRules,
+      personalRules,
     ]);
 
     if (key !== this.terminologyIndexCacheKey || !this.terminologyIndex) {
@@ -448,16 +611,22 @@ class OosaiUniversalContentApp {
         primaryPack: routing.primaryPack,
         activePackKeys: routing.activePackKeys,
         policyTermCorrections: policyRules,
-        userTermCorrections: userRules,
+        userTermCorrections: effectiveUserRules,
+        personalRules,
       });
       this.terminologyIndexCacheKey = key;
     }
 
-    this.activeWhisperPrompt = buildSpecialtyWhisperPrompt(
+    const basePrompt = buildSpecialtyWhisperPrompt(
       this.terminologyBundle,
       routing,
-      this.pageConfig.termCorrections || []
+      this.pageConfig.termCorrections || [],
+      260,
+      { personalRules }
     );
+    this.activeWhisperPrompt = hasV13Engine
+      ? basePrompt
+      : prependPersonalTermsFallback(basePrompt, personalRules, 260);
 
     this.overlay.setTerminologySpecialtyState({
       mode,
@@ -507,6 +676,31 @@ class OosaiUniversalContentApp {
       };
     }
 
+    const personalRules = Array.isArray(this.pageConfig.personalRules) ? this.pageConfig.personalRules : [];
+    const fallbackWithPersonal = mergeTermCorrections(
+      this.pageConfig.termCorrections || [],
+      personalRules
+    );
+    const runLocalRefine = (targetMode) => {
+      if (typeof terminologyEngine.refineTranscriptLocally === 'function') {
+        return terminologyEngine.refineTranscriptLocally(clean, {
+          index: this.terminologyIndex,
+          bundle: this.terminologyBundle,
+          mode: targetMode,
+          primaryPack: this.specialtyRouting?.primaryPack,
+          activePackKeys: this.specialtyRouting?.activePackKeys,
+          policyTermCorrections: this.pageConfig.policyTermCorrections || [],
+          userTermCorrections: this.pageConfig.userTermCorrections || [],
+          personalRules,
+          fallbackExactRules: fallbackWithPersonal,
+        });
+      }
+      return runTerminologyEngine(clean, this.terminologyIndex, {
+        mode: targetMode,
+        fallbackExactRules: fallbackWithPersonal,
+      });
+    };
+
     if (mode === 'SERVER_TEXT') {
       const serverRes = await sendRuntimeMessage({
         type: 'REFINE_TERMINOLOGY_SERVER',
@@ -521,10 +715,11 @@ class OosaiUniversalContentApp {
         let refinedText = serverRes.refinedText;
         const autoApplied = [...(serverRes.autoApplied || [])];
         const lasaProtected = [...(serverRes.lasaProtected || [])];
-        // Apply higher-precedence local managed-policy & user-options overrides (LASA & negation guarded!)
+        // Apply higher-precedence local managed-policy, user-options & personal doctor rules (LASA & negation guarded!)
         const localOverrideRules = mergeTermCorrections(
           this.pageConfig.policyTermCorrections || [],
-          this.pageConfig.userTermCorrections || []
+          this.pageConfig.userTermCorrections || [],
+          personalRules
         );
         if (localOverrideRules.length > 0) {
           const lasaIdx = this.terminologyIndex?.lasaIndex;
@@ -541,7 +736,7 @@ class OosaiUniversalContentApp {
             if (ovRes.appliedCount > 0) {
               refinedText = ovRes.text;
               for (const a of ovRes.applied) {
-                autoApplied.push({ ...a, confidence: 1.0, stage: 'local-override', packKey: 'user-options' });
+                autoApplied.push({ ...a, confidence: 1.0, stage: 'local-override', packKey: 'personal' });
               }
             }
           }
@@ -564,10 +759,7 @@ class OosaiUniversalContentApp {
       }
 
       // Transparent offline fallback to LOCAL_PACKS — never interrupts dictation!
-      const localFallback = runTerminologyEngine(clean, this.terminologyIndex, {
-        mode: 'LOCAL_PACKS',
-        fallbackExactRules: this.pageConfig.termCorrections || [],
-      });
+      const localFallback = runLocalRefine('LOCAL_PACKS');
       const out = {
         text: localFallback.text,
         autoApplied: localFallback.autoApplied,
@@ -585,10 +777,7 @@ class OosaiUniversalContentApp {
       return out;
     }
 
-    const local = runTerminologyEngine(clean, this.terminologyIndex, {
-      mode,
-      fallbackExactRules: this.pageConfig.termCorrections || [],
-    });
+    const local = runLocalRefine(mode);
     const out = {
       text: local.text,
       autoApplied: local.autoApplied,
@@ -961,20 +1150,132 @@ class OosaiUniversalContentApp {
     });
   }
 
+  async handleSelectDoctorProfile(payload = {}) {
+    const res = await sendRuntimeMessage({
+      type: 'SELECT_DOCTOR_PROFILE',
+      ...payload,
+    }).catch((err) => ({ ok: false, error: err?.message || 'Profile switch failed' }));
+    if (res?.ok) {
+      this.pageConfig.doctorProfile = res.profile || { isGuest: true, profileId: '', displayName: 'Guest' };
+      this.pageConfig.personalRules = Array.isArray(res.rules) ? res.rules : [];
+      this.overlay.setDoctorProfileState(this.pageConfig.doctorProfile);
+      this._rebuildTerminologyState(this.terminologyBundle);
+    }
+    return res;
+  }
+
+  async handleRememberSaveForMe(cand) {
+    if (!cand?.from || !cand?.to) return { ok: false };
+    const key = `${cand.from.toLowerCase()}=>${cand.to.toLowerCase()}`;
+    this.handledRememberKeys.add(key);
+    this.lastPanelDictatedText = this.overlay.getPanelText();
+    const res = await sendRuntimeMessage({
+      type: 'SAVE_DOCTOR_RULE',
+      from: cand.from,
+      to: cand.to,
+      specialtyPack: this.specialtyRouting?.primaryPack || '',
+      source: 'inline_edit',
+      fallbackToLocal: true,
+    }).catch((err) => ({ ok: false, error: err?.message || 'Save failed' }));
+
+    if (res?.ok) {
+      if (res.savedLocally) {
+        if (Array.isArray(res.userTermCorrections)) {
+          this.pageConfig.userTermCorrections = res.userTermCorrections;
+        }
+        this._rebuildTerminologyState(this.terminologyBundle);
+        this.overlay.setPanelStatus(
+          `Saved "${cand.from}" -> "${cand.to}" locally (Guest). Select a Doctor Profile to sync across PCs.`
+        );
+      } else {
+        if (res.profile) {
+          this.pageConfig.doctorProfile = res.profile;
+          this.overlay.setDoctorProfileState(res.profile);
+        }
+        if (Array.isArray(res.rules)) {
+          this.pageConfig.personalRules = res.rules;
+        }
+        this._rebuildTerminologyState(this.terminologyBundle);
+        const who = this.pageConfig.doctorProfile?.displayName || 'your profile';
+        this.overlay.setPanelStatus(`Saved "${cand.from}" -> "${cand.to}" for ${who} (synced across PCs).`);
+      }
+    } else {
+      this.overlay.setPanelStatus(res?.error || 'Could not save pronunciation rule.');
+    }
+    return res;
+  }
+
+  async handleRememberSubmitHospital(cand) {
+    if (!cand?.from || !cand?.to) return { ok: false };
+    const key = `${cand.from.toLowerCase()}=>${cand.to.toLowerCase()}`;
+    this.handledRememberKeys.add(key);
+    this.lastPanelDictatedText = this.overlay.getPanelText();
+    const res = await this.handleTeachTermSubmit({
+      from: cand.from,
+      to: cand.to,
+      specialtyPack: this.specialtyRouting?.primaryPack || 'general-medicine',
+    });
+    if (res?.ok) {
+      this.overlay.setPanelStatus(
+        res.suppressed
+          ? 'Note: this term pair was previously rejected by Hospital IT.'
+          : `Submitted "${cand.from}" -> "${cand.to}" to Hospital IT review queue.`
+      );
+    } else {
+      this.overlay.setPanelStatus(res?.error || 'Rejected by PHI firewall or server unreachable.');
+    }
+    return res;
+  }
+
+  handleRememberDismiss(cand) {
+    if (cand?.from && cand?.to) {
+      this.handledRememberKeys.add(`${cand.from.toLowerCase()}=>${cand.to.toLowerCase()}`);
+    }
+    this.lastPanelDictatedText = this.overlay.getPanelText();
+  }
+
   handlePanelManualEdit(nextVal) {
     if (this.suppressPanelEditEvent) return;
     this._schedulePanelExtraction(nextVal, { delayMs: 450 });
-    if (!this.terminologyBundle?.config?.passiveLearningEnabled) return;
     const prev = this.lastPanelDictatedText;
     if (!prev || prev === nextVal) return;
+
+    // Inline "Fix & Remember for Me" chip (works in both Doctor Profile & Guest modes, independent of passive learning)
+    if (this.rememberEditTimer) clearTimeout(this.rememberEditTimer);
+    this.rememberEditTimer = setTimeout(() => {
+      this.rememberEditTimer = null;
+      const latestVal = this.overlay.getPanelText();
+      const cand = extractPersonalEditCandidate(this.lastPanelDictatedText, latestVal);
+      if (cand) {
+        const lasaIdx = this.terminologyIndex?.lasaIndex;
+        const safe = !violatesNegationGuard(cand.from, cand.to) && !isLasaProtected(cand.from, cand.to, lasaIdx);
+        const key = `${cand.from.toLowerCase()}=>${cand.to.toLowerCase()}`;
+        if (safe && !this.handledRememberKeys.has(key)) {
+          const profileName =
+            !this.pageConfig.doctorProfile?.isGuest && this.pageConfig.doctorProfile?.displayName
+              ? this.pageConfig.doctorProfile.displayName
+              : 'Guest';
+          this.overlay.showRememberChip({ from: cand.from, to: cand.to, profileName });
+        }
+        return;
+      }
+      if (!this._isMidWordDeletion(this.lastPanelDictatedText, latestVal)) {
+        this.overlay.hideRememberChip();
+        if (!this.terminologyBundle?.config?.passiveLearningEnabled) {
+          this.lastPanelDictatedText = latestVal;
+        }
+      }
+    }, 650);
+
+    if (!this.terminologyBundle?.config?.passiveLearningEnabled) return;
     this._schedulePassiveDiffCapture(prev, nextVal, () => {
       this.lastPanelDictatedText = nextVal;
     });
   }
 
   _isMidWordDeletion(beforeText, afterText) {
-    const aTokens = String(beforeText || '').match(/[A-Za-z0-9'-]+/g) || [];
-    const bTokens = String(afterText || '').match(/[A-Za-z0-9'-]+/g) || [];
+    const aTokens = String(beforeText || '').match(/[A-Za-z0-9'/-]+/g) || [];
+    const bTokens = String(afterText || '').match(/[A-Za-z0-9'/-]+/g) || [];
     if (bTokens.length >= aTokens.length) return false;
     let p = 0;
     while (p < bTokens.length && aTokens[p].toLowerCase() === bTokens[p].toLowerCase()) p++;
@@ -987,8 +1288,8 @@ class OosaiUniversalContentApp {
     }
     const deletedCount = aTokens.length - p - s;
     const insertedCount = bTokens.length - p - s;
-    // Doctor deleted 1-3 words (e.g. Backspace before typing replacement) — preserve original snapshot!
-    return deletedCount >= 1 && deletedCount <= 3 && insertedCount === 0;
+    // Doctor deleted 1-4 words (e.g. Backspace before typing replacement) — preserve original snapshot!
+    return deletedCount >= 1 && deletedCount <= 4 && insertedCount === 0;
   }
 
   _schedulePassiveDiffCapture(prevText, nextText, onDone, { delayMs = 1100 } = {}) {
@@ -1327,8 +1628,34 @@ class OosaiUniversalContentApp {
     }
   }
 
+  _formatSttErrorMessage(evt = {}) {
+    const code = String(evt?.code || '').trim();
+    const rawErr = String(evt?.error || '').trim();
+    if (code === 'MODEL_NOT_FOUND') {
+      return rawErr || 'Local AI model files not found on hospital server. Check Settings.';
+    }
+    if (code === 'SERVER_UNREACHABLE') {
+      return rawErr || 'Cannot reach hospital intranet server to load AI model. Check Settings.';
+    }
+    if (code === 'MODEL_BUDGET_EXCEEDED') {
+      return rawErr || 'Selected model exceeds client 1 GB cache budget. Switch model in Settings.';
+    }
+    if (code === 'STT_CHUNK_TIMEOUT') {
+      return rawErr || 'Speech decode timed out on this PC. Try switching to Standard CPU in Settings.';
+    }
+    if (code === 'MODEL_CHECKSUM_MISMATCH') {
+      return rawErr || 'Model integrity check failed. Clear cache and retry in Settings.';
+    }
+    if (code === 'STT_INIT_FAILED' || code === 'STT_DECODE_FAILED') {
+      return rawErr || 'Local speech engine failed to transcribe audio. Open Settings to switch model.';
+    }
+    return rawErr || (code ? `Speech error (${code})` : 'Local speech transcription failed.');
+  }
+
   async startLiveDictation(mode, { source = 'button', handsFree = false } = {}) {
     await this.refreshPageConfig();
+    this.overlay.clearErrorBanner();
+    this.overlay.setTranscribing(false, mode);
     if (mode === 'voice-typing') {
       const target = this._resolveTargetEditable();
       if (!target) {
@@ -1359,13 +1686,17 @@ class OosaiUniversalContentApp {
       this.liveState = RecordingState.IDLE;
       this.activeMode = null;
       this.activeSessionId = null;
-      if (res?.code === 'MIC_PERMISSION_REQUIRED') {
-        this.overlay.setDictationState(mode, RecordingState.IDLE, 'Allow mic in opened tab');
-      } else if (res?.code === 'CAPTURE_TAB_UNAVAILABLE') {
-        this.overlay.setDictationState(mode, RecordingState.IDLE, 'Mic bridge tab unavailable');
-      } else {
-        this.overlay.setDictationState(mode, RecordingState.IDLE, res?.error || 'Mic unavailable');
-      }
+      const errMsg =
+        res?.code === 'MIC_PERMISSION_REQUIRED'
+          ? 'Microphone permission required — allow access in the opened tab.'
+          : res?.code === 'CAPTURE_TAB_UNAVAILABLE'
+            ? 'Mic bridge tab unavailable.'
+            : res?.error || 'Mic unavailable';
+      this.overlay.setDictationState(mode, RecordingState.IDLE, errMsg);
+      this.overlay.showErrorBanner(errMsg, {
+        showOpenSettings: res?.code !== 'MIC_PERMISSION_REQUIRED',
+        mode,
+      });
       return res;
     }
 
@@ -1385,6 +1716,9 @@ class OosaiUniversalContentApp {
       this.liveState,
       handsFree ? 'Hands-free standby...' : mode === 'dictation-panel' ? 'Listening (Panel)...' : 'Listening...'
     );
+    if (res.sttLoading && !res.sttReady) {
+      this.overlay.setSttLoading({ phase: 'loading', modelId: res.modelId || this.pageConfig.sttModel });
+    }
 
     if (!handsFree) {
       this.emitAudit('DICTATION_STARTED', {
@@ -1446,11 +1780,14 @@ class OosaiUniversalContentApp {
     }
 
     if (modeAtStop === 'smart-fill') {
+      this.overlay.setTranscribing(false, modeAtStop);
       if (res?.smartFillResult) {
         await this._handleSmartFillResultEvent(res.smartFillResult);
       } else if (!res?.ok) {
+        const errMsg = this._formatSttErrorMessage(res);
         this.liveState = RecordingState.STOPPED;
-        this.overlay.setDictationState('smart-fill', RecordingState.STOPPED, res?.error || 'Stop failed.');
+        this.overlay.setDictationState('smart-fill', RecordingState.STOPPED, errMsg);
+        this.overlay.showErrorBanner(errMsg, { showOpenSettings: true, mode: 'smart-fill' });
         if (!keepHandsFree) {
           this.activeSessionId = null;
           this.activeMode = null;
@@ -1492,6 +1829,16 @@ class OosaiUniversalContentApp {
     this.activeMode = null;
     this.liveState = RecordingState.IDLE;
     this.overlay.setAudioLevel(0);
+    this.overlay.setTranscribing(false, modeAtStop);
+
+    // NEVER fail silently if STOP_LIVE_DICTATION returned ok: false or an error!
+    if (res && res.ok === false) {
+      const stopErr = this._formatSttErrorMessage(res);
+      this.overlay.setDictationState(modeAtStop, RecordingState.IDLE, stopErr);
+      this.overlay.showErrorBanner(stopErr, { showOpenSettings: true, mode: modeAtStop });
+      return res;
+    }
+
     this.overlay.setDictationState(
       modeAtStop,
       RecordingState.IDLE,
@@ -1503,7 +1850,10 @@ class OosaiUniversalContentApp {
 
   async _enqueueChunkApply(rawText, mode, meta = {}, opts = {}) {
     const task = this.chunkApplyChain.then(() => this.applyTranscribedChunk(rawText, mode, meta, opts));
-    this.chunkApplyChain = task.catch(() => {});
+    this.chunkApplyChain = task.catch((err) => {
+      const errMsg = err?.message || 'Failed to insert transcribed text.';
+      this.overlay.showErrorBanner(errMsg, { showOpenSettings: false, mode });
+    });
     const res = await task;
     // Trigger spoken "stop dictation" AFTER chunkApplyChain resolves so stopLiveDictation() NEVER self-deadlocks!
     if (res?.shouldAutoStop) {
@@ -1513,6 +1863,17 @@ class OosaiUniversalContentApp {
   }
 
   async _handleSmartFillResultEvent(evt) {
+    if (evt && evt.ok === false) {
+      const errMsg = this._formatSttErrorMessage(evt);
+      this.liveState = RecordingState.STOPPED;
+      this.overlay.setDictationState('smart-fill', RecordingState.STOPPED, errMsg);
+      this.overlay.showErrorBanner(errMsg, { showOpenSettings: true, mode: 'smart-fill' });
+      if (!this.handsFreeEnabled) {
+        this.activeSessionId = null;
+        this.activeMode = null;
+      }
+      return;
+    }
     if (evt.empty || !evt.transcript) {
       this.liveState = RecordingState.STOPPED;
       this.overlay.setDictationState('smart-fill', RecordingState.STOPPED, 'No speech captured.');
@@ -1551,6 +1912,38 @@ class OosaiUniversalContentApp {
       return;
     }
 
+    if (evt.kind === 'stt_loading') {
+      if (evt.sessionId && this.activeSessionId && evt.sessionId !== this.activeSessionId) return;
+      this.overlay.setSttLoading({
+        pct: evt.pct,
+        phase: evt.phase || 'loading',
+        modelId: evt.modelId || this.pageConfig.sttModel,
+      });
+      return;
+    }
+
+    if (evt.kind === 'stt_ready') {
+      if (evt.sessionId && this.activeSessionId && evt.sessionId !== this.activeSessionId) return;
+      if (evt.modelId) this.pageConfig.sttModel = evt.modelId;
+      if (evt.runtimeBackend) this.pageConfig.runtimeBackend = evt.runtimeBackend;
+      this.overlay.setSttReady(evt);
+      return;
+    }
+
+    if (evt.kind === 'chunk_transcribing') {
+      if (evt.sessionId && this.activeSessionId && evt.sessionId !== this.activeSessionId) return;
+      this.overlay.setTranscribing(Boolean(evt.active), this.activeMode);
+      return;
+    }
+
+    if (evt.kind === 'stt_error') {
+      if (evt.sessionId && this.activeSessionId && evt.sessionId !== this.activeSessionId) return;
+      if (evt.code === 'ABORT_ERR' && !this.activeSessionId) return;
+      const errMsg = this._formatSttErrorMessage(evt);
+      this.overlay.showErrorBanner(errMsg, { showOpenSettings: true, mode: this.activeMode });
+      return;
+    }
+
     if (evt.kind === 'state_change') {
       this.liveState = evt.state || this.liveState;
       this.overlay.setDictationState(evt.mode || this.activeMode, this.liveState);
@@ -1565,19 +1958,23 @@ class OosaiUniversalContentApp {
       this.handsFreeEnabled = false;
       this.liveState = RecordingState.IDLE;
       this.overlay.setAudioLevel(0);
+      this.overlay.setTranscribing(false, prevMode);
       this.overlay.setHandsFreeState(false);
       const statusMsg =
         evt.reason === 'superseded'
           ? 'Switched to another tab'
           : evt.reason === 'capture_tab_closed'
             ? 'Mic bridge tab closed'
-            : 'Ready';
+            : evt.reason === 'model_switched'
+              ? 'Model switched'
+              : 'Ready';
       this.overlay.setDictationState(prevMode, RecordingState.IDLE, statusMsg);
       return;
     }
 
     if (evt.kind === 'transcript_chunk') {
       if (evt.sessionId && evt.sessionId !== this.activeSessionId) return;
+      this.overlay.setTranscribing(false, this.activeMode);
       const mode =
         this.activeMode === 'dictation-panel' || (this.overlay.panelOpen && this.activeMode && this.activeMode !== 'smart-fill')
           ? 'dictation-panel'
@@ -2283,6 +2680,23 @@ class OosaiUniversalContentApp {
           result = await this._enqueueChunkApply(detail.text || '', detail.mode || 'voice-typing', detail.meta || {});
         } else if (detail.action === 'teachTerm') {
           result = await this.handleTeachTermSubmit(detail.payload || {});
+        } else if (detail.action === 'micEvent') {
+          await this.handleMicEvent(detail.event || {});
+          result = { ok: true };
+        } else if (detail.action === 'selectDoctorProfile') {
+          result = await this.handleSelectDoctorProfile(detail.payload || {});
+        } else if (detail.action === 'saveDoctorRule') {
+          result = await sendRuntimeMessage({ type: 'SAVE_DOCTOR_RULE', ...(detail.payload || {}) });
+          await this.refreshPageConfig();
+        } else if (detail.action === 'getDoctorProfileState') {
+          result = {
+            doctorProfile: this.pageConfig.doctorProfile,
+            personalRules: this.pageConfig.personalRules || [],
+            whisperPrompt: this.activeWhisperPrompt,
+          };
+        } else if (detail.action === 'switchSttModel') {
+          result = await sendRuntimeMessage({ type: 'SWITCH_STT_MODEL', ...(detail.payload || {}) });
+          await this.refreshPageConfig();
         }
         window.dispatchEvent(new CustomEvent('oosai:test-result', { detail: { requestId, ok: true, result } }));
       } catch (err) {
