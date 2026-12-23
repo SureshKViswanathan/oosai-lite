@@ -101,6 +101,7 @@ In production, Hospital IT pushes the exact keys defined in `extension/manifests
 | `whisperModel` | `string` | No | `"Xenova/whisper-base.en"` *(default)* or `"Xenova/whisper-tiny.en"` | Legacy default offline in-browser WASM speech model (honored when `modelProfile` is `"auto"` and `sttModel` is empty) |
 | `defaultMode` | `string` | No | `"voice-typing"` *(default)* or `"dictation-panel"` | Default action when clicking the floating **Dictate** pill |
 | `modelProfile` | `string` | No | `"auto"` *(default)*, `"pro-webgpu-fp16"`, `"pro-webgpu-fp32"`, `"standard-cpu"`, `"accent-cpu"`, `"lite"` | Hardware/accuracy tier for local STT + NER models within the `<= 1 GB` client OPFS cache budget |
+| `lockModelProfile` | `boolean` | No | `false` *(default)* | When `true` under enterprise managed policy (`storage.managed`), locks the Client AI Model Profile setting so users cannot override `modelProfile` in extension Settings |
 | `sttModel` | `string` | No | `""` *(empty = derived from `whisperModel` or `modelProfile`)* or catalog STT model ID | Explicit offline STT model override from `shared/modelCatalog.js` (e.g. `onnx-community/whisper-small`) |
 | `nerModel` | `string` | No | `"auto"` *(default)*, `"onnx-community/biomedical-ner-all-ONNX"`, `"onnx-community/Medical-NER-ONNX"` | Local in-browser ONNX clinical NER model (`"auto"` selects 65 MB `biomedical-ner-all-ONNX`) |
 | `enableMedicalExtraction` | `boolean` | No | `true` *(default)* | Enables local client-side clinical entity extraction (NegEx/ConText badges, attributes, and Hybrid Smart Fill) |
@@ -125,6 +126,7 @@ Linux path: `/etc/opt/chrome/policies/managed/oosai-lite.json` (Windows GPO / ma
         "whisperModel": "Xenova/whisper-base.en",
         "defaultMode": "voice-typing",
         "modelProfile": "auto",
+        "lockModelProfile": false,
         "sttModel": "",
         "nerModel": "auto",
         "enableMedicalExtraction": true,

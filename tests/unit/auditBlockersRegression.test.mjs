@@ -1336,11 +1336,12 @@ describe('Major 9 & 10: Ops Configs, Auth Telemetry Persistence, /admin Paginati
     assert.match(adminDashboard, /termRulesPageInfo/);
     assert.match(adminDashboard, /'Showing '\s*\+\s*startNum/);
 
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     for (const browser of ['chrome', 'firefox', 'safari']) {
       const manifest = JSON.parse(
         fs.readFileSync(path.join(ROOT, `extension/manifests/manifest.${browser}.json`), 'utf8')
       );
-      assert.equal(manifest.version, '1.2.0', `manifest.${browser}.json version must be 1.2.0`);
+      assert.equal(manifest.version, pkg.version, `manifest.${browser}.json version must match package.json (${pkg.version})`);
     }
   });
 

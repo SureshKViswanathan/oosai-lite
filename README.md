@@ -60,6 +60,8 @@ Click the OOSAI-Lite toolbar icon → **Settings** to:
 | `termCorrections` | `Array<{from,to}>` | No | IT-managed medical/radiology term replacements (merged above built-in & central server rules; user options can override) |
 | `whisperModel` | `string` | No | `"Xenova/whisper-base.en"` (default) or `"Xenova/whisper-tiny.en"` |
 | `defaultMode` | `string` | No | `"voice-typing"` (default) or `"dictation-panel"` |
+| `modelProfile` | `string` | No | `"auto"` (default), `"pro-webgpu-fp16"`, `"pro-webgpu-fp32"`, `"standard-cpu"`, `"accent-cpu"`, or `"lite"` |
+| `lockModelProfile` | `boolean` | No | `false` (default); when `true` under `storage.managed`, locks `modelProfile` so users cannot override it in extension Settings |
 
 If no managed policy exists, clicking the extension icon shows a **one-time IT Setup screen** (server URL + enrollment key), never a doctor login form.
 
