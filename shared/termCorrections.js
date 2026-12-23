@@ -11,6 +11,7 @@
 
 export const MAX_TERM_CORRECTIONS = 500;
 export const MAX_TERM_LENGTH = 120;
+export const MAX_PERSONAL_PROMPT_TERMS = 30;
 
 export const DEFAULT_TERM_CORRECTIONS = Object.freeze([
   // Thoracic / Chest Radiology
@@ -96,7 +97,10 @@ export function normalizeTermCorrectionList(input, { allowDisable = false, maxRu
   if (Array.isArray(input)) {
     for (const item of input) {
       if (item && typeof item === 'object') {
-        rawEntries.push([item.from ?? item.spoken ?? item.pattern, item.to ?? item.replacement ?? item.value]);
+        rawEntries.push([
+          item.from ?? item.from_phrase ?? item.spoken ?? item.pattern,
+          item.to ?? item.to_phrase ?? item.replacement ?? item.value,
+        ]);
       }
     }
   } else if (typeof input === 'object') {
@@ -252,13 +256,109 @@ export function applyTermCorrections(text, list = DEFAULT_TERM_CORRECTIONS) {
 }
 
 /**
+ * Extracts up to `maxTerms` (default 30) unique personal target terms from an array of
+ * `{ from, to }` / `{ from_phrase, to_phrase }` rules, plain string terms, or multiline text.
+ */
+export function extractPersonalPromptTerms(personalInput, maxTerms = MAX_PERSONAL_PROMPT_TERMS) {
+  const cap =
+    Number.isFinite(Number(maxTerms)) && Number(maxTerms) > 0
+      ? Math.min(MAX_PERSONAL_PROMPT_TERMS, Math.floor(Number(maxTerms)))
+      : MAX_PERSONAL_PROMPT_TERMS;
+  if (!personalInput) return [];
+
+  const candidates = [];
+  if (typeof personalInput === 'string') {
+    for (const item of parseTermCorrectionsText(personalInput, { maxRules: MAX_TERM_CORRECTIONS })) {
+      candidates.push(item.to);
+    }
+  } else if (Array.isArray(personalInput)) {
+    for (const item of personalInput) {
+      if (typeof item === 'string') {
+        const clean = cleanPhrase(item);
+        if (clean) candidates.push(clean);
+      } else if (item && typeof item === 'object') {
+        const clean = cleanPhrase(
+          item.to ?? item.to_phrase ?? item.replacement ?? item.value ?? item.term ?? ''
+        );
+        if (clean) candidates.push(clean);
+      }
+    }
+  } else if (typeof personalInput === 'object') {
+    for (const v of Object.values(personalInput)) {
+      const clean = cleanPhrase(v);
+      if (clean) candidates.push(clean);
+    }
+  }
+
+  const out = [];
+  const seen = new Set();
+  for (const term of candidates) {
+    const k = term.toLowerCase();
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(term);
+      if (out.length >= cap) break;
+    }
+  }
+  return out;
+}
+
+/**
  * Builds a concise Whisper initial prompt string biased toward radiology/clinical vocabulary
  * from the active term-correction list (capped strictly to stay well inside Whisper's decoder budget).
+ * Supports optional `{ personalTerms, personalRules }` to prepend up to 30 unique personal target
+ * words at the front of the prompt budget.
  */
-export function buildWhisperVocabularyPrompt(list = DEFAULT_TERM_CORRECTIONS, maxChars = 320) {
-  const normalized = normalizeTermCorrectionList(list);
+export function buildWhisperVocabularyPrompt(
+  list = DEFAULT_TERM_CORRECTIONS,
+  maxCharsOrOptions = 320,
+  optionsArg = {}
+) {
+  let effectiveList = list;
+  let maxChars = 320;
+  let opts = optionsArg && typeof optionsArg === 'object' ? optionsArg : {};
+
+  // Support options passed as 1st arg: buildWhisperVocabularyPrompt({ list, maxChars, personalRules, personalTerms })
+  if (
+    list &&
+    typeof list === 'object' &&
+    !Array.isArray(list) &&
+    ('personalRules' in list || 'personalTerms' in list || 'maxChars' in list || 'list' in list)
+  ) {
+    opts = list;
+    effectiveList = list.list ?? DEFAULT_TERM_CORRECTIONS;
+    if (typeof list.maxChars === 'number' && Number.isFinite(list.maxChars)) {
+      maxChars = list.maxChars;
+    }
+  } else if (maxCharsOrOptions && typeof maxCharsOrOptions === 'object') {
+    opts = maxCharsOrOptions;
+    if (typeof maxCharsOrOptions.maxChars === 'number' && Number.isFinite(maxCharsOrOptions.maxChars)) {
+      maxChars = maxCharsOrOptions.maxChars;
+    }
+  } else if (typeof maxCharsOrOptions === 'number' && Number.isFinite(maxCharsOrOptions)) {
+    maxChars = maxCharsOrOptions;
+  }
+
+  const personalRaw = [];
+  if (Array.isArray(opts.personalTerms)) personalRaw.push(...opts.personalTerms);
+  if (Array.isArray(opts.personalRules)) personalRaw.push(...opts.personalRules);
+  else if (typeof opts.personalRules === 'string') {
+    personalRaw.push(...parseTermCorrectionsText(opts.personalRules));
+  }
+  const personalTargets = extractPersonalPromptTerms(personalRaw, MAX_PERSONAL_PROMPT_TERMS);
+
+  const normalized = normalizeTermCorrectionList(effectiveList);
   const uniqueTargets = [];
   const seen = new Set();
+
+  // Prepend up to 30 unique personal target words at the front of the prompt budget
+  for (const term of personalTargets) {
+    const k = term.toLowerCase();
+    if (!seen.has(k)) {
+      seen.add(k);
+      uniqueTargets.push(term);
+    }
+  }
 
   for (const item of normalized) {
     const k = item.to.toLowerCase();

@@ -84,6 +84,27 @@ import {
   renderAdminDashboardCss,
   renderAdminDashboardJs,
 } from './adminDashboard.js';
+import {
+  listActiveDoctorProfiles,
+  listAllDoctorProfilesAdmin,
+  selectOrCreateDoctorProfile,
+  getDoctorProfileRules,
+  upsertDoctorProfileRules,
+  deleteDoctorProfileRule,
+  createDoctorProfileAdmin,
+  patchDoctorProfileAdmin,
+  setAllowSelfServiceProfiles,
+} from './doctorProfiles.js';
+import {
+  UPDATE_PAGE_CSP,
+  compareSemver,
+  generateWindowsUpdaterCmd,
+  getExtensionReleaseInfo,
+  renderUpdatePageCss,
+  renderUpdatePageHtml,
+  serveExtensionDownload,
+  validateSafeServerBaseUrl,
+} from './extensionRelease.js';
 import { evaluateCorsOrigin, isIntranetHost, isLoopbackHost } from '../../shared/networkGuard.js';
 
 const MAX_JSON_BODY = 256 * 1024; // 256KB max (prevents accidental/malicious audio uploads!)
@@ -93,10 +114,10 @@ const MAX_CSV_EXPORT_ROWS = 25_000;
 const CANDIDATE_RL_WINDOW_MS = 5 * 60 * 1000;
 const CANDIDATE_RL_MAX_PER_WINDOW = 30;
 const ALLOWED_CORS_HEADERS =
-  'Content-Type, Authorization, X-OOSAI-Device-Id, X-OOSAI-Browser-Fingerprint, X-OOSAI-Browser, X-OOSAI-Extension-Version, If-None-Match, Range, If-Range';
-const ALLOWED_CORS_METHODS = 'GET, HEAD, POST, PUT, DELETE, OPTIONS';
+  'Content-Type, Authorization, X-OOSAI-Device-Id, X-OOSAI-Browser-Fingerprint, X-OOSAI-Browser, X-OOSAI-Extension-Version, X-OOSAI-Profile-Token, If-None-Match, Range, If-Range';
+const ALLOWED_CORS_METHODS = 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS';
 const EXPOSED_CORS_HEADERS =
-  'ETag, X-OOSAI-Audio-Policy, Retry-After, Content-Disposition, X-OOSAI-Export-Rows, X-OOSAI-Export-Truncated, Content-Range, Accept-Ranges, Content-Length';
+  'ETag, X-OOSAI-Audio-Policy, X-OOSAI-SHA256, Retry-After, Content-Disposition, X-OOSAI-Export-Rows, X-OOSAI-Export-Truncated, Content-Range, Accept-Ranges, Content-Length';
 
 const BASE_SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -318,6 +339,8 @@ export function createBackendServer(configOverrides = {}) {
   const adminHtmlBuf = Buffer.from(renderAdminDashboardHtml(), 'utf8');
   const adminCssBuf = Buffer.from(renderAdminDashboardCss(), 'utf8');
   const adminJsBuf = Buffer.from(renderAdminDashboardJs(), 'utf8');
+  const updateCssBuf = Buffer.from(renderUpdatePageCss(), 'utf8');
+  const extensionsDirOverride = configOverrides.extensionsDir || '';
 
   // Periodic housekeeping timer (expired refresh/revoked tokens + audit retention window)
   const cleanupTimer = setInterval(() => {
@@ -408,6 +431,92 @@ export function createBackendServer(configOverrides = {}) {
         });
       }
 
+      // 3b. Centralized Zero-Internet On-Premises Extension Release & Zero-Admin Windows Updater (public intranet read-only)
+      if ((method === 'GET' || method === 'HEAD') && pathname === '/api/v1/extension/version') {
+        const rel = getExtensionReleaseInfo({ extensionsDir: extensionsDirOverride });
+        if (matchesIfNoneMatch(req.headers['if-none-match'], rel.etag)) {
+          res.writeHead(304, {
+            ETag: rel.etag,
+            'Cache-Control': 'no-cache',
+            ...API_SECURITY_HEADERS,
+            ...corsHeaders,
+          });
+          res.end();
+          return;
+        }
+        const payload = JSON.stringify(rel.meta);
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Length': Buffer.byteLength(payload, 'utf8'),
+          ETag: rel.etag,
+          'Cache-Control': 'no-cache',
+          ...API_SECURITY_HEADERS,
+          ...corsHeaders,
+        });
+        res.end(method === 'HEAD' ? undefined : payload);
+        return;
+      }
+
+      if ((method === 'GET' || method === 'HEAD') && pathname.startsWith('/api/v1/extension/download/')) {
+        const rawBrowser = pathname.slice('/api/v1/extension/download/'.length);
+        return await serveExtensionDownload(extensionsDirOverride, rawBrowser, req, res, corsHeaders);
+      }
+
+      if (method === 'GET' && pathname === '/api/v1/extension/updater/windows.cmd') {
+        const rawBase = `${clientProto}://${req.headers.host || '127.0.0.1:8787'}`;
+        const safeBase = validateSafeServerBaseUrl(rawBase);
+        if (!safeBase) {
+          return sendJson(
+            res,
+            400,
+            { error: 'Invalid Host header for Windows updater generation', code: 'INVALID_HOST_HEADER' },
+            {},
+            corsHeaders
+          );
+        }
+        const cmdText = generateWindowsUpdaterCmd(safeBase);
+        const cmdBuf = Buffer.from(cmdText, 'utf8');
+        res.writeHead(200, {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Content-Length': cmdBuf.length,
+          'Content-Disposition': 'attachment; filename="oosai-install-updater.cmd"',
+          ...BASE_SECURITY_HEADERS,
+          ...NO_STORE_HEADERS,
+          ...corsHeaders,
+        });
+        res.end(cmdBuf);
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/update') {
+        const rel = getExtensionReleaseInfo({ extensionsDir: extensionsDirOverride });
+        const safeBase = validateSafeServerBaseUrl(`${clientProto}://${req.headers.host || ''}`) || '';
+        const htmlBuf = Buffer.from(renderUpdatePageHtml(rel.meta, safeBase), 'utf8');
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Content-Length': htmlBuf.length,
+          'Content-Security-Policy': UPDATE_PAGE_CSP,
+          'Cross-Origin-Resource-Policy': 'same-origin',
+          'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+          ...BASE_SECURITY_HEADERS,
+          ...NO_STORE_HEADERS,
+        });
+        res.end(htmlBuf);
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/update/update.css') {
+        res.writeHead(200, {
+          'Content-Type': 'text/css; charset=utf-8',
+          'Content-Length': updateCssBuf.length,
+          'Cross-Origin-Resource-Policy': 'same-origin',
+          'Cache-Control': 'no-cache',
+          ...BASE_SECURITY_HEADERS,
+        });
+        res.end(updateCssBuf);
+        return;
+      }
+
       // 4. Intranet Audit & Workstation Dashboard (HTML + external JS + external CSS with strict CSP)
       if (method === 'GET' && (pathname === '/admin' || pathname === '/')) {
         res.writeHead(200, {
@@ -449,7 +558,7 @@ export function createBackendServer(configOverrides = {}) {
 
       // Parse & scan JSON body for mutating endpoints
       let body = {};
-      if (method === 'POST' || method === 'PUT') {
+      if (method === 'POST' || method === 'PUT' || method === 'PATCH') {
         const isPackImport =
           method === 'POST' && /^\/api\/v1\/terminology\/packs\/[^/]+\/import$/.test(pathname);
         const bodyLimit =
@@ -1079,6 +1188,169 @@ export function createBackendServer(configOverrides = {}) {
         }
       }
 
+      // 7c. Roaming Per-User Doctor Profiles & Personal Pronunciation Dictionary (Workstation / User Bearer JWT required)
+      if (method === 'GET' && pathname === '/api/v1/profiles') {
+        return sendJson(res, 200, listActiveDoctorProfiles(db), {}, corsHeaders);
+      }
+
+      if (method === 'POST' && pathname === '/api/v1/profiles/select') {
+        const result = selectOrCreateDoctorProfile(db, config, body, auth, ipAddress, {
+          profileTokenTtlSec: configOverrides.profileTokenTtlSec,
+        });
+        if (!result.ok) {
+          return sendJson(
+            res,
+            result.status,
+            {
+              error: result.error,
+              code: result.code,
+              ...(result.attemptsRemaining !== undefined ? { attemptsRemaining: result.attemptsRemaining } : {}),
+              ...(result.locked !== undefined ? { locked: result.locked } : {}),
+              ...(result.retryAfterSec !== undefined ? { retryAfterSec: result.retryAfterSec } : {}),
+            },
+            result.headers || {},
+            corsHeaders
+          );
+        }
+        return sendJson(res, result.status, result.body, result.etag ? { ETag: result.etag } : {}, corsHeaders);
+      }
+
+      const profileRulesMatch = /^\/api\/v1\/profiles\/([^/]+)\/rules$/.exec(pathname);
+      if (profileRulesMatch) {
+        let profileIdParam;
+        try {
+          profileIdParam = decodeURIComponent(profileRulesMatch[1]);
+        } catch {
+          return sendJson(res, 400, { error: 'Malformed profileId', code: 'INVALID_PROFILE_ID' }, {}, corsHeaders);
+        }
+        const profileToken = String(req.headers['x-oosai-profile-token'] || '').trim();
+
+        if (method === 'GET') {
+          const r = getDoctorProfileRules(db, config, profileIdParam, profileToken, auth);
+          if (!r.ok) {
+            return sendJson(res, r.status, { error: r.error, code: r.code }, {}, corsHeaders);
+          }
+          if (matchesIfNoneMatch(req.headers['if-none-match'], r.etag)) {
+            res.writeHead(304, {
+              ETag: r.etag,
+              ...API_SECURITY_HEADERS,
+              ...NO_STORE_HEADERS,
+              ...corsHeaders,
+            });
+            res.end();
+            return;
+          }
+          return sendJson(res, 200, r.body, { ETag: r.etag }, corsHeaders);
+        }
+
+        if (method === 'PUT') {
+          const r = upsertDoctorProfileRules(db, config, profileIdParam, profileToken, body, auth, ipAddress);
+          if (!r.ok) {
+            return sendJson(
+              res,
+              r.status,
+              { error: r.error, code: r.code, ...(r.warnings ? { warnings: r.warnings } : {}) },
+              {},
+              corsHeaders
+            );
+          }
+          return sendJson(res, r.status, r.body, r.etag ? { ETag: r.etag } : {}, corsHeaders);
+        }
+      }
+
+      const profileRuleDeleteMatch = /^\/api\/v1\/profiles\/([^/]+)\/rules\/([^/]+)$/.exec(pathname);
+      if (method === 'DELETE' && profileRuleDeleteMatch) {
+        let profileIdParam;
+        try {
+          profileIdParam = decodeURIComponent(profileRuleDeleteMatch[1]);
+        } catch {
+          return sendJson(res, 400, { error: 'Malformed profileId', code: 'INVALID_PROFILE_ID' }, {}, corsHeaders);
+        }
+        const profileToken = String(req.headers['x-oosai-profile-token'] || '').trim();
+        const r = deleteDoctorProfileRule(
+          db,
+          config,
+          profileIdParam,
+          profileRuleDeleteMatch[2],
+          profileToken,
+          auth,
+          ipAddress
+        );
+        if (!r.ok) {
+          return sendJson(res, r.status, { error: r.error, code: r.code }, {}, corsHeaders);
+        }
+        return sendJson(res, r.status, r.body, r.etag ? { ETag: r.etag } : {}, corsHeaders);
+      }
+
+      // 7d. IT Admin Doctor Profile Governance APIs (ADMIN role strictly required)
+      if (pathname === '/api/v1/admin/profiles' || pathname.startsWith('/api/v1/admin/profiles/')) {
+        if (auth.role !== 'ADMIN') {
+          return sendJson(
+            res,
+            403,
+            { error: 'Admin role required to manage doctor profiles', code: 'ADMIN_REQUIRED' },
+            {},
+            corsHeaders
+          );
+        }
+        const actorOpts = {
+          actor: auth.sub,
+          actorUserId: auth.userId,
+          actorName: auth.doctorName,
+          deviceId: auth.deviceId,
+          workstationName: auth.workstationName,
+          browserFamily: auth.browserFamily,
+          ipAddress,
+        };
+
+        if (method === 'GET' && pathname === '/api/v1/admin/profiles') {
+          return sendJson(res, 200, listAllDoctorProfilesAdmin(db), {}, corsHeaders);
+        }
+
+        if (method === 'POST' && pathname === '/api/v1/admin/profiles') {
+          const r = createDoctorProfileAdmin(db, body, actorOpts);
+          return sendJson(
+            res,
+            r.status,
+            r.ok ? { ok: true, profile: r.profile } : { error: r.error, code: r.code },
+            {},
+            corsHeaders
+          );
+        }
+
+        if (method === 'PUT' && pathname === '/api/v1/admin/profiles/settings') {
+          if (typeof body?.allowSelfServiceProfiles !== 'boolean') {
+            return sendJson(
+              res,
+              400,
+              { error: 'allowSelfServiceProfiles must be a boolean', code: 'INVALID_SETTING' },
+              {},
+              corsHeaders
+            );
+          }
+          const r = setAllowSelfServiceProfiles(db, body.allowSelfServiceProfiles, actorOpts);
+          return sendJson(res, r.status, { ok: true, allowSelfServiceProfiles: r.allowSelfServiceProfiles }, {}, corsHeaders);
+        }
+
+        const adminProfPatchMatch = /^\/api\/v1\/admin\/profiles\/([^/]+)$/.exec(pathname);
+        if (method === 'PATCH' && adminProfPatchMatch) {
+          let targetProfileId;
+          try {
+            targetProfileId = decodeURIComponent(adminProfPatchMatch[1]);
+          } catch {
+            return sendJson(res, 400, { error: 'Malformed profileId', code: 'INVALID_PROFILE_ID' }, {}, corsHeaders);
+          }
+          const r = patchDoctorProfileAdmin(db, targetProfileId, body, actorOpts);
+          return sendJson(
+            res,
+            r.status,
+            r.ok ? { ok: true, profile: r.profile } : { error: r.error, code: r.code },
+            {},
+            corsHeaders
+          );
+        }
+      }
+
       // 8. Audit Event Ingestion (single or bounded batch with strict allow-listed metadata validation)
       if (method === 'POST' && pathname === '/api/v1/audit/events') {
         const events = Array.isArray(body.events) ? body.events : [body];
@@ -1263,7 +1535,47 @@ export function createBackendServer(configOverrides = {}) {
             corsHeaders
           );
         }
-        return sendJson(res, 200, getAuditSummary(db), {}, corsHeaders);
+        const summary = getAuditSummary(db);
+        const relInfo = getExtensionReleaseInfo({ extensionsDir: extensionsDirOverride });
+        const serverExtVersion = relInfo.meta.version;
+        const devVersionRows = db
+          .prepare('SELECT device_id, extension_version FROM devices')
+          .all();
+        const extVerByDevice = new Map(devVersionRows.map((r) => [r.device_id, r.extension_version || '']));
+
+        let upToDateCount = 0;
+        let outdatedCount = 0;
+        let unknownVersionCount = 0;
+        summary.workstations = (summary.workstations || []).map((w) => {
+          const extVer = extVerByDevice.get(w.device_id) || '';
+          let extCompliance = 'unknown';
+          if (extVer) {
+            extCompliance = compareSemver(extVer, serverExtVersion) >= 0 ? 'up_to_date' : 'outdated';
+          }
+          if (w.status === 'ACTIVE') {
+            if (extCompliance === 'up_to_date') upToDateCount++;
+            else if (extCompliance === 'outdated') outdatedCount++;
+            else unknownVersionCount++;
+          }
+          return {
+            ...w,
+            extension_version: extVer,
+            extensionVersion: extVer,
+            extensionCompliance: extCompliance,
+          };
+        });
+        summary.extensionRelease = {
+          version: serverExtVersion,
+          buildTag: relInfo.meta.buildTag,
+          publishedAt: relInfo.meta.publishedAt,
+        };
+        summary.extensionVersionCompliance = {
+          serverVersion: serverExtVersion,
+          upToDate: upToDateCount,
+          outdated: outdatedCount,
+          unknown: unknownVersionCount,
+        };
+        return sendJson(res, 200, summary, {}, corsHeaders);
       }
 
       if (method === 'GET' && pathname === '/api/v1/audit/verify') {

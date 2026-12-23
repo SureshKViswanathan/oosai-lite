@@ -25,11 +25,17 @@ COPY shared ./shared
 COPY scripts/build-vad-wasm.mjs scripts/build-extension.mjs ./scripts/
 
 ARG OOSAI_EMR_MATCHES=""
+ARG APP_VERSION=""
+ARG BUILD_TAG=local
+ARG BUILD_DATE=unknown
+ARG RELEASE_NOTES=""
 RUN OOSAI_EMR_MATCHES="${OOSAI_EMR_MATCHES}" npm run build \
   && mkdir -p /out/extensions/zips \
   && (cd extension/dist && zip -qr /out/extensions/zips/oosai-lite-chrome.zip chrome) \
   && (cd extension/dist && zip -qr /out/extensions/zips/oosai-lite-firefox.zip firefox) \
-  && (cd extension/dist && zip -qr /out/extensions/zips/oosai-lite-safari.zip safari)
+  && (cd extension/dist && zip -qr /out/extensions/zips/oosai-lite-safari.zip safari) \
+  && APP_VERSION="${APP_VERSION}" BUILD_TAG="${BUILD_TAG}" BUILD_DATE="${BUILD_DATE}" RELEASE_NOTES="${RELEASE_NOTES}" \
+     node scripts/build-extension.mjs --write-release-meta /out/extensions/zips
 
 # --- Stage 2: Hardened Ultra-Thin Production Runtime (zero node_modules!) ---
 FROM node:24-bookworm-slim AS runtime
@@ -56,6 +62,7 @@ ENV NODE_ENV=production \
     OOSAI_DATA_DIR=/var/lib/oosai-lite/db \
     OOSAI_DB_PATH=/var/lib/oosai-lite/db/oosai-lite.sqlite \
     OOSAI_MODELS_DIR=/var/lib/oosai-lite/models \
+    OOSAI_EXTENSIONS_DIR=/app/extensions/zips \
     OOSAI_BACKUP_DIR=/var/backups/oosai-lite \
     OOSAI_APP_DIR=/app
 

@@ -11,8 +11,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import * as esbuild from 'esbuild';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -131,6 +131,7 @@ function copyFileSync(src, dest) {
 }
 
 export async function buildTarget(target, emrConfig, options = {}) {
+  const esbuild = await import('esbuild');
   const outDir = options.outDir || path.join(DIST_BASE, target);
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
@@ -296,10 +297,85 @@ export async function buildTarget(target, emrConfig, options = {}) {
   return { outDir, swSizeKb: Number(swSizeKb) };
 }
 
+/**
+ * Writes `<zipsDir>/release-meta.json` containing version, build metadata, and exact
+ * byte sizes + SHA-256 digests for Chrome, Firefox, and Safari extension zip artifacts.
+ */
+export function writeReleaseMeta({
+  zipsDir = path.join(DIST_BASE, 'zips'),
+  version = '',
+  buildTag = process.env.BUILD_TAG || process.env.OOSAI_BUILD_TAG || 'local',
+  publishedAt = process.env.BUILD_DATE && process.env.BUILD_DATE !== 'unknown'
+    ? process.env.BUILD_DATE
+    : new Date().toISOString(),
+  releaseNotes = process.env.OOSAI_RELEASE_NOTES || process.env.RELEASE_NOTES || '',
+  quiet = false,
+} = {}) {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const resolvedVersion = String(version || process.env.APP_VERSION || pkg.version || '1.0.0').trim() || '1.0.0';
+  const resolvedNotes =
+    String(releaseNotes || '').trim() ||
+    `OOSAI-Lite v${resolvedVersion} on-premises offline clinical dictation release.`;
+
+  fs.mkdirSync(zipsDir, { recursive: true });
+  const artifacts = {};
+  for (const target of TARGETS) {
+    const filename = `oosai-lite-${target}.zip`;
+    const zipPath = path.join(zipsDir, filename);
+    const url = `/api/v1/extension/download/${target}.zip`;
+    if (fs.existsSync(zipPath) && fs.statSync(zipPath).isFile()) {
+      const buf = fs.readFileSync(zipPath);
+      const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+      artifacts[target] = {
+        filename,
+        url,
+        bytes: buf.length,
+        sha256,
+      };
+    } else {
+      artifacts[target] = {
+        filename,
+        url,
+        bytes: 0,
+        sha256: '',
+      };
+    }
+  }
+
+  const meta = {
+    version: resolvedVersion,
+    buildTag: String(buildTag || 'local').trim() || 'local',
+    publishedAt: String(publishedAt || new Date().toISOString()).trim(),
+    releaseNotes: resolvedNotes,
+    artifacts,
+  };
+
+  const outPath = path.join(zipsDir, 'release-meta.json');
+  fs.writeFileSync(outPath, JSON.stringify(meta, null, 2) + '\n', 'utf8');
+  if (!quiet) {
+    console.log(`[build:ext] Wrote release metadata -> ${outPath} (v${meta.version}, build=${meta.buildTag})`);
+  }
+  return { outPath, meta };
+}
+
 async function main() {
+  const args = process.argv.slice(2);
+  const metaIdx = args.indexOf('--write-release-meta');
+  if (metaIdx !== -1) {
+    const zipsDir = args[metaIdx + 1] && !args[metaIdx + 1].startsWith('--')
+      ? path.resolve(args[metaIdx + 1])
+      : path.join(DIST_BASE, 'zips');
+    writeReleaseMeta({ zipsDir });
+    return;
+  }
+
   const emrConfig = resolveEmrMatchesConfig();
   for (const t of TARGETS) {
     await buildTarget(t, emrConfig);
+  }
+  const defaultZipsDir = path.join(DIST_BASE, 'zips');
+  if (fs.existsSync(defaultZipsDir)) {
+    writeReleaseMeta({ zipsDir: defaultZipsDir });
   }
 }
 
