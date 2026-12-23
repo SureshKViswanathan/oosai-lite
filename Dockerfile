@@ -25,7 +25,7 @@ COPY shared ./shared
 COPY scripts/build-vad-wasm.mjs scripts/build-extension.mjs ./scripts/
 
 ARG OOSAI_EMR_MATCHES=""
-ARG APP_VERSION=1.2.0
+ARG APP_VERSION=""
 ARG BUILD_TAG=local
 ARG BUILD_DATE=unknown
 ARG RELEASE_NOTES=""

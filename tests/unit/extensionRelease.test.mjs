@@ -335,8 +335,9 @@ describe('Workstream 3: Centralized Zero-Internet On-Premises Extension Updates 
       assert.ok(adminJs.includes('Up to date'));
       assert.ok(adminJs.includes('Outdated'));
 
-      // 6. Verify Dockerfile generates release-meta.json & sets OOSAI_EXTENSIONS_DIR
+      // 6. Verify Dockerfile generates release-meta.json (inheriting package.json when APP_VERSION is unset) & sets OOSAI_EXTENSIONS_DIR
       const dockerfile = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
+      assert.match(dockerfile, /ARG APP_VERSION=""/);
       assert.match(dockerfile, /--write-release-meta \/out\/extensions\/zips/);
       assert.match(dockerfile, /OOSAI_EXTENSIONS_DIR=\/app\/extensions\/zips/);
     } finally {
