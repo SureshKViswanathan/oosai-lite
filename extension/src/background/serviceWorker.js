@@ -226,31 +226,69 @@ async function persistWebGpuTooSlowFlag() {
     ...(existing.byAdapter && typeof existing.byAdapter === 'object' ? existing.byAdapter : {}),
     ...(adapterLabel ? { [adapterLabel]: true } : {}),
   };
+  const globalTooSlow = adapterLabel ? Boolean(existing.webgpuTooSlow) : true;
   await storageSet({
     [WEBGPU_TOO_SLOW_KEY]: {
-      webgpuTooSlow: true,
+      webgpuTooSlow: globalTooSlow,
       degradedReason: 'webgpu-too-slow',
       adapterLabel,
       byAdapter,
       updatedAt: new Date().toISOString(),
     },
   }).catch(() => {});
-  // Also record into userPrefs if policyConfig supports it (harmless no-op if ignored)
-  await saveUserPrefs({ webgpuTooSlow: true, ...(adapterLabel ? { webgpuTooSlowByAdapter: byAdapter } : {}) }).catch(
-    () => {}
-  );
+  // When adapterLabel is known, persist per-adapter webgpuTooSlowByAdapter ONLY (never poison other GPUs globally!)
+  const prefPatch = adapterLabel
+    ? { webgpuTooSlowByAdapter: byAdapter }
+    : { webgpuTooSlow: true };
+  await saveUserPrefs(prefPatch).catch(() => {});
 }
 
-async function readWebGpuTooSlowState() {
+async function clearWebGpuTooSlowFlag(adapterLabel = '') {
+  const cleanLabel = String(adapterLabel || getAdapterLabelFromProbe(cachedHardwareProbe) || '').trim();
+  const existing = (await storageGet([WEBGPU_TOO_SLOW_KEY]).catch(() => ({})))[WEBGPU_TOO_SLOW_KEY] || {};
+  const byAdapter = {
+    ...(existing.byAdapter && typeof existing.byAdapter === 'object' ? existing.byAdapter : {}),
+  };
+  if (cleanLabel) {
+    delete byAdapter[cleanLabel];
+    for (const k of Object.keys(byAdapter)) {
+      if (k.trim().toLowerCase() === cleanLabel.toLowerCase()) delete byAdapter[k];
+    }
+  }
+  const hasRemainingSlowAdapters = Object.values(byAdapter).some(Boolean);
+  await storageSet({
+    [WEBGPU_TOO_SLOW_KEY]: {
+      webgpuTooSlow: false,
+      degradedReason: hasRemainingSlowAdapters ? 'webgpu-too-slow' : null,
+      adapterLabel: cleanLabel,
+      byAdapter,
+      updatedAt: new Date().toISOString(),
+    },
+  }).catch(() => {});
+  await saveUserPrefs({ webgpuTooSlow: false, webgpuTooSlowByAdapter: byAdapter }).catch(() => {});
+}
+
+async function readWebGpuTooSlowState(adapterLabel = '') {
   const res = await storageGet([WEBGPU_TOO_SLOW_KEY]).catch(() => ({}));
   const raw = res?.[WEBGPU_TOO_SLOW_KEY];
   if (!raw || typeof raw !== 'object') {
-    return { webgpuTooSlow: false, degradedReason: null, byAdapter: {} };
+    return { globalWebgpuTooSlow: false, webgpuTooSlow: false, degradedReason: null, byAdapter: {} };
   }
+  const byAdapter = raw.byAdapter && typeof raw.byAdapter === 'object' ? raw.byAdapter : {};
+  const cleanLabel = String(adapterLabel || getAdapterLabelFromProbe(cachedHardwareProbe) || '').trim();
+  const matchedAdapter = cleanLabel
+    ? Boolean(
+        byAdapter[cleanLabel] ||
+          Object.entries(byAdapter).some(([k, v]) => Boolean(v) && k.trim().toLowerCase() === cleanLabel.toLowerCase())
+      )
+    : Object.values(byAdapter).some(Boolean);
+  const globalWebgpuTooSlow = Boolean(raw.webgpuTooSlow);
+  const webgpuTooSlow = globalWebgpuTooSlow || matchedAdapter;
   return {
-    webgpuTooSlow: Boolean(raw.webgpuTooSlow),
-    degradedReason: raw.degradedReason ? String(raw.degradedReason) : raw.webgpuTooSlow ? 'webgpu-too-slow' : null,
-    byAdapter: raw.byAdapter && typeof raw.byAdapter === 'object' ? raw.byAdapter : {},
+    globalWebgpuTooSlow,
+    webgpuTooSlow,
+    degradedReason: webgpuTooSlow ? String(raw.degradedReason || 'webgpu-too-slow') : null,
+    byAdapter,
   };
 }
 
@@ -451,8 +489,7 @@ const PERSONAL_DATE_RE =
   /(?:\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b|\b\d{4}[/-]\d{1,2}[/-]\d{1,2}\b|\bdate\s+of\s+birth\b|\bdob\b)/i;
 const PERSONAL_ID_RE =
   /\b(?:uhid|mrn|ipd|opd|pid|ssn|aadhaar|aadhar|passport|reg\s*no|patient\s*id|mobile|phone|email|address|pincode|zip\s*code)\b/i;
-const PERSONAL_SALUTATION_RE =
-  /\b(?:mr|mrs|ms|miss|dr|prof|shri|smt|kumari|master|baby|patient|pt|sir|madam)\b/i;
+const PERSONAL_SALUTATION_RE = /\b(?:mr|mrs|ms|miss|shri|smt|kumari|patient)\b/i;
 const PERSONAL_CLEAN_RE = /^[A-Za-z]+(?:[-'/][A-Za-z]+)*(?:\s+[A-Za-z]+(?:[-'/][A-Za-z]+)*)*$/;
 
 function validatePersonalRulePair(fromRaw, toRaw) {
@@ -498,7 +535,7 @@ function validatePersonalRulePair(fromRaw, toRaw) {
       };
     }
   }
-  if (from.toLowerCase() === to.toLowerCase()) {
+  if (from === to) {
     return { ok: false, code: 'RULE_IDENTICAL', error: 'Spoken and replacement phrases must differ' };
   }
   if (violatesNegationGuard(from, to)) {
@@ -701,7 +738,7 @@ async function authenticatedProfileFetch(
       code === 'PIN_REQUIRED' ||
       code.startsWith('PROFILE_TOKEN') ||
       (urlPath.includes('/profiles/select') && !code);
-    if (!isProfileAuthError && !extraHeaders['X-OOSAI-Profile-Token']) {
+    if (!isProfileAuthError) {
       let recovered = session.refreshToken ? await refreshAuthSession().catch(() => null) : null;
       if (!recovered?.accessToken) {
         await clearAuthSession().catch(() => {});
@@ -881,8 +918,11 @@ async function probeHardwareCached(cfg = {}, { refresh = false } = {}) {
   }
   const task = (async () => {
     try {
-      const slowState = await readWebGpuTooSlowState().catch(() => ({ webgpuTooSlow: false, byAdapter: {} }));
-      const webgpuTooSlow = Boolean(cfg.webgpuTooSlow || slowState.webgpuTooSlow);
+      const slowState = await readWebGpuTooSlowState().catch(() => ({
+        globalWebgpuTooSlow: false,
+        byAdapter: {},
+      }));
+      const webgpuTooSlow = Boolean(cfg.webgpuTooSlow || slowState.globalWebgpuTooSlow);
       const webgpuTooSlowByAdapter = {
         ...(slowState.byAdapter || {}),
         ...(cfg.webgpuTooSlowByAdapter && typeof cfg.webgpuTooSlowByAdapter === 'object'
@@ -2441,7 +2481,11 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             loadEffectiveConfig(),
           ]);
           const hwProbe = await probeHardwareCached(cfg, { refresh: !cachedHardwareProbe });
-          const effective = resolveEffectiveModelsSafe(cfg, hwProbe);
+          const forceWebGpuRetry = Boolean(msg.forceWebGpuRetry);
+          const effective = resolveEffectiveModelsSafe(
+            { ...cfg, ...(forceWebGpuRetry ? { forceWebGpuRetry: true } : {}) },
+            forceWebGpuRetry ? { ...hwProbe, webgpuTooSlow: false } : hwProbe
+          );
           const targetModelId = msg.modelId || effective.sttModel || cfg.whisperModel;
           const useEffectiveVariant = !msg.modelId || msg.modelId === effective.sttModel;
           const targetVariant =
@@ -2521,6 +2565,11 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             });
             if (switchRes.degradedReason === 'webgpu-too-slow') {
               await persistWebGpuTooSlowFlag();
+            } else if (switchRes.runtimeBackend === 'webgpu' && !switchRes.degradedFromWebGpu) {
+              await clearWebGpuTooSlowFlag(getAdapterLabelFromProbe(hwProbe));
+              if (cachedHardwareProbe && typeof cachedHardwareProbe === 'object') {
+                cachedHardwareProbe = { ...cachedHardwareProbe, webgpuTooSlow: false };
+              }
             }
             sendRuntimeMessage({
               type: 'STT_RUNTIME_UPDATED',
@@ -3345,7 +3394,11 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case 'WARMUP_STT': {
           const [backendUrl, cfg] = await Promise.all([getBackendUrl(), loadEffectiveConfig()]);
           const hwProbe = await probeHardwareCached(cfg, { refresh: !cachedHardwareProbe });
-          const effective = resolveEffectiveModelsSafe(cfg, hwProbe);
+          const forceWebGpuRetry = Boolean(msg.forceWebGpuRetry);
+          const effective = resolveEffectiveModelsSafe(
+            { ...cfg, ...(forceWebGpuRetry ? { forceWebGpuRetry: true } : {}) },
+            hwProbe
+          );
           const targetModelId = msg.modelId || effective.sttModel || cfg.whisperModel;
           const useEffectiveVariant = !msg.modelId || msg.modelId === effective.sttModel;
           const res = await runSttMessage({
@@ -3436,9 +3489,9 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case 'PROBE_HARDWARE': {
           const [cfg, slowState] = await Promise.all([
             loadEffectiveConfig().catch(() => ({})),
-            readWebGpuTooSlowState().catch(() => ({ webgpuTooSlow: false, byAdapter: {} })),
+            readWebGpuTooSlowState().catch(() => ({ globalWebgpuTooSlow: false, byAdapter: {} })),
           ]);
-          const webgpuTooSlow = Boolean(cfg.webgpuTooSlow || slowState.webgpuTooSlow);
+          const webgpuTooSlow = Boolean(cfg.webgpuTooSlow || slowState.globalWebgpuTooSlow);
           const webgpuTooSlowByAdapter = {
             ...(slowState.byAdapter || {}),
             ...(cfg.webgpuTooSlowByAdapter && typeof cfg.webgpuTooSlowByAdapter === 'object'

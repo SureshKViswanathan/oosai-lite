@@ -187,7 +187,8 @@ const REMEMBER_DATE_RE =
   /(?:\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b|\b\d{4}[/-]\d{1,2}[/-]\d{1,2}\b|\bdate\s+of\s+birth\b|\bdob\b)/i;
 const REMEMBER_ID_RE =
   /\b(?:uhid|mrn|ipd|opd|pid|ssn|aadhaar|aadhar|passport|reg\s*no|patient\s*id|mobile|phone|email|address|pincode|zip\s*code)\b/i;
-const REMEMBER_SALUTATION_RE =
+const REMEMBER_SALUTATION_RE = /\b(?:mr|mrs|ms|miss|shri|smt|kumari|patient)\b/i;
+const REMEMBER_CONTEXT_SALUTATION_RE =
   /\b(?:mr|mrs|ms|miss|dr|prof|shri|smt|kumari|master|baby|patient|pt|sir|madam)\b/i;
 const REMEMBER_RELATION_RE = /\b(?:s\/o|d\/o|w\/o|c\/o|son\s+of|daughter\s+of|wife\s+of)\b/i;
 const REMEMBER_NAME_INTRO_RE =
@@ -250,18 +251,18 @@ function extractPersonalEditCandidate(beforeText, afterText) {
   const prevClean = prevTok.replace(/\./g, '').toLowerCase();
   const prev2Clean = prev2Tok.replace(/\./g, '').toLowerCase();
   if (
-    REMEMBER_SALUTATION_RE.test(prevClean) ||
+    REMEMBER_CONTEXT_SALUTATION_RE.test(prevClean) ||
     REMEMBER_NAME_INTRO_RE.test(prevClean) ||
     REMEMBER_RELATION_RE.test(prevClean) ||
     ((/^[A-Za-z]\.?$/.test(prevTok) || /^[A-Z][a-z]{2,}$/.test(prevTok) || /^[A-Z]{3,}$/.test(prevTok)) &&
-      (REMEMBER_SALUTATION_RE.test(prev2Clean) || REMEMBER_NAME_INTRO_RE.test(prev2Clean)))
+      (REMEMBER_CONTEXT_SALUTATION_RE.test(prev2Clean) || REMEMBER_NAME_INTRO_RE.test(prev2Clean)))
   ) {
     return null;
   }
 
   const from = fromSlice.join(' ').trim();
   const to = toSlice.join(' ').trim();
-  if (!from || !to || from.toLowerCase() === to.toLowerCase()) return null;
+  if (!from || !to || from === to) return null;
   if (!isPhiSafePersonalPhrase(from) || !isPhiSafePersonalPhrase(to)) return null;
   return { from, to };
 }
@@ -1862,6 +1863,17 @@ class OosaiUniversalContentApp {
   }
 
   async _handleSmartFillResultEvent(evt) {
+    if (evt && evt.ok === false) {
+      const errMsg = this._formatSttErrorMessage(evt);
+      this.liveState = RecordingState.STOPPED;
+      this.overlay.setDictationState('smart-fill', RecordingState.STOPPED, errMsg);
+      this.overlay.showErrorBanner(errMsg, { showOpenSettings: true, mode: 'smart-fill' });
+      if (!this.handsFreeEnabled) {
+        this.activeSessionId = null;
+        this.activeMode = null;
+      }
+      return;
+    }
     if (evt.empty || !evt.transcript) {
       this.liveState = RecordingState.STOPPED;
       this.overlay.setDictationState('smart-fill', RecordingState.STOPPED, 'No speech captured.');

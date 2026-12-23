@@ -234,11 +234,19 @@ function renderPersonalRulesRows() {
           return;
         }
         // If spoken phrase changed and old rule had an ID, remove the superseded entry
+        let finalProfile = res.profile || currentDoctorProfile;
+        let finalRules = res.rules || currentPersonalRules;
+        let finalVersion = res.termsVersion;
         if (rule.id !== undefined && nextFrom.toLowerCase() !== String(rule.from || '').toLowerCase()) {
-          await sendRuntimeMessage({ type: 'DELETE_DOCTOR_RULE', ruleId: rule.id }).catch(() => {});
+          const delRes = await sendRuntimeMessage({ type: 'DELETE_DOCTOR_RULE', ruleId: rule.id }).catch(() => null);
+          if (delRes?.ok) {
+            if (delRes.profile) finalProfile = delRes.profile;
+            if (Array.isArray(delRes.rules)) finalRules = delRes.rules;
+            if (delRes.termsVersion !== undefined) finalVersion = delRes.termsVersion;
+          }
         }
-        renderPersonalDictionaryUi(res.profile || currentDoctorProfile, res.rules || currentPersonalRules);
-        setMsg('personalDictMsg', `Saved "${nextFrom}" -> "${nextTo}" (synced v${res.termsVersion || ''}).`);
+        renderPersonalDictionaryUi(finalProfile, finalRules);
+        setMsg('personalDictMsg', `Saved "${nextFrom}" -> "${nextTo}" (synced v${finalVersion || ''}).`);
       } finally {
         saveBtn.disabled = false;
       }

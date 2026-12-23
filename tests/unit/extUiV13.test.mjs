@@ -371,10 +371,47 @@ describe('Workstreams 1-4: Service Worker Orchestration (Model Switch, Updates, 
     assert.equal(runtimeBroadcast.runtime.modelId, 'onnx-community/whisper-small');
     assert.equal(runtimeBroadcast.runtime.degradedReason, 'webgpu-too-slow');
 
-    // Verify webgpu-too-slow was persisted
+    // Verify webgpu-too-slow was persisted strictly per-adapter (never poisoning global webgpuTooSlow when adapterLabel is known!)
     const savedSlow = localStore.get('oosai_webgpu_too_slow_v1');
-    assert.equal(savedSlow?.webgpuTooSlow, true);
+    assert.equal(savedSlow?.webgpuTooSlow, false);
+    assert.equal(savedSlow?.byAdapter?.['Intel UHD Graphics 630'], true);
     assert.equal(savedSlow?.degradedReason, 'webgpu-too-slow');
+
+    // Now test explicit forceWebGpuRetry succeeding on WebGPU -> clears per-adapter slow flag!
+    offscreenCalls.length = 0;
+    offscreenResponder = async (msg) => {
+      offscreenCalls.push(msg);
+      if (msg.type === 'OFFSCREEN_SWITCH_STT') {
+        return {
+          ok: true,
+          evictedBytes: 180 * 1024 * 1024,
+          evictedModels: ['onnx-community/whisper-small'],
+          sttReady: true,
+          modelId: 'onnx-community/whisper-large-v3-turbo',
+          variantKey: 'webgpu-fp32',
+          runtimeBackend: 'webgpu',
+          sttThreads: 1,
+          degradedFromWebGpu: false,
+          degradedReason: null,
+          engine: 'whisper-large-v3-turbo-webgpu',
+        };
+      }
+      return { ok: true };
+    };
+    const retryRes = await swDispatch({
+      type: 'SWITCH_STT_MODEL',
+      prefs: { modelProfile: 'pro-webgpu-fp32', whisperModel: '' },
+      forceWebGpuRetry: true,
+    });
+    assert.equal(retryRes.ok, true);
+    assert.equal(retryRes.runtimeBackend, 'webgpu');
+    assert.equal(retryRes.degradedReason, null);
+    const retrySwitchCall = offscreenCalls.find((c) => c.type === 'OFFSCREEN_SWITCH_STT');
+    assert.equal(retrySwitchCall?.forceWebGpuRetry, true);
+    assert.equal(retrySwitchCall?.modelId, 'onnx-community/whisper-large-v3-turbo');
+    const clearedSlow = localStore.get('oosai_webgpu_too_slow_v1');
+    assert.equal(clearedSlow?.webgpuTooSlow, false);
+    assert.equal(clearedSlow?.byAdapter?.['Intel UHD Graphics 630'], undefined);
   });
 
   it('GET_OPTIONS_STATE treats managed modelProfile:"auto" as unlocked unless lockModelProfile:true', async () => {
@@ -601,10 +638,18 @@ describe('Workstreams 1-4: Service Worker Orchestration (Model Switch, Updates, 
     assert.equal(lasaBlocked.ok, false);
     assert.equal(lasaBlocked.code, 'LASA_PROTECTED_PAIR');
 
-    // 7. Save single rule + verify Whisper prompt boost prepends personal target words!
+    // 7. Save single rule (including capitalization copd -> COPD & clinical abbreviation pt/inr -> PT/INR) + verify Whisper prompt boost!
+    const capRes = await swDispatch({ type: 'SAVE_DOCTOR_RULE', from: 'copd', to: 'COPD', source: 'manual' }, tabSender);
+    assert.equal(capRes.ok, true, 'capitalization-only rule copd -> COPD must be allowed');
+    const ptInrRes = await swDispatch({ type: 'SAVE_DOCTOR_RULE', from: 'pt/inr', to: 'PT/INR', source: 'manual' }, tabSender);
+    assert.equal(ptInrRes.ok, true, 'clinical abbreviation PT/INR must not be blocked as salutation');
+    const exactSameBlocked = await swDispatch({ type: 'SAVE_DOCTOR_RULE', from: 'COPD', to: 'COPD', source: 'manual' }, tabSender);
+    assert.equal(exactSameBlocked.ok, false);
+    assert.equal(exactSameBlocked.code, 'RULE_IDENTICAL');
+
     const saveRes = await swDispatch({ type: 'SAVE_DOCTOR_RULE', from: 'endo bronchial', to: 'endobronchial', source: 'inline_edit' }, tabSender);
     assert.equal(saveRes.ok, true);
-    assert.equal(saveRes.rules.length, 2);
+    assert.equal(saveRes.rules.length, 4);
 
     let capturedStartMsg = null;
     offscreenResponder = async (msg) => {
@@ -742,6 +787,83 @@ describe('Workstreams 1-4: Service Worker Orchestration (Model Switch, Updates, 
     assert.ok(seq.includes('OFFSCREEN_CLEAR_INACTIVE_MODELS'));
     assert.ok(seq.includes('OFFSCREEN_WARMUP_STT'));
   });
+
+  it('authenticatedProfileFetch refreshes expired workstation JWT on 401 TOKEN_EXPIRED even when X-OOSAI-Profile-Token is sent', async () => {
+    let rulesAttempts = 0;
+    let refreshCalled = 0;
+
+    fetchResponder = async (url, opts) => {
+      if (url.endsWith('/api/v1/profiles/select') && opts.method === 'POST') {
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => '"v1"' },
+          json: async () => ({
+            ok: true,
+            created: false,
+            profileToken: 'valid-prof-token',
+            profile: { profileId: 'dr.jwt', displayName: 'Dr. JWT', hasPin: false, termsVersion: 1, ruleCount: 0 },
+            termsVersion: 1,
+            etag: '"v1"',
+            rules: [],
+          }),
+        };
+      }
+      if (url.endsWith('/api/v1/auth/refresh') && opts.method === 'POST') {
+        refreshCalled += 1;
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => '' },
+          json: async () => ({
+            authMode: 'WORKSTATION',
+            accessToken: 'refreshed-jwt-token',
+            refreshToken: 'refresh-tok-2',
+            expiresIn: 3600,
+            device: { deviceId: 'dev-1', workstationName: 'RAD-WS-01' },
+          }),
+        };
+      }
+      if (url.includes('/api/v1/profiles/dr.jwt/rules') && (opts.method || 'GET') === 'GET') {
+        rulesAttempts += 1;
+        assert.equal(opts.headers?.['X-OOSAI-Profile-Token'], 'valid-prof-token');
+        if (opts.headers?.Authorization === 'Bearer jwt-workstation-token') {
+          const payload = { code: 'TOKEN_EXPIRED', error: 'Workstation token expired' };
+          return {
+            ok: false,
+            status: 401,
+            headers: { get: () => '' },
+            clone: () => ({ json: async () => payload }),
+            json: async () => payload,
+          };
+        }
+        assert.equal(opts.headers?.Authorization, 'Bearer refreshed-jwt-token');
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => '"v2"' },
+          json: async () => ({
+            profileId: 'dr.jwt',
+            termsVersion: 2,
+            etag: '"v2"',
+            rules: [{ id: 77, from: 'plural effusion', to: 'pleural effusion', source: 'manual' }],
+          }),
+        };
+      }
+      return { ok: false, status: 404, headers: { get: () => '' }, json: async () => ({}) };
+    };
+
+    const tabSender = { id: 'testext1234567890', url: 'http://127.0.0.1:4200/emr', tab: { id: 42, url: 'http://127.0.0.1:4200/emr' } };
+    const sel = await swDispatch({ type: 'SELECT_DOCTOR_PROFILE', profileId: 'dr.jwt' }, tabSender);
+    assert.equal(sel.ok, true);
+
+    const syncRes = await swDispatch({ type: 'SYNC_DOCTOR_RULES', force: true }, tabSender);
+    assert.equal(syncRes.ok, true);
+    assert.equal(refreshCalled, 1, 'must refresh workstation JWT on 401 TOKEN_EXPIRED');
+    assert.equal(rulesAttempts, 2, 'must retry rules fetch with refreshed workstation JWT');
+    assert.equal(syncRes.rules.length, 1);
+    assert.equal(syncRes.rules[0].to, 'pleural effusion');
+  });
 });
 
 describe('Workstreams 1 & 4: DictationOverlay Live UX, Error Banners, Profile Switcher & Remember Chip', () => {
@@ -849,13 +971,14 @@ describe('Workstreams 1-4: Content Script, Popup & Settings Wiring & Contract In
   it('contentMain.js handles all v1.3 mic events, stop failure visibility, personalRules & non-PHI inline edit detection', () => {
     const src = fs.readFileSync(path.join(ROOT, 'extension/src/content/contentMain.js'), 'utf8');
 
-    // Live events & error visibility
+    // Live events & error visibility (including Smart Fill tail STT failure evt.ok === false)
     for (const token of [
       "evt.kind === 'stt_loading'",
       "evt.kind === 'stt_ready'",
       "evt.kind === 'chunk_transcribing'",
       "evt.kind === 'stt_error'",
       'res && res.ok === false',
+      'evt && evt.ok === false',
       'showErrorBanner',
       'OPEN_OPTIONS_PAGE',
     ]) {
@@ -939,6 +1062,7 @@ describe('Workstreams 1-4: Content Script, Popup & Settings Wiring & Contract In
       "type: 'SYNC_DOCTOR_RULES'",
       "type: 'LIST_DOCTOR_PROFILES'",
       "type: 'SELECT_DOCTOR_PROFILE'",
+      'const delRes = await sendRuntimeMessage',
     ]) {
       assert.ok(js.includes(token), `options.js missing ${token}`);
     }
