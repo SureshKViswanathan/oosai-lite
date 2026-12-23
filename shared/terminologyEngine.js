@@ -15,8 +15,10 @@
 import { phoneticKey } from './catalogMatcher.js';
 import {
   DEFAULT_TERM_CORRECTIONS,
+  MAX_PERSONAL_PROMPT_TERMS,
   applyTermCorrections,
   buildWhisperVocabularyPrompt,
+  extractPersonalPromptTerms,
   mergeTermCorrections,
   mergeTermCorrectionsWithOptions,
   normalizeTermCorrectionList,
@@ -488,13 +490,37 @@ export function resolveSpecialtyRouting(bundle = null, context = {}) {
 
 /**
  * Dynamically builds Whisper's `<|startofprev|>` vocabulary prompt from active specialty packs
+ * + optional doctor personal pronunciation terms (up to 30 unique target words prepended first)
  * + optional extra IT/user terms, capped cleanly to stay inside Whisper's decoder window.
  */
-export function buildSpecialtyWhisperPrompt(bundle = null, routingOrKeys = null, extraTerms = [], maxChars = 260) {
+export function buildSpecialtyWhisperPrompt(
+  bundle = null,
+  routingOrKeys = null,
+  extraTerms = [],
+  maxCharsOrOptions = 260,
+  optionsArg = {}
+) {
+  let maxChars = 260;
+  let opts = optionsArg && typeof optionsArg === 'object' ? optionsArg : {};
+  if (maxCharsOrOptions && typeof maxCharsOrOptions === 'object') {
+    opts = maxCharsOrOptions;
+    if (typeof maxCharsOrOptions.maxChars === 'number' && Number.isFinite(maxCharsOrOptions.maxChars)) {
+      maxChars = maxCharsOrOptions.maxChars;
+    }
+  } else if (typeof maxCharsOrOptions === 'number' && Number.isFinite(maxCharsOrOptions)) {
+    maxChars = maxCharsOrOptions;
+  }
+
+  const personalInput = [];
+  if (Array.isArray(opts.personalTerms)) personalInput.push(...opts.personalTerms);
+  if (Array.isArray(opts.personalRules)) personalInput.push(...opts.personalRules);
+  const personalTargets = extractPersonalPromptTerms(personalInput, MAX_PERSONAL_PROMPT_TERMS);
+
   if (!bundle || !Array.isArray(bundle.packs) || bundle.packs.length === 0) {
     return buildWhisperVocabularyPrompt(
       extraTerms && extraTerms.length > 0 ? extraTerms : DEFAULT_TERM_CORRECTIONS,
-      maxChars
+      maxChars,
+      { personalTerms: personalTargets }
     );
   }
 
@@ -522,6 +548,9 @@ export function buildSpecialtyWhisperPrompt(bundle = null, routingOrKeys = null,
     }
   };
 
+  // Prepend up to 30 unique personal target words at the front of the Whisper prompt budget
+  for (const pt of personalTargets) pushTerm(pt);
+
   for (const key of activeKeys) {
     const p = packByKey.get(key);
     if (!p || p.enabled === false || p.enabled === 0) continue;
@@ -546,7 +575,7 @@ export function buildSpecialtyWhisperPrompt(bundle = null, routingOrKeys = null,
   }
 
   if (prompt === prefix) {
-    return buildWhisperVocabularyPrompt(DEFAULT_TERM_CORRECTIONS, maxChars);
+    return buildWhisperVocabularyPrompt(DEFAULT_TERM_CORRECTIONS, maxChars, { personalTerms: personalTargets });
   }
   return `${prompt}.`;
 }
@@ -601,9 +630,35 @@ function matchReplacementCase(matchedText, replacement) {
   return replacement;
 }
 
+function compileExactLayer(mergedExact, exactPackLookup) {
+  const exactSorted = [...mergedExact].sort((a, b) => b.from.length - a.from.length);
+  const exactLookup = new Map();
+  for (const item of exactSorted) {
+    exactLookup.set(item.from.toLowerCase(), {
+      from: item.from,
+      to: item.to,
+      packKey: exactPackLookup.get(item.from.toLowerCase()) || 'custom-hospital',
+    });
+  }
+  const exactRegex =
+    exactSorted.length > 0
+      ? new RegExp(
+          `(?<![A-Za-z0-9])(?:${exactSorted
+            .map((item) => item.from.split(/\s+/).map(escapeRegExp).join('\\s+'))
+            .join('|')})(?![A-Za-z0-9])`,
+          'gi'
+        )
+      : null;
+  return { exactLookup, exactRegex };
+}
+
+function normalizePersonalRuleEntries(personalRules = []) {
+  return normalizeTermCorrectionList(personalRules, { allowDisable: true, maxRules: 500 });
+}
+
 /**
  * Compiles an in-memory SymSpell + Metaphone + Exact + LASA index for the given bundle & active packs.
- * Intended to be built ONCE per `(releaseVersion, activePackKeys, extraLayers)` and reused per chunk!
+ * Intended to be built ONCE per `(releaseVersion, activePackKeys, extraLayers, personalRules)` and reused per chunk!
  */
 export function buildTerminologyIndex(
   bundle = null,
@@ -612,6 +667,7 @@ export function buildTerminologyIndex(
     primaryPack = null,
     policyTermCorrections = [],
     userTermCorrections = [],
+    personalRules = [],
   } = {}
 ) {
   const mode = TERMINOLOGY_MODES.includes(bundle?.config?.mode) ? bundle.config.mode : 'LOCAL_PACKS';
@@ -647,12 +703,13 @@ export function buildTerminologyIndex(
   }
   const lasaIndex = buildLasaIndex(extraLasa);
 
-  // Layer exact rules in strict precedence:
-  // builtin < master_harvest < server_specialty < custom-hospital < managed_policy < user_options
+  // Layer exact rules in strict precedence (later wins for same normalized `from` phrase):
+  // builtin < master_harvest < server_specialty < custom-hospital < managed_policy < user_options < personalRules
   const builtinRules = [];
   const masterHarvestExact = [];
   const specialtyExact = [];
   const customHospitalExact = [];
+  const normalizedPersonal = normalizePersonalRuleEntries(personalRules);
 
   for (const r of bundleRules) {
     if (!r || r.status === 'disabled') continue;
@@ -676,7 +733,8 @@ export function buildTerminologyIndex(
   const offExactRules = mergeTermCorrections(
     DEFAULT_TERM_CORRECTIONS,
     policyTermCorrections,
-    userTermCorrections
+    userTermCorrections,
+    normalizedPersonal
   );
 
   const mergedExact = mergeTermCorrectionsWithOptions(
@@ -688,6 +746,7 @@ export function buildTerminologyIndex(
       customHospitalExact,
       policyTermCorrections,
       userTermCorrections,
+      normalizedPersonal,
     ],
     { maxRules: MAX_SERVER_PACK_RULES }
   );
@@ -697,26 +756,18 @@ export function buildTerminologyIndex(
   for (const r of [...builtinRules, ...masterHarvestExact, ...specialtyExact, ...customHospitalExact]) {
     exactPackLookup.set(r.from.toLowerCase(), r.packKey);
   }
+  for (const r of normalizeTermCorrectionList(policyTermCorrections)) {
+    exactPackLookup.set(r.from.toLowerCase(), 'managed-policy');
+  }
+  for (const r of normalizeTermCorrectionList(userTermCorrections)) {
+    exactPackLookup.set(r.from.toLowerCase(), 'user-options');
+  }
+  for (const r of normalizedPersonal) {
+    if (r.to) exactPackLookup.set(r.from.toLowerCase(), 'personal');
+  }
 
   // Precompile Stage 1 single-pass longest-first regex
-  const exactSorted = [...mergedExact].sort((a, b) => b.from.length - a.from.length);
-  const exactLookup = new Map();
-  for (const item of exactSorted) {
-    exactLookup.set(item.from.toLowerCase(), {
-      from: item.from,
-      to: item.to,
-      packKey: exactPackLookup.get(item.from.toLowerCase()) || 'custom-hospital',
-    });
-  }
-  const exactRegex =
-    exactSorted.length > 0
-      ? new RegExp(
-          `(?<![A-Za-z0-9])(?:${exactSorted
-            .map((item) => item.from.split(/\s+/).map(escapeRegExp).join('\\s+'))
-            .join('|')})(?![A-Za-z0-9])`,
-          'gi'
-        )
-      : null;
+  const { exactLookup, exactRegex } = compileExactLayer(mergedExact, exactPackLookup);
 
   // Build Stage 2 Canonical Lexicon + SymSpell + Metaphone index
   const canonicalEntries = [];
@@ -812,6 +863,14 @@ export function buildTerminologyIndex(
     }
   }
 
+  // Protect doctor personal target terms from Stage 2 fuzzy mutation
+  for (const pr of normalizedPersonal) {
+    if (pr.to) {
+      const normTo = normalizeText(pr.to);
+      if (normTo) exactCanonicalSet.add(normTo);
+    }
+  }
+
   // Also ensure LASA terms are in exactCanonicalSet so Stage 2 never fuzzy-mutates a properly spelled LASA word!
   for (const term of lasaIndex.keys()) {
     exactCanonicalSet.add(term);
@@ -827,8 +886,10 @@ export function buildTerminologyIndex(
     lasaIndex,
     offExactRules,
     exactRules: mergedExact,
+    exactPackLookup,
     exactLookup,
     exactRegex,
+    personalRulesSig: JSON.stringify(normalizedPersonal),
     canonicalEntries,
     exactCanonicalSet,
     deleteMap,
@@ -929,9 +990,16 @@ export function runTerminologyEngine(rawText, index, options = {}) {
     };
   }
 
-  // Mode OFF: built-in + policy + user exact rules only (zero specialty packs, zero fuzzy, zero suggestions)
+  // Mode OFF: built-in + policy + user + personal exact rules only (zero specialty packs, zero fuzzy, zero suggestions)
   if (mode === 'OFF' || !index) {
-    const fallbackRules = options.fallbackExactRules || index?.offExactRules || DEFAULT_TERM_CORRECTIONS;
+    const baseFallback = options.fallbackExactRules || index?.offExactRules || DEFAULT_TERM_CORRECTIONS;
+    const personalOverlay = Array.isArray(options.personalRules) && options.personalRules.length > 0
+      ? normalizePersonalRuleEntries(options.personalRules)
+      : [];
+    const fallbackRules = personalOverlay.length > 0
+      ? mergeTermCorrectionsWithOptions([baseFallback, personalOverlay], { maxRules: MAX_SERVER_PACK_RULES })
+      : baseFallback;
+    const personalKeySet = new Set(personalOverlay.filter((r) => r.to).map((r) => r.from.toLowerCase()));
     const res = applyTermCorrections(originalText, fallbackRules);
     const lasaIdx = index?.lasaIndex || DEFAULT_LASA_INDEX;
     // Still honor hard LASA & negation safety invariant even in OFF mode!
@@ -939,10 +1007,13 @@ export function runTerminologyEngine(rawText, index, options = {}) {
     const autoApplied = [];
     const lasaProtected = [];
     if (res.appliedCount > 0) {
+      const matchedLower = new Set(res.applied.map((a) => a.from.replace(/\s+/g, ' ').toLowerCase()));
       const safeRules = fallbackRules.filter((r) => {
         if (violatesNegationGuard(r.from, r.to)) return false;
         if (isLasaProtected(r.from, r.to, lasaIdx)) {
-          lasaProtected.push({ from: r.from, to: r.to, reason: 'LASA_BLOCKED' });
+          if (matchedLower.has(r.from.toLowerCase())) {
+            lasaProtected.push({ from: r.from, to: r.to, reason: 'LASA_BLOCKED' });
+          }
           return false;
         }
         return true;
@@ -950,7 +1021,13 @@ export function runTerminologyEngine(rawText, index, options = {}) {
       const safeRes = applyTermCorrections(originalText, safeRules);
       safeText = safeRes.text;
       for (const a of safeRes.applied) {
-        autoApplied.push({ ...a, confidence: 1.0, stage: 'exact', packKey: 'builtin' });
+        const key = a.from.replace(/\s+/g, ' ').toLowerCase();
+        autoApplied.push({
+          ...a,
+          confidence: 1.0,
+          stage: 'exact',
+          packKey: personalKeySet.has(key) ? 'personal' : 'builtin',
+        });
       }
     }
     const latencyMs = +((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0).toFixed(2);
@@ -968,9 +1045,47 @@ export function runTerminologyEngine(rawText, index, options = {}) {
     };
   }
 
-  const autoApplyThreshold = Number(options.autoApplyThreshold ?? index.autoApplyThreshold ?? DEFAULT_AUTO_APPLY_THRESHOLD);
-  const suggestThreshold = Number(options.suggestThreshold ?? index.suggestThreshold ?? DEFAULT_SUGGEST_THRESHOLD);
-  const lasaIndex = index.lasaIndex || DEFAULT_LASA_INDEX;
+  // If caller passed runtime personalRules not already compiled into `index`, cheaply overlay Stage 1 exact rules
+  let effectiveIndex = index;
+  if (Array.isArray(options.personalRules) && options.personalRules.length > 0) {
+    const normalizedPersonal = normalizePersonalRuleEntries(options.personalRules);
+    const sig = JSON.stringify(normalizedPersonal);
+    if (sig !== index.personalRulesSig) {
+      const overlaidExact = mergeTermCorrectionsWithOptions(
+        [index.exactRules || DEFAULT_TERM_CORRECTIONS, normalizedPersonal],
+        { maxRules: MAX_SERVER_PACK_RULES }
+      );
+      const overlaidPackLookup = new Map(index.exactPackLookup || []);
+      for (const pr of normalizedPersonal) {
+        if (pr.to) overlaidPackLookup.set(pr.from.toLowerCase(), 'personal');
+      }
+      const { exactLookup, exactRegex } = compileExactLayer(overlaidExact, overlaidPackLookup);
+      const overlaidCanonicalSet = new Set(index.exactCanonicalSet || []);
+      for (const pr of normalizedPersonal) {
+        if (pr.to) {
+          const normTo = normalizeText(pr.to);
+          if (normTo) overlaidCanonicalSet.add(normTo);
+        }
+      }
+      effectiveIndex = {
+        ...index,
+        exactRules: overlaidExact,
+        exactPackLookup: overlaidPackLookup,
+        exactLookup,
+        exactRegex,
+        personalRulesSig: sig,
+        exactCanonicalSet: overlaidCanonicalSet,
+      };
+    }
+  }
+
+  const autoApplyThreshold = Number(
+    options.autoApplyThreshold ?? effectiveIndex.autoApplyThreshold ?? DEFAULT_AUTO_APPLY_THRESHOLD
+  );
+  const suggestThreshold = Number(
+    options.suggestThreshold ?? effectiveIndex.suggestThreshold ?? DEFAULT_SUGGEST_THRESHOLD
+  );
+  const lasaIndex = effectiveIndex.lasaIndex || DEFAULT_LASA_INDEX;
 
   const autoApplied = [];
   const suggestions = [];
@@ -979,17 +1094,17 @@ export function runTerminologyEngine(rawText, index, options = {}) {
 
   // ---- STAGE 1: Exact Approved Phrase Rules (Single-Pass Longest-First + LASA/Negation Safety Guard) ----
   let stage1Text = originalText;
-  if (index.exactRegex) {
-    index.exactRegex.lastIndex = 0;
+  if (effectiveIndex.exactRegex) {
+    effectiveIndex.exactRegex.lastIndex = 0;
     const outParts = [];
     let lastPos = 0;
     let outLen = 0;
     let m;
 
-    while ((m = index.exactRegex.exec(originalText)) !== null) {
+    while ((m = effectiveIndex.exactRegex.exec(originalText)) !== null) {
       const matched = m[0];
       const key = matched.replace(/\s+/g, ' ').toLowerCase();
-      const rule = index.exactLookup.get(key);
+      const rule = effectiveIndex.exactLookup.get(key);
       if (!rule) continue;
 
       const prefix = originalText.slice(lastPos, m.index);
@@ -1134,14 +1249,14 @@ export function runTerminologyEngine(rawText, index, options = {}) {
   }
 
   // ---- STAGE 2 + STAGE 3: SymSpell + Metaphone Phonetic Fuzzy Matcher + LASA Guard ----
-  if (index.canonicalEntries.length === 0) {
+  if (effectiveIndex.canonicalEntries.length === 0) {
     const latencyMs = +((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0).toFixed(2);
     return {
       text: stage1Text,
       originalText,
       mode,
-      primaryPack: index.primaryPack,
-      activePackKeys: index.activePackKeys,
+      primaryPack: effectiveIndex.primaryPack,
+      activePackKeys: effectiveIndex.activePackKeys,
       autoApplied,
       suggestions,
       lasaProtected,
@@ -1157,8 +1272,8 @@ export function runTerminologyEngine(rawText, index, options = {}) {
       text: stage1Text,
       originalText,
       mode,
-      primaryPack: index.primaryPack,
-      activePackKeys: index.activePackKeys,
+      primaryPack: effectiveIndex.primaryPack,
+      activePackKeys: effectiveIndex.activePackKeys,
       autoApplied,
       suggestions,
       lasaProtected,
@@ -1241,7 +1356,7 @@ export function runTerminologyEngine(rawText, index, options = {}) {
       ) {
         continue;
       }
-      if (index.exactCanonicalSet.has(spanNorm)) continue;
+      if (effectiveIndex.exactCanonicalSet.has(spanNorm)) continue;
 
       if (spanLen === 1) {
         if (COMMON_ENGLISH_WORDS.has(spanNorm) || NEGATION_TOKENS.has(spanNorm)) continue;
@@ -1252,19 +1367,19 @@ export function runTerminologyEngine(rawText, index, options = {}) {
         for (let k = 0; k < spanLen; k++) {
           const w = tokens[i + k].lower;
           if (NEGATION_TOKENS.has(w)) hasNeg = true;
-          if (!COMMON_ENGLISH_WORDS.has(w) && !index.exactCanonicalSet.has(w)) allCommon = false;
+          if (!COMMON_ENGLISH_WORDS.has(w) && !effectiveIndex.exactCanonicalSet.has(w)) allCommon = false;
         }
         if (hasNeg) continue;
         // Skip multi-word spans composed purely of common English words unless compactly matching a single canonical word
         const spanCompactCheck = compactAlpha(spanNorm);
-        if (allCommon && !index.exactCanonicalSet.has(spanCompactCheck)) continue;
+        if (allCommon && !effectiveIndex.exactCanonicalSet.has(spanCompactCheck)) continue;
       }
 
       const spanCompact = compactAlpha(spanNorm);
       if (spanCompact.length < 4) continue;
       const spanPhonetic = phoneticKey(spanNorm);
 
-      const candIndices = collectSymSpellCandidates(index, spanNorm, spanCompact, spanPhonetic);
+      const candIndices = collectSymSpellCandidates(effectiveIndex, spanNorm, spanCompact, spanPhonetic);
       if (candIndices.length === 0) continue;
 
       const localCtxSet = buildLocalContextSet(i, i + spanLen - 1);
@@ -1272,7 +1387,7 @@ export function runTerminologyEngine(rawText, index, options = {}) {
       let best2Score = 0;
 
       for (let c = 0; c < candIndices.length; c++) {
-        const entry = index.canonicalEntries[candIndices[c]];
+        const entry = effectiveIndex.canonicalEntries[candIndices[c]];
         if (entry.norm === spanNorm) continue;
 
         // Avoid stretching a single short word into a 3-word phrase or vice versa
@@ -1450,12 +1565,43 @@ export function runTerminologyEngine(rawText, index, options = {}) {
     text: finalText,
     originalText,
     mode,
-    primaryPack: index.primaryPack,
-    activePackKeys: index.activePackKeys,
+    primaryPack: effectiveIndex.primaryPack,
+    activePackKeys: effectiveIndex.activePackKeys,
     autoApplied,
     suggestions,
     lasaProtected,
     appliedCount: autoApplied.length,
     latencyMs,
   };
+}
+
+/**
+ * High-level local transcript refiner supporting roaming per-doctor `personalRules`
+ * with strict precedence:
+ *   Personal Rules > User Local > Managed Policy > Hospital IT Specialty Packs > Built-in Rules
+ * while preserving ISMP LASA and clinical negation safety guards across all modes.
+ */
+export function refineTranscriptLocally(rawText, options = {}) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const personalRules = Array.isArray(opts.personalRules) ? opts.personalRules : [];
+
+  let index = opts.index || null;
+  if (!index) {
+    index = buildTerminologyIndex(opts.bundle || null, {
+      activePackKeys: opts.activePackKeys || null,
+      primaryPack: opts.primaryPack || null,
+      policyTermCorrections: opts.policyTermCorrections || [],
+      userTermCorrections: opts.userTermCorrections || [],
+      personalRules,
+    });
+  }
+
+  return runTerminologyEngine(rawText, index, {
+    mode: opts.mode || index.mode || 'LOCAL_PACKS',
+    personalRules,
+    fallbackExactRules: opts.fallbackExactRules,
+    autoApplyThreshold: opts.autoApplyThreshold,
+    suggestThreshold: opts.suggestThreshold,
+    extraContextWords: opts.extraContextWords,
+  });
 }

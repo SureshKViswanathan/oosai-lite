@@ -212,9 +212,42 @@ function runSchemaMigrations(db) {
       auto_apply_threshold REAL NOT NULL DEFAULT 0.92,
       suggest_threshold REAL NOT NULL DEFAULT 0.78,
       active_release_version INTEGER NOT NULL DEFAULT 1,
+      allow_self_service_profiles INTEGER NOT NULL DEFAULT 1,
       updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
       updated_by TEXT
     );
+
+    CREATE TABLE IF NOT EXISTS doctor_profiles (
+      profile_id TEXT PRIMARY KEY,
+      display_name TEXT NOT NULL,
+      specialty_pack TEXT NOT NULL DEFAULT '',
+      pin_hash TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'ACTIVE',
+      terms_version INTEGER NOT NULL DEFAULT 1,
+      created_by TEXT NOT NULL DEFAULT 'self',
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      last_seen_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS doctor_pronunciation_rules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      profile_id TEXT NOT NULL,
+      from_phrase TEXT NOT NULL,
+      to_phrase TEXT NOT NULL,
+      phonetic_key TEXT NOT NULL DEFAULT '',
+      specialty_pack TEXT NOT NULL DEFAULT '',
+      source TEXT NOT NULL DEFAULT 'manual',
+      hit_count INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      UNIQUE(profile_id, from_phrase),
+      FOREIGN KEY (profile_id) REFERENCES doctor_profiles(profile_id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_doctor_rules_profile
+      ON doctor_pronunciation_rules(profile_id);
+    CREATE INDEX IF NOT EXISTS idx_doctor_profiles_status
+      ON doctor_profiles(status, last_seen_at DESC);
 
     CREATE TABLE IF NOT EXISTS specialty_packs (
       pack_key TEXT PRIMARY KEY,
@@ -285,6 +318,11 @@ function runSchemaMigrations(db) {
       notes TEXT
     );
   `);
+
+  const termCfgCols = getColumnNames(db, 'terminology_config');
+  if (!termCfgCols.has('allow_self_service_profiles')) {
+    db.exec('ALTER TABLE terminology_config ADD COLUMN allow_self_service_profiles INTEGER NOT NULL DEFAULT 1;');
+  }
 
   const auditCols = getColumnNames(db, 'audit_logs');
   const hadRowHashCol = auditCols.has('row_hash');

@@ -53,6 +53,9 @@ export function renderAdminDashboardHtml() {
       <button id="btnTabTerminology" class="tab-btn" type="button" data-main-tab="terminology">
         Terminology Studio <span id="termQueueBadge" class="tab-badge hidden">0</span>
       </button>
+      <button id="btnTabProfiles" class="tab-btn" type="button" data-main-tab="profiles">
+        Doctor Profiles <span id="profilesCountBadge" class="tab-badge hidden">0</span>
+      </button>
     </nav>
 
     <div id="tabPanelAudit">
@@ -88,10 +91,19 @@ export function renderAdminDashboardHtml() {
 
     <div class="row">
       <div class="card">
-        <h3 class="card-title">Enrolled Workstations &amp; Browsers</h3>
+        <div class="card-header-bar">
+          <div>
+            <h3 class="card-title-inline">Enrolled Workstations &amp; Browsers</h3>
+            <div id="extComplianceSummaryLine" class="hint">Checking extension version compliance...</div>
+          </div>
+          <div class="bar-actions">
+            <span id="extComplianceBadge" class="pill pill-muted">Extension v-</span>
+            <a class="pill link-pill" href="/update" target="_blank" rel="noopener">Update Page</a>
+          </div>
+        </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Workstation</th><th>User</th><th>Browser</th><th>AI Profile</th><th>Status</th><th>Last Seen (Local)</th><th>Action</th></tr></thead>
+            <thead><tr><th>Workstation</th><th>User</th><th>Browser</th><th>Extension</th><th>AI Profile</th><th>Status</th><th>Last Seen (Local)</th><th>Action</th></tr></thead>
             <tbody id="devicesBody"></tbody>
           </table>
         </div>
@@ -442,6 +454,61 @@ export function renderAdminDashboardHtml() {
         </div>
       </div>
     </div><!-- /#tabPanelTerminology -->
+
+    <div id="tabPanelProfiles" class="hidden">
+      <div class="card section-gap">
+        <div class="card-header-bar">
+          <div>
+            <h3 class="card-title-inline">Roaming Doctor Profiles &amp; Personal Pronunciation Dictionaries</h3>
+            <div id="profilesSummaryLine" class="hint">Loading doctor profiles...</div>
+          </div>
+          <div class="bar-actions">
+            <button id="btnRefreshProfiles" class="ghost" type="button">Refresh Profiles</button>
+          </div>
+        </div>
+        <div class="profiles-settings-row">
+          <label class="check-row">
+            <input id="allowSelfServiceProfilesCheck" type="checkbox" checked />
+            <span>Allow Self-Service Profile Creation (doctors can create their own roaming profile from the extension)</span>
+          </label>
+        </div>
+        <div id="profilesStudioMsg" class="action-msg"></div>
+      </div>
+
+      <div class="card section-gap">
+        <h3 class="card-title">Create Doctor Profile</h3>
+        <div class="hint">Pre-provision a roaming doctor profile with an optional 4-digit PIN (scrypt-hashed, rate-limited).</div>
+        <form id="createProfileForm" class="inline-form">
+          <input id="newProfileId" placeholder="Profile ID (e.g. dr.patel)" maxlength="48" />
+          <input id="newProfileDisplayName" placeholder="Display Name (e.g. Dr. Anita Patel)" maxlength="80" />
+          <input id="newProfileSpecialty" placeholder="Specialty Pack (optional, e.g. radiology)" maxlength="40" />
+          <input id="newProfilePin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN (optional)" class="input-pin" />
+          <button id="btnCreateProfile" type="submit">Create Profile</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Registered Doctor Profiles</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Profile ID</th>
+                <th>Display Name</th>
+                <th>Specialty</th>
+                <th>PIN</th>
+                <th>Rules</th>
+                <th>Version</th>
+                <th>Status</th>
+                <th>Last Seen (Local)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="doctorProfilesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /#tabPanelProfiles -->
   </section>
 </main>
 <script src="/admin/admin.js" defer></script>
@@ -493,6 +560,30 @@ h1 { margin: 0; font-size: 19px; }
   background: #1e293b;
   color: #cbd5e1;
   border: 1px solid var(--border);
+}
+.pill-ok {
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+.pill-warn {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+.link-pill {
+  text-decoration: none;
+  cursor: pointer;
+}
+.profiles-settings-row {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.input-pin {
+  min-width: 150px !important;
+  max-width: 170px !important;
+  flex: 0 0 auto !important;
 }
 main { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
 .grid {
@@ -757,6 +848,7 @@ export function renderAdminDashboardJs() {
     ACCOUNT_DISABLED: 'User disabled',
     ACCOUNT_ENABLED: 'User enabled',
     CSV_EXPORT: 'CSV audit export',
+    PROFILE_PIN_LOCKED: 'Doctor profile PIN locked out',
     UNSPECIFIED: 'Unspecified (legacy row)',
   };
 
@@ -781,6 +873,8 @@ export function renderAdminDashboardJs() {
   let termConfigState = null;
   let termRoutingDraft = [];
   let termPacksState = [];
+  let doctorProfilesState = [];
+  let allowSelfServiceProfilesState = true;
 
   const localTimeZone = (function () {
     try {
@@ -846,6 +940,24 @@ export function renderAdminDashboardJs() {
     if (Number.isNaN(d.getTime())) return { text: String(ts), utc: iso };
     const text = localDateFormatter ? localDateFormatter.format(d) : d.toLocaleString() + ' ' + localTzShort;
     return { text, utc: d.toISOString() };
+  }
+
+  function compareSemver(aRaw, bRaw) {
+    const parse = (raw) => {
+      const clean = String(raw || '').trim().replace(/^v/i, '');
+      const m = /^(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?(?:[-+].*)?$/.exec(clean);
+      if (!m) return null;
+      return [Number(m[1] || 0), Number(m[2] || 0), Number(m[3] || 0)];
+    };
+    const a = parse(aRaw);
+    const b = parse(bRaw);
+    if (!a && !b) return 0;
+    if (!a) return -1;
+    if (!b) return 1;
+    for (let i = 0; i < 3; i++) {
+      if (a[i] !== b[i]) return a[i] > b[i] ? 1 : -1;
+    }
+    return 0;
   }
 
   function formatDurationSec(sec) {
@@ -941,6 +1053,12 @@ export function renderAdminDashboardJs() {
       if (typeof meta.undoneCount === 'number') detailBits.push('reverted: ' + meta.undoneCount);
       if (meta.version && meta.prescriptions !== undefined) {
         detailBits.push('v' + meta.version + ' (' + meta.prescriptions + ' Rx)');
+      }
+      if (meta.profileId) detailBits.push('profile: ' + meta.profileId);
+      if (typeof meta.savedCount === 'number') detailBits.push('saved: ' + meta.savedCount);
+      if (typeof meta.termsVersion === 'number') detailBits.push('terms v' + meta.termsVersion);
+      if (typeof meta.allowSelfServiceProfiles === 'boolean') {
+        detailBits.push('self-service: ' + (meta.allowSelfServiceProfiles ? 'ON' : 'OFF'));
       }
       if (detailBits.length > 0) {
         parts.push('<span class="meta-detail">' + esc(detailBits.join(' • ')) + '</span>');
@@ -1808,6 +1926,35 @@ export function renderAdminDashboardJs() {
         btn.onclick = () => unlockBucket({ bucketKey: btn.getAttribute('data-unlock-bucket') }, btn);
       });
 
+      // Extension version compliance badge & summary
+      const serverExtVer = sum.extensionRelease?.version || sum.extensionVersionCompliance?.serverVersion || '';
+      const comp = sum.extensionVersionCompliance || null;
+      const compBadgeEl = document.getElementById('extComplianceBadge');
+      const compLineEl = document.getElementById('extComplianceSummaryLine');
+      if (compBadgeEl && compLineEl) {
+        if (serverExtVer && comp) {
+          const hasOutdated = Number(comp.outdated || 0) > 0;
+          compBadgeEl.className = hasOutdated ? 'pill pill-warn' : 'pill pill-ok';
+          compBadgeEl.textContent = hasOutdated
+            ? 'v' + serverExtVer + ' • ' + comp.outdated + ' Outdated'
+            : 'v' + serverExtVer + ' • All Up to date';
+          compLineEl.textContent =
+            'Server bundle v' +
+            serverExtVer +
+            ': ' +
+            (comp.upToDate || 0) +
+            ' up to date, ' +
+            (comp.outdated || 0) +
+            ' outdated' +
+            (comp.unknown ? ', ' + comp.unknown + ' unreported' : '') +
+            ' (active workstations).';
+        } else if (serverExtVer) {
+          compBadgeEl.className = 'pill pill-muted';
+          compBadgeEl.textContent = 'Server v' + serverExtVer;
+          compLineEl.textContent = 'Server extension bundle v' + serverExtVer + '.';
+        }
+      }
+
       // Workstations table
       const curDevId = (await getOrCreateAdminDevice()).deviceId;
       document.getElementById('devicesBody').innerHTML =
@@ -1815,6 +1962,21 @@ export function renderAdminDashboardJs() {
           .map((d) => {
             const canRevoke = d.status === 'ACTIVE' && d.device_id !== curDevId;
             const seen = formatLocalTime(d.last_seen_at);
+            const extVer = d.extension_version || d.extensionVersion || '';
+            let extCell = '<span class="meta-detail">-</span>';
+            if (extVer) {
+              const isUpToDate = serverExtVer ? compareSemver(extVer, serverExtVer) >= 0 : true;
+              extCell =
+                '<span class="badge ' +
+                (isUpToDate ? 'ok' : 'warn') +
+                '" title="Server bundle: v' +
+                esc(serverExtVer || extVer) +
+                '">v' +
+                esc(extVer) +
+                ' &bull; ' +
+                (isUpToDate ? 'Up to date' : 'Outdated') +
+                '</span>';
+            }
             const modelProf = d.model_profile || d.modelProfile || '';
             const rtBackend = d.runtime_backend || d.runtimeBackend || '';
             const aiBadges = [
@@ -1840,6 +2002,8 @@ export function renderAdminDashboardJs() {
               esc(d.browser_family) +
               ' ' +
               esc(d.browser_version) +
+              '</td><td class="nowrap">' +
+              extCell +
               '</td><td>' +
               (aiBadges || '<span class="meta-detail">-</span>') +
               '</td><td><span class="badge ' +
@@ -1857,7 +2021,7 @@ export function renderAdminDashboardJs() {
               '</td></tr>'
             );
           })
-          .join('') || '<tr><td colspan="7">No enrolled workstations yet</td></tr>';
+          .join('') || '<tr><td colspan="8">No enrolled workstations yet</td></tr>';
 
       document.querySelectorAll('button[data-revoke]').forEach((btn) => {
         btn.onclick = () => revokeDevice(btn.getAttribute('data-revoke'), btn);
@@ -1899,6 +2063,7 @@ export function renderAdminDashboardJs() {
 
       await fetchAuditLogsPage(false, { preserveActionMsg });
       refreshTerminologyStudio({ silent: true }).catch(() => {});
+      refreshDoctorProfiles({ silent: true }).catch(() => {});
     } catch (err) {
       setActionMessage(err?.message || 'Failed to refresh dashboard data', true);
     } finally {
@@ -1994,13 +2159,17 @@ export function renderAdminDashboardJs() {
   }
 
   function switchMainTab(tab) {
-    activeMainTab = tab === 'terminology' ? 'terminology' : 'audit';
+    activeMainTab = tab === 'terminology' ? 'terminology' : tab === 'profiles' ? 'profiles' : 'audit';
     document.getElementById('tabPanelAudit').classList.toggle('hidden', activeMainTab !== 'audit');
     document.getElementById('tabPanelTerminology').classList.toggle('hidden', activeMainTab !== 'terminology');
+    document.getElementById('tabPanelProfiles').classList.toggle('hidden', activeMainTab !== 'profiles');
     document.getElementById('btnTabAudit').classList.toggle('active', activeMainTab === 'audit');
     document.getElementById('btnTabTerminology').classList.toggle('active', activeMainTab === 'terminology');
+    document.getElementById('btnTabProfiles').classList.toggle('active', activeMainTab === 'profiles');
     if (activeMainTab === 'terminology') {
       refreshTerminologyStudio();
+    } else if (activeMainTab === 'profiles') {
+      refreshDoctorProfiles();
     }
   }
 
@@ -2441,8 +2610,193 @@ export function renderAdminDashboardJs() {
     }
   }
 
+  // ---- Roaming Doctor Profiles Governance UI ----
+  function setProfilesMsg(text, isErr) {
+    const el = document.getElementById('profilesStudioMsg');
+    if (!el) return;
+    el.className = isErr ? 'action-msg err-msg' : 'action-msg';
+    el.textContent = text || '';
+  }
+
+  function renderDoctorProfilesTable() {
+    const badge = document.getElementById('profilesCountBadge');
+    if (badge) {
+      badge.textContent = String(doctorProfilesState.length);
+      badge.classList.toggle('hidden', doctorProfilesState.length <= 0);
+    }
+
+    const activeCount = doctorProfilesState.filter((p) => p.status === 'ACTIVE').length;
+    const totalRules = doctorProfilesState.reduce((acc, p) => acc + Number(p.ruleCount || 0), 0);
+    const summaryEl = document.getElementById('profilesSummaryLine');
+    if (summaryEl) {
+      summaryEl.textContent =
+        doctorProfilesState.length +
+        ' profile(s) (' +
+        activeCount +
+        ' active) • ' +
+        totalRules +
+        ' personal pronunciation rule(s) • Self-service creation: ' +
+        (allowSelfServiceProfilesState ? 'ENABLED' : 'IT-ONLY');
+    }
+
+    const toggleEl = document.getElementById('allowSelfServiceProfilesCheck');
+    if (toggleEl) {
+      toggleEl.checked = Boolean(allowSelfServiceProfilesState);
+    }
+
+    const tbody = document.getElementById('doctorProfilesBody');
+    if (!tbody) return;
+    tbody.innerHTML =
+      doctorProfilesState
+        .map((p) => {
+          const seen = formatLocalTime(p.lastSeenAt);
+          const isActive = p.status === 'ACTIVE';
+          return (
+            '<tr data-profile-id="' +
+            esc(p.profileId) +
+            '"><td><code>' +
+            esc(p.profileId) +
+            '</code><div class="sub-id">by ' +
+            esc(p.createdBy || 'self') +
+            '</div></td><td>' +
+            esc(p.displayName) +
+            '</td><td>' +
+            (p.specialtyPack ? '<span class="badge info">' + esc(p.specialtyPack) + '</span>' : '<span class="meta-detail">All</span>') +
+            '</td><td>' +
+            (p.hasPin ? '<span class="badge ok">PIN Set</span>' : '<span class="badge warn">No PIN</span>') +
+            '</td><td>' +
+            esc(p.ruleCount || 0) +
+            '</td><td>v' +
+            esc(p.termsVersion || 1) +
+            '</td><td><span class="badge ' +
+            (isActive ? 'ok' : 'err') +
+            '">' +
+            esc(p.status) +
+            '</span></td><td class="nowrap" title="UTC: ' +
+            esc(seen.utc) +
+            '">' +
+            esc(seen.text) +
+            '</td><td class="nowrap">' +
+            '<button class="warn-btn" type="button" data-reset-pin-profile="' +
+            esc(p.profileId) +
+            '">Reset PIN</button> ' +
+            '<button class="' +
+            (isActive ? 'danger' : 'ok-btn') +
+            '" type="button" data-toggle-profile-status="' +
+            esc(p.profileId) +
+            '" data-next-status="' +
+            (isActive ? 'DISABLED' : 'ACTIVE') +
+            '">' +
+            (isActive ? 'Disable' : 'Enable') +
+            '</button></td></tr>'
+          );
+        })
+        .join('') || '<tr><td colspan="9">No doctor profiles created yet</td></tr>';
+
+    tbody.querySelectorAll('button[data-reset-pin-profile]').forEach((btn) => {
+      btn.onclick = async () => {
+        const pid = btn.getAttribute('data-reset-pin-profile');
+        btn.disabled = true;
+        const r = await apiFetch('/api/v1/admin/profiles/' + encodeURIComponent(pid), {
+          method: 'PATCH',
+          body: JSON.stringify({ resetPin: true }),
+        });
+        const d = await r.json().catch(() => ({}));
+        setProfilesMsg(
+          r.ok ? 'Cleared PIN & lockouts for profile "' + pid + '".' : d.error || 'Reset PIN failed',
+          !r.ok
+        );
+        await refreshDoctorProfiles({ preserveMsg: true });
+      };
+    });
+
+    tbody.querySelectorAll('button[data-toggle-profile-status]').forEach((btn) => {
+      btn.onclick = async () => {
+        const pid = btn.getAttribute('data-toggle-profile-status');
+        const nextStatus = btn.getAttribute('data-next-status');
+        btn.disabled = true;
+        const r = await apiFetch('/api/v1/admin/profiles/' + encodeURIComponent(pid), {
+          method: 'PATCH',
+          body: JSON.stringify({ status: nextStatus }),
+        });
+        const d = await r.json().catch(() => ({}));
+        setProfilesMsg(
+          r.ok ? 'Updated profile "' + pid + '" status to ' + nextStatus + '.' : d.error || 'Status update failed',
+          !r.ok
+        );
+        await refreshDoctorProfiles({ preserveMsg: true });
+      };
+    });
+  }
+
+  async function refreshDoctorProfiles(opts) {
+    const preserveMsg = Boolean(opts && opts.preserveMsg);
+    const silent = Boolean(opts && opts.silent);
+    try {
+      const res = await apiFetch('/api/v1/admin/profiles');
+      if (!res.ok) return;
+      const data = await res.json();
+      doctorProfilesState = data.profiles || [];
+      allowSelfServiceProfilesState = Boolean(data.allowSelfServiceProfiles);
+      renderDoctorProfilesTable();
+      if (!silent && !preserveMsg) setProfilesMsg('', false);
+    } catch (err) {
+      if (!silent) setProfilesMsg(err?.message || 'Failed to load doctor profiles', true);
+    }
+  }
+
   document.getElementById('btnTabAudit').onclick = () => switchMainTab('audit');
   document.getElementById('btnTabTerminology').onclick = () => switchMainTab('terminology');
+  document.getElementById('btnTabProfiles').onclick = () => switchMainTab('profiles');
+  document.getElementById('btnRefreshProfiles').onclick = () => refreshDoctorProfiles();
+
+  document.getElementById('allowSelfServiceProfilesCheck').onchange = async (ev) => {
+    const checked = Boolean(ev.target.checked);
+    const res = await apiFetch('/api/v1/admin/profiles/settings', {
+      method: 'PUT',
+      body: JSON.stringify({ allowSelfServiceProfiles: checked }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      ev.target.checked = !checked;
+      setProfilesMsg(data.error || 'Failed to update self-service setting', true);
+      return;
+    }
+    allowSelfServiceProfilesState = Boolean(data.allowSelfServiceProfiles);
+    renderDoctorProfilesTable();
+    setProfilesMsg(
+      'Self-service doctor profile creation is now ' + (allowSelfServiceProfilesState ? 'ENABLED.' : 'DISABLED (IT-only).'),
+      false
+    );
+  };
+
+  document.getElementById('createProfileForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const profileId = document.getElementById('newProfileId').value.trim();
+    const displayName = document.getElementById('newProfileDisplayName').value.trim();
+    const specialtyPack = document.getElementById('newProfileSpecialty').value.trim();
+    const pin = document.getElementById('newProfilePin').value.trim();
+    const res = await apiFetch('/api/v1/admin/profiles', {
+      method: 'POST',
+      body: JSON.stringify({
+        profileId,
+        displayName: displayName || profileId,
+        specialtyPack,
+        pin: pin || undefined,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setProfilesMsg(data.error || 'Failed to create doctor profile', true);
+      return;
+    }
+    document.getElementById('newProfileId').value = '';
+    document.getElementById('newProfileDisplayName').value = '';
+    document.getElementById('newProfileSpecialty').value = '';
+    document.getElementById('newProfilePin').value = '';
+    setProfilesMsg('Created doctor profile "' + data.profile.profileId + '".', false);
+    await refreshDoctorProfiles({ preserveMsg: true });
+  };
   document.getElementById('btnSubConfig').onclick = () => switchTermSub('config');
   document.getElementById('btnSubPacks').onclick = () => switchTermSub('packs');
   document.getElementById('btnSubQueue').onclick = () => switchTermSub('queue');
