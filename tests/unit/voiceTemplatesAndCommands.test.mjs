@@ -258,6 +258,9 @@ describe('Expanded Dictation Commands & Strict Anatomical Colon Guard (shared/di
       'Diverticulosis involving the right colon, left colon, and entire colon.',
       'Small bowel and colon appear normal with no colon dilatation.',
       'Inflammation in colon and dilation of colon noted. The colon appears mildly distended.',
+      'Colonoscopy up to cecum, colon normal.',
+      'Colon unremarkable.',
+      'Bowel prep adequate. Colon normal.',
     ];
 
     for (const sentence of anatomicalCases) {
@@ -267,16 +270,19 @@ describe('Expanded Dictation Commands & Strict Anatomical Colon Guard (shared/di
       assert.match(out.text, /\bcolon\b/i);
     }
 
-    // Genuine spoken punctuation command still works!
+    // Genuine spoken punctuation command still works (both inline heading & standalone)!
     const validColons = [
       ['Impression colon normal chest X-ray', 'Impression: normal chest X-ray'],
       ['Plan colon start Foracort 200', 'Plan: start Foracort 200'],
       ['Diagnosis colon bronchial asthma', 'Diagnosis: bronchial asthma'],
+      ['Impression. Colon. Normal chest X-ray', 'Impression: Normal chest X-ray'],
     ];
     for (const [spoken, expected] of validColons) {
       const out = applyActionsToPlainText('', parseDictationCommands(spoken).actions, []);
       assert.equal(out.text, expected);
     }
+    const standalone = applyActionsToPlainText('Findings', parseDictationCommands('colon').actions, []);
+    assert.equal(standalone.text, 'Findings:');
   });
 });
 

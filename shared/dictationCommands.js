@@ -227,6 +227,9 @@ function shouldSkipColonCommand(raw, matchStart, matchEnd) {
   const after = raw.slice(matchEnd, Math.min(raw.length, matchEnd + 42));
   if (COLON_FALSE_PRE_RE.test(before)) return true;
   if (COLON_FALSE_POST_RE.test(after)) return true;
+  if ((matchStart === 0 || /[,;.!?\n]\s*$/.test(before)) && /^\s*[A-Za-z0-9]/.test(after)) {
+    return true;
+  }
   return false;
 }
 
