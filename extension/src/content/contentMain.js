@@ -1021,24 +1021,6 @@ export class OosaiUniversalContentApp {
       });
     };
 
-    const mergeAmberWithTermSuggestions = (termSuggestions = []) => {
-      const merged = [...amberSuggestions];
-      const seen = new Set(merged.map((s) => String(s.from || '').toLowerCase()));
-      for (const s of termSuggestions || []) {
-        if (!s?.from || !s?.to || seen.has(String(s.from).toLowerCase())) continue;
-        seen.add(String(s.from).toLowerCase());
-        merged.push({
-          from: s.from,
-          start: -1,
-          end: -1,
-          isLasa: Boolean(s.lasaFlagged),
-          candidates: [{ brand: s.to, generic: '', form: '', score: Number(s.confidence || 0.8), isLasa: Boolean(s.lasaFlagged) }],
-          source: 'terminology',
-        });
-      }
-      return merged;
-    };
-
     if (mode === 'SERVER_TEXT' && !localOnly) {
       const serverRes = await this._sendRuntimeMessage({
         type: 'REFINE_TERMINOLOGY_SERVER',
@@ -1083,7 +1065,7 @@ export class OosaiUniversalContentApp {
           text: refinedText,
           autoApplied,
           suggestions: serverRes.suggestions || [],
-          amberSuggestions: mergeAmberWithTermSuggestions(serverRes.suggestions || []),
+          amberSuggestions,
           lasaProtected,
           engine: serverRes.engine || 'cpu-ontology',
           fellBackToLocal: false,
@@ -1103,7 +1085,7 @@ export class OosaiUniversalContentApp {
         text: localFallback.text,
         autoApplied: [...formAutoApplied, ...(localFallback.autoApplied || [])],
         suggestions: localFallback.suggestions || [],
-        amberSuggestions: mergeAmberWithTermSuggestions(localFallback.suggestions || []),
+        amberSuggestions,
         lasaProtected: localFallback.lasaProtected || [],
         engine: 'local-fallback',
         fellBackToLocal: true,
@@ -1122,7 +1104,7 @@ export class OosaiUniversalContentApp {
       text: local.text,
       autoApplied: [...formAutoApplied, ...(local.autoApplied || [])],
       suggestions: local.suggestions || [],
-      amberSuggestions: mergeAmberWithTermSuggestions(local.suggestions || []),
+      amberSuggestions,
       lasaProtected: local.lasaProtected || [],
       engine: mode === 'OFF' ? 'exact-only' : 'local-symspell-phonetic',
       fellBackToLocal: false,
@@ -3423,7 +3405,8 @@ export class OosaiUniversalContentApp {
             render.amberSuggestions.map((s) => ({ ...s, targetEl: target })),
             { targetEl: target }
           );
-        } else if (render.suggestions.length > 0 && (this.terminologyBundle?.config?.mode || 'OFF') !== 'OFF') {
+        }
+        if (render.suggestions.length > 0 && (this.terminologyBundle?.config?.mode || 'OFF') !== 'OFF') {
           this.overlay.showQuickFixChip(render.suggestions[0], 8000);
         }
         this.overlay.setStatus(`Live (+${finalChars})`);
@@ -4115,7 +4098,8 @@ export class OosaiUniversalContentApp {
           chunkAmberSuggestions.map((s) => ({ ...s, targetEl: target })),
           { targetEl: target }
         );
-      } else if (chunkSuggestions.length > 0 && (this.terminologyBundle?.config?.mode || 'OFF') !== 'OFF') {
+      }
+      if (chunkSuggestions.length > 0 && (this.terminologyBundle?.config?.mode || 'OFF') !== 'OFF') {
         this.overlay.showQuickFixChip(chunkSuggestions[0], 8000);
       }
     }

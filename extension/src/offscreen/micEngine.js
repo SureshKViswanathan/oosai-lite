@@ -1754,12 +1754,6 @@ export class ExtensionMicEngine {
         this._activeStreamTotalSamples += preCopy.length;
         this._activeStreamPendingSend.push(preCopy);
         this._activeStreamPendingSamples += preCopy.length;
-        if (
-          this._lastStreamFlushAt > 0 &&
-          Date.now() - this._lastStreamFlushAt <= SEAM_OVERLAP_MAX_GAP_MS
-        ) {
-          this._utteranceHasSeamOverlap.set(uttId, true);
-        }
       } else if (
         this._lastStreamOverlapTail &&
         this._lastStreamOverlapTail.length > 0 &&
@@ -1958,8 +1952,15 @@ export class ExtensionMicEngine {
       if (epoch !== this.workerEpoch && !forceFinal) return null;
 
       let finalRawText = String(flushRes?.rawText || '').trim();
-      if (!finalRawText) return null;
-      if (this._utteranceHasSeamOverlap.get(uttId) && this._lastCommittedStreamText) {
+      if (!finalRawText) {
+        this._utteranceHasSeamOverlap.delete(uttId);
+        return null;
+      }
+      if (
+        this._utteranceHasSeamOverlap.get(uttId) &&
+        !STANDALONE_SHORT_COMMAND_RE.test(finalRawText) &&
+        this._lastCommittedStreamText
+      ) {
         const deduped = deduplicateSplitOverlap(this._lastCommittedStreamText, finalRawText);
         if (deduped) finalRawText = deduped;
       }
@@ -1976,6 +1977,9 @@ export class ExtensionMicEngine {
           uttPcm.length >= STREAM_POLISH_MIN_SPEECH_SAMPLES &&
           uttPcm.length <= STREAM_POLISH_MAX_SAMPLES
       );
+      if (!willPolish) {
+        this._utteranceHasSeamOverlap.delete(uttId);
+      }
 
       const finalEvt = {
         kind: 'stream_utterance_final',
@@ -2057,7 +2061,11 @@ export class ExtensionMicEngine {
               return;
             }
             let polishedText = guard.text;
-            if (this._utteranceHasSeamOverlap.get(job.utteranceId) && this._lastPolishedStreamText) {
+            if (
+              this._utteranceHasSeamOverlap.get(job.utteranceId) &&
+              !STANDALONE_SHORT_COMMAND_RE.test(polishedText) &&
+              this._lastPolishedStreamText
+            ) {
               const seamDeduped = deduplicateSplitOverlap(this._lastPolishedStreamText, polishedText);
               if (seamDeduped) polishedText = seamDeduped;
             }

@@ -304,6 +304,29 @@ async function main() {
     assert.equal(selAfter.val, 'Mild decoy opacity. No pneumothorax.');
     assert.equal(selAfter.selected, 'No pneumothorax.', 'Non-overlapping user selection must be preserved across polish');
 
+    // Case 4b: Default v2.0 Glass Preview mode buffers interim stream_partial in Floating Glass Strip without polluting <textarea>
+    await page.fill(taSel, '');
+    await page.click(taSel);
+    await sendTestCmd(page, { action: 'micEvent', event: { kind: 'stream_partial', utteranceId: 490, mode: 'voice-typing', rawText: 'BILATERAL CHEST CLEAR', stableRawText: 'BILATERAL CHEST' } });
+    assert.equal(await page.inputValue(taSel), '', 'Default glass-preview must buffer interim partials without writing into <textarea>');
+    const glassPreviewTxt = await page.evaluate(() =>
+      document.getElementById('oosai-lite-overlay-root')?.shadowRoot?.querySelector('[data-testid="oosai-glass-preview-text"]')?.textContent?.trim() || ''
+    );
+    assert.match(glassPreviewTxt, /bilateral chest clear/i, `Glass preview strip must show interim text (got "${glassPreviewTxt}")`);
+    await sendTestCmd(page, { action: 'micEvent', event: { kind: 'stream_utterance_final', utteranceId: 490, mode: 'voice-typing', rawText: 'BILATERAL CHEST CLEAR FULL STOP', willPolish: false } });
+    assert.equal(await page.inputValue(taSel), 'Bilateral chest clear.');
+
+    // Switch liveTypingStyle to 'direct-in-field' via SW SAVE_USER_PREFS before Cases 5-8 (direct-in-field DOM race checks)
+    const stylePage = await context.newPage();
+    await stylePage.goto(`chrome-extension://${extId}/popup/popup.html`, { waitUntil: 'domcontentloaded' });
+    const styleRes = await stylePage.evaluate(() =>
+      new Promise((r) => chrome.runtime.sendMessage({ type: 'SAVE_USER_PREFS', prefs: { liveTypingStyle: 'direct-in-field' } }, r))
+    );
+    assert.equal(styleRes?.ok, true, 'Switching liveTypingStyle to direct-in-field via SAVE_USER_PREFS must succeed');
+    await stylePage.close();
+    await page.bringToFront();
+    await page.waitForTimeout(150);
+
     // Case 5: Manual keystroke mid-stream freezes partial patching (userEdited = true)
     await page.fill(taSel, '');
     await page.click(taSel);
