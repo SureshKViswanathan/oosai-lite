@@ -406,8 +406,11 @@ if (/['"]q4(?:f16)?['"]/.test(sttEngineSrc) && !sttEngineSrc.includes('assertCpu
 
 const modelCatalogPath = path.join(ROOT, 'shared', 'modelCatalog.js');
 const modelCatalogSrc = fs.readFileSync(modelCatalogPath, 'utf8');
-if (!/CLIENT_CACHE_HARD_CEILING_MB\s*=\s*1024\b/.test(modelCatalogSrc)) {
-  errors.push('shared/modelCatalog.js must define CLIENT_CACHE_HARD_CEILING_MB = 1024');
+if (!/CLIENT_CACHE_CPU_CEILING_MB\s*=\s*1024\b/.test(modelCatalogSrc)) {
+  errors.push('shared/modelCatalog.js must define CLIENT_CACHE_CPU_CEILING_MB = 1024');
+}
+if (!/CLIENT_CACHE_HARD_CEILING_MB\s*=\s*1536\b/.test(modelCatalogSrc)) {
+  errors.push('shared/modelCatalog.js must define CLIENT_CACHE_HARD_CEILING_MB = 1536');
 }
 if (!modelCatalogSrc.includes('assertCpuSafeDtype')) {
   errors.push('shared/modelCatalog.js must export assertCpuSafeDtype');
@@ -415,9 +418,13 @@ if (!modelCatalogSrc.includes('assertCpuSafeDtype')) {
 
 try {
   const catalogMod = await import(modelCatalogPath);
-  const ceilingBytes = catalogMod.CLIENT_CACHE_HARD_CEILING_MB * catalogMod.CLIENT_CACHE_BYTES_PER_MB;
-  if (catalogMod.CLIENT_CACHE_HARD_CEILING_MB !== 1024) {
-    errors.push(`shared/modelCatalog.js CLIENT_CACHE_HARD_CEILING_MB must be 1024 (got ${catalogMod.CLIENT_CACHE_HARD_CEILING_MB})`);
+  const cpuCeilingBytes = catalogMod.CLIENT_CACHE_CPU_CEILING_MB * catalogMod.CLIENT_CACHE_BYTES_PER_MB;
+  const webgpuCeilingBytes = catalogMod.CLIENT_CACHE_HARD_CEILING_MB * catalogMod.CLIENT_CACHE_BYTES_PER_MB;
+  if (catalogMod.CLIENT_CACHE_CPU_CEILING_MB !== 1024) {
+    errors.push(`shared/modelCatalog.js CLIENT_CACHE_CPU_CEILING_MB must be 1024 (got ${catalogMod.CLIENT_CACHE_CPU_CEILING_MB})`);
+  }
+  if (catalogMod.CLIENT_CACHE_HARD_CEILING_MB !== 1536) {
+    errors.push(`shared/modelCatalog.js CLIENT_CACHE_HARD_CEILING_MB must be 1536 (got ${catalogMod.CLIENT_CACHE_HARD_CEILING_MB})`);
   }
   for (const [compKey, comp] of Object.entries(catalogMod.MODEL_COMPONENTS || {})) {
     for (const [varKey, variant] of Object.entries(comp.variants || {})) {
@@ -429,9 +436,34 @@ try {
     }
   }
   for (const [profKey, prof] of Object.entries(catalogMod.MODEL_PROFILES || {})) {
-    if (prof.approxTotalBytesCore > ceilingBytes || prof.approxTotalBytesWithEmbed > ceilingBytes) {
-      errors.push(`MODEL_PROFILES[${profKey}] exceeds 1024 MB client ceiling`);
+    const sttVariant = catalogMod.getFilesForVariant(prof.sttModel, prof.sttVariant)?.variant;
+    const isWebGpuProfile = sttVariant?.device === 'webgpu' || profKey.includes('webgpu');
+    if (prof.approxTotalBytesCore > cpuCeilingBytes || prof.approxTotalBytesWithEmbed > cpuCeilingBytes) {
+      errors.push(`MODEL_PROFILES[${profKey}] core/embed exceeds 1024 MB CPU ceiling`);
     }
+    if (!isWebGpuProfile && (prof.approxTotalBytesWithLlm !== undefined || prof.approxTotalBytesWithEmbedAndLlm !== undefined)) {
+      errors.push(`CPU-only MODEL_PROFILES[${profKey}] must not declare WebGPU LLM totals`);
+    }
+    if (
+      (prof.approxTotalBytesWithLlm !== undefined && prof.approxTotalBytesWithLlm > webgpuCeilingBytes) ||
+      (prof.approxTotalBytesWithEmbedAndLlm !== undefined && prof.approxTotalBytesWithEmbedAndLlm > webgpuCeilingBytes)
+    ) {
+      errors.push(`MODEL_PROFILES[${profKey}] exceeds 1536 MB WebGPU ceiling`);
+    }
+  }
+  const cpuCapCheck = catalogMod.selectProfileForHardware(
+    { webgpuAvailable: false, optimalWasmThreads: 4, deviceMemoryGB: 8 },
+    { maxClientModelBudgetMB: 4096 }
+  );
+  if (cpuCapCheck.effectiveCeilingMB !== 1024 || cpuCapCheck.budgetMB > 1024) {
+    errors.push(`selectProfileForHardware failed to clamp CPU-only budget to <= 1024 MB (got ceiling=${cpuCapCheck.effectiveCeilingMB}, budget=${cpuCapCheck.budgetMB})`);
+  }
+  const webgpuCapCheck = catalogMod.selectProfileForHardware(
+    { webgpuAvailable: true, shaderF16: true, deviceMemoryGB: 8, maxBufferSize: 512 * 1024 * 1024 },
+    { maxClientModelBudgetMB: 4096 }
+  );
+  if (webgpuCapCheck.effectiveCeilingMB !== 1536 || webgpuCapCheck.budgetMB > 1536) {
+    errors.push(`selectProfileForHardware failed to clamp WebGPU budget to <= 1536 MB (got ceiling=${webgpuCapCheck.effectiveCeilingMB}, budget=${webgpuCapCheck.budgetMB})`);
   }
 } catch (err) {
   errors.push(`Failed to validate shared/modelCatalog.js invariants: ${err.message}`);
@@ -447,7 +479,7 @@ for (const reqTok of ['CLIENT_CACHE_HARD_CEILING_MB', 'MODEL_BUDGET_EXCEEDED']) 
   }
 }
 
-// 6. Phase 4 Final Invariants: NER/SapBERT offline & CPU-safe dtypes, <= 1024 MB policy ceiling, PHI-free audit allowlist
+// 6. Phase 4 / v2.0 Final Invariants: NER/SapBERT/LLM offline & CPU-safe dtypes, CPU <= 1024 MB / WebGPU <= 1536 MB ceiling, PHI-free audit allowlist
 for (const wasmEngineRel of ['extension/src/wasm/nerEngine.js', 'extension/src/wasm/embedEngine.js']) {
   const engSrc = fs.readFileSync(path.join(ROOT, wasmEngineRel), 'utf8');
   if (!/env\.allowRemoteModels\s*=\s*false\b/.test(engSrc)) {
@@ -461,13 +493,37 @@ for (const wasmEngineRel of ['extension/src/wasm/nerEngine.js', 'extension/src/w
   }
 }
 
+for (const v2RequiredRel of [
+  'shared/clinicalLlmGuard.js',
+  'shared/formularyMatcher.js',
+  'shared/voiceTemplates.js',
+  'extension/src/workers/llmWorker.js',
+]) {
+  if (!fs.existsSync(path.join(ROOT, v2RequiredRel))) {
+    errors.push(`Missing required v2.0 module: ${v2RequiredRel}`);
+  }
+}
+const llmWorkerPath = path.join(ROOT, 'extension', 'src', 'workers', 'llmWorker.js');
+if (fs.existsSync(llmWorkerPath)) {
+  const llmWorkerSrc = fs.readFileSync(llmWorkerPath, 'utf8');
+  if (!/env\.allowRemoteModels\s*=\s*false\b/.test(llmWorkerSrc)) {
+    errors.push('extension/src/workers/llmWorker.js must explicitly enforce env.allowRemoteModels = false');
+  }
+  if (!llmWorkerSrc.includes('assertCpuSafeDtype')) {
+    errors.push('extension/src/workers/llmWorker.js must enforce assertCpuSafeDtype');
+  }
+  if (!llmWorkerSrc.includes('validateClinicalLlmRewrite')) {
+    errors.push('extension/src/workers/llmWorker.js must gate every rewrite with validateClinicalLlmRewrite');
+  }
+}
+
 try {
   const managedSchema = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'extension', 'manifests', 'managed_schema.json'), 'utf8')
   );
   const budgetProp = managedSchema?.properties?.maxClientModelBudgetMB;
-  if (!budgetProp || typeof budgetProp.maximum !== 'number' || budgetProp.maximum > 1024) {
-    errors.push('extension/manifests/managed_schema.json maxClientModelBudgetMB.maximum must be <= 1024');
+  if (!budgetProp || typeof budgetProp.maximum !== 'number' || budgetProp.maximum > 1536) {
+    errors.push('extension/manifests/managed_schema.json maxClientModelBudgetMB.maximum must be <= 1536');
   }
   if (typeof budgetProp?.default !== 'number' || budgetProp.default > 1024) {
     errors.push('extension/manifests/managed_schema.json maxClientModelBudgetMB.default must be <= 1024');
@@ -484,7 +540,7 @@ if (
   !policyConfigSrc.includes('MAX_CLIENT_MODEL_BUDGET_MB = CLIENT_CACHE_HARD_CEILING_MB') ||
   !policyConfigSrc.includes('Math.min(MAX_CLIENT_MODEL_BUDGET_MB')
 ) {
-  errors.push('extension/src/common/policyConfig.js must clamp maxClientModelBudgetMB to <= 1024 (CLIENT_CACHE_HARD_CEILING_MB)');
+  errors.push('extension/src/common/policyConfig.js must clamp maxClientModelBudgetMB to <= 1536 (CLIENT_CACHE_HARD_CEILING_MB)');
 }
 
 const auditSrc = fs.readFileSync(path.join(ROOT, 'backend', 'src', 'audit.js'), 'utf8');
@@ -524,5 +580,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[lint] PASSED (${jsFiles.length} JS/MJS syntax checks, 3 MV3 manifests validated with restricted EMR matches & Chrome COOP/COEP/dynamic WAR, non-extractable keys, strict CSP/headers, SW sender validation, zero setInterval polling, PHI-free audit, zero cloud SpeechRecognition, terminology ceilings + LASA + PHI firewall + zero LLM key leaks, <= 1024 MB OPFS budget & CPU-safe dtypes)`
+  `[lint] PASSED (${jsFiles.length} JS/MJS syntax checks, 3 MV3 manifests validated with restricted EMR matches & Chrome COOP/COEP/dynamic WAR, non-extractable keys, strict CSP/headers, SW sender validation, zero setInterval polling, PHI-free audit, zero cloud SpeechRecognition, terminology ceilings + LASA + PHI firewall + zero LLM key leaks, CPU <= 1024 MB / WebGPU <= 1536 MB OPFS budget & CPU-safe dtypes)`
 );

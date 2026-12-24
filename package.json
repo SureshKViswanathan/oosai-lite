@@ -1,6 +1,6 @@
 {
   "name": "oosai-lite",
-  "version": "1.4.2",
+  "version": "2.0.0",
   "description": "Zero-GPU, browser-first offline WASM STT OP clinical dictation extension & ultra-thin CPU intranet backend for OneHealth EMR",
   "type": "module",
   "private": true,

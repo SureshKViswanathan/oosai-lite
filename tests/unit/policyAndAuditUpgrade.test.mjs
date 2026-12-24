@@ -59,13 +59,16 @@ describe('Managed Policy Upgrade, Non-PHI Audit Allowlist, DB Migration, Device 
     resetPreconfiguredCacheForTesting();
   });
 
-  it('managed_schema.json defines all 8 new keys and policyConfig enforces defaults, 1024 MB clamping, and whisperModel backward compatibility', async () => {
+  it('managed_schema.json defines all v1/v2 keys and policyConfig enforces defaults, hardware-adaptive 1536 MB WebGPU / 1024 MB CPU clamping, and whisperModel backward compatibility', async () => {
     const schemaPath = path.join(ROOT, 'extension/manifests/managed_schema.json');
     const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
     const props = schema.properties || {};
 
     const expectedKeys = [
       'modelProfile',
+      'liveTypingStyle',
+      'noiseSuppression',
+      'clinicalLlmEnabled',
       'sttModel',
       'nerModel',
       'enableMedicalExtraction',
@@ -77,10 +80,13 @@ describe('Managed Policy Upgrade, Non-PHI Audit Allowlist, DB Migration, Device 
     for (const k of expectedKeys) {
       assert.ok(k in props, `managed_schema.json missing property "${k}"`);
     }
+    assert.equal(props.liveTypingStyle.default, 'glass-preview');
+    assert.equal(props.noiseSuppression.default, true);
+    assert.equal(props.clinicalLlmEnabled.default, false);
     assert.equal(props.enableSemanticLinking.default, false);
     assert.equal(props.enableMedicalExtraction.default, true);
     assert.equal(props.maxClientModelBudgetMB.minimum, 256);
-    assert.equal(props.maxClientModelBudgetMB.maximum, 1024);
+    assert.equal(props.maxClientModelBudgetMB.maximum, 1536);
     assert.equal(props.maxClientModelBudgetMB.default, 1000);
 
     // 1. Default values when nothing is configured
@@ -96,7 +102,7 @@ describe('Managed Policy Upgrade, Non-PHI Audit Allowlist, DB Migration, Device 
     assert.equal(defCfg.autoPreloadModels, false);
     assert.equal(defCfg.whisperModelExplicit, false);
 
-    // 2. Ceiling clamping (<= 1024 MB, >= 256 MB) and managed policy ceiling over user prefs
+    // 2. Ceiling clamping (<= 1536 MB WebGPU hard ceiling, <= 1024 MB CPU runtime ceiling, >= 256 MB) and managed policy ceiling over user prefs
     mockBrowserStorage({
       managed: {
         serverUrl: 'http://127.0.0.1:8787',
@@ -110,7 +116,22 @@ describe('Managed Policy Upgrade, Non-PHI Audit Allowlist, DB Migration, Device 
     });
     const clampedHigh = await loadEffectiveConfig();
     assert.equal(clampedHigh.maxClientModelBudgetMB, MAX_CLIENT_MODEL_BUDGET_MB);
-    assert.equal(clampedHigh.maxClientModelBudgetMB, 1024);
+    assert.equal(clampedHigh.maxClientModelBudgetMB, 1536);
+
+    // Hardware-adaptive runtime clamping: CPU-only strictly clamps to 1024 MB, WebGPU allows up to 1536 MB
+    const clampedCpuRuntime = resolveEffectiveSttModel(clampedHigh, {
+      webgpuAvailable: false,
+      optimalWasmThreads: 4,
+      deviceMemoryGB: 8,
+    });
+    assert.equal(clampedCpuRuntime.budgetMB, 1024);
+    const clampedWebGpuRuntime = resolveEffectiveSttModel(clampedHigh, {
+      webgpuAvailable: true,
+      shaderF16: true,
+      deviceMemoryGB: 8,
+      maxBufferSize: 512 * 1024 * 1024,
+    });
+    assert.equal(clampedWebGpuRuntime.budgetMB, 1536);
 
     mockBrowserStorage({
       managed: {

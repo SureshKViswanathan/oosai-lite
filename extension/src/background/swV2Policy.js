@@ -2,7 +2,7 @@
  * Slim v2.0 Policy, Prefs, Formulary Cache & Voice Templates Helper for Service Worker.
  */
 import { storageGet, storageManagedGet, storageSet } from '../common/browserApi.js';
-import { CLIENT_CACHE_BYTES_PER_MB as MB, CLIENT_CACHE_DEFAULT_BUDGET_MB as DEF_MB, MODEL_PROFILES } from '../../../shared/modelCatalog.js';
+import { MODEL_PROFILES } from '../../../shared/modelCatalog.js';
 
 export const V2_PREFS_KEY = 'oosai_v2_prefs_v1';
 export const FORMULARY_PACK_KEY = 'oosai_formulary_pack_v2';
@@ -10,20 +10,9 @@ export const VOICE_TEMPLATES_CACHE_KEY = 'oosai_voice_templates_cache_v1';
 export const DEFAULT_LIVE_TYPING_STYLE = 'glass-preview';
 export const DEFAULT_CLINICAL_LLM_MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
 
-const VAD = 'onnx-community/silero-vad', NER = 'onnx-community/biomedical-ner-all-ONNX';
-const MS = 'Workmind/moonshine-streaming-small-ONNX', WS = 'onnx-community/whisper-small';
-export const V2_MODEL_PROFILES = Object.fromEntries([
-  ['v2-pro-webgpu', 'istupakov/parakeet-tdt-0.6b-v2-onnx', 'webgpu-int8', MS, 1, 890, DEFAULT_CLINICAL_LLM_MODEL_ID],
-  ['v2-accent-webgpu', 'onnx-community/whisper-large-v3-turbo', 'webgpu-fp16-compact', MS, 1, 795, DEFAULT_CLINICAL_LLM_MODEL_ID],
-  ['v2-standard-cpu', WS, 'cpu-q8', MS, 0, 480, null],
-  ['v2-lite-cpu', WS, 'cpu-q8', 'onnx-community/moonshine-base-ONNX', 0, 390, null],
-].map(([id, sttModel, sttVariant, streamModel, g, mb, llmModel]) => [
-  id, { id, sttModel, sttVariant, streamModel, streamVariant: 'cpu-q8', llmModel, vadModel: VAD, defaultNerModel: NER, requiresWebGpu: !!g, approxTotalBytesCore: mb * MB },
-]));
-
 const sget = (k) => storageGet([k]).then((r) => r?.[k]).catch(() => null);
 const sset = (k, v) => storageSet({ [k]: v }).catch(() => {});
-export const isV2ProfileId = (id) => Boolean(id && V2_MODEL_PROFILES[String(id).trim()]);
+export const isV2ProfileId = (id) => Boolean(MODEL_PROFILES[String(id || '').trim()]?.isV2);
 export const sanitizeLiveTypingStyle = (r, fb = DEFAULT_LIVE_TYPING_STYLE) => {
   const s = String(r || '').trim().toLowerCase();
   return s === 'glass-preview' || s === 'direct-in-field' ? s : fb;
@@ -76,18 +65,11 @@ export function resolveEffectiveModelsV2(cfg = {}, probe = {}, resolveBase) {
   const req = String(cfg?.modelProfile || '').trim(), base = resolveBase(cfg, probe || {});
   const blocked = probe?.webgpuAvailable === false || !!(cfg?.webgpuTooSlow && !cfg?.forceWebGpuRetry);
   const llmOn = !!(cfg?.clinicalLlmEnabled && !blocked && probe?.webgpuAvailable === true);
-  const cat = req && MODEL_PROFILES[req];
-  if (cat) return { ...base, llmModel: llmOn ? cat.llmModel || cat.optionalLlmModel || DEFAULT_CLINICAL_LLM_MODEL_ID : null, clinicalLlmEnabled: llmOn };
-  if (!isV2ProfileId(req)) return { ...base, llmModel: llmOn ? DEFAULT_CLINICAL_LLM_MODEL_ID : null, clinicalLlmEnabled: llmOn };
-  const sp = V2_MODEL_PROFILES[req].requiresWebGpu && blocked ? V2_MODEL_PROFILES['v2-standard-cpu'] : V2_MODEL_PROFILES[req];
-  const st = cfg?.enableLiveStreaming !== false;
+  const cat = (base?.profileId && MODEL_PROFILES[base.profileId]) || (req && MODEL_PROFILES[req]);
   return {
-    ...base, profileId: sp.id, profile: sp, sttModel: sp.sttModel, sttVariant: sp.sttVariant,
-    streamModel: st ? sp.streamModel : null, streamVariant: st ? sp.streamVariant : null,
-    enableLiveStreaming: st, enableWhisperPolishOnPause: st && cfg?.enableWhisperPolishOnPause !== false, streamingOnly: false,
-    vadModel: sp.vadModel, nerModel: cfg?.nerModel && cfg.nerModel !== 'auto' ? cfg.nerModel : sp.defaultNerModel,
-    llmModel: llmOn ? sp.llmModel || DEFAULT_CLINICAL_LLM_MODEL_ID : null, clinicalLlmEnabled: llmOn,
-    budgetMB: Number(cfg?.maxClientModelBudgetMB || DEF_MB), approxTotalBytes: sp.approxTotalBytesCore,
+    ...base,
+    llmModel: llmOn ? base.llmModel || cat?.optionalLlmModel || DEFAULT_CLINICAL_LLM_MODEL_ID : null,
+    clinicalLlmEnabled: llmOn,
   };
 }
 

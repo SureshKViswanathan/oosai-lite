@@ -60,8 +60,20 @@ Click the OOSAI-Lite toolbar icon → **Settings** to:
 | `termCorrections` | `Array<{from,to}>` | No | IT-managed medical/radiology term replacements (merged above built-in & central server rules; user options can override) |
 | `whisperModel` | `string` | No | `"Xenova/whisper-base.en"` (default) or `"Xenova/whisper-tiny.en"` |
 | `defaultMode` | `string` | No | `"voice-typing"` (default) or `"dictation-panel"` |
-| `modelProfile` | `string` | No | `"auto"` (default), `"pro-webgpu-fp16"`, `"pro-webgpu-fp32"`, `"standard-cpu"`, `"accent-cpu"`, or `"lite"` |
+| `modelProfile` | `string` | No | `"auto"` (default), `"v2-pro-webgpu"`, `"v2-accent-webgpu"`, `"v2-standard-cpu"`, `"v2-lite-cpu"`, `"streaming-hybrid"`, `"streaming-cpu"`, `"pro-webgpu-fp16"`, `"pro-webgpu-fp32"`, `"standard-cpu"`, `"accent-cpu"`, or `"lite"` |
+| `liveTypingStyle` | `string` | No | `"glass-preview"` (default — floating glass preview strip with clean pause commit) or `"direct-in-field"` |
+| `noiseSuppression` | `boolean` | No | `true` (default); enables local 80 Hz high-pass filter, target-RMS AGC, and lightweight clinic noise gate before VAD |
+| `clinicalLlmEnabled` | `boolean` | No | `false` (default, opt-in); enables local WebGPU Qwen2.5/Gemma clinical copy-editor guarded by deterministic clinical safety invariants |
+| `enableLiveStreaming` | `boolean` | No | `true` (default); enables ~200–350 ms word-by-word local WASM streaming (Moonshine / Sherpa-ONNX Zipformer) |
+| `enableWhisperPolishOnPause` | `boolean` | No | `true` (default); runs background local Whisper/Parakeet polish on completed utterances during natural pauses |
 | `lockModelProfile` | `boolean` | No | `false` (default); when `true` under `storage.managed`, locks `modelProfile` so users cannot override it in extension Settings |
+| `sttModel` | `string` | No | `""` (default) or explicit catalog STT model ID override |
+| `nerModel` | `string` | No | `"auto"` (default), `"onnx-community/biomedical-ner-all-ONNX"`, or `"onnx-community/Medical-NER-ONNX"` |
+| `enableMedicalExtraction` | `boolean` | No | `true` (default); enables local client-side clinical entity extraction (NegEx/ConText, attributes, hybrid Smart Fill) |
+| `enableSemanticLinking` | `boolean` | No | `false` (default, opt-in); enables read-only SapBERT `[CLS]` UMLS/ICD concept suggestion linking |
+| `maxClientModelBudgetMB` | `integer` | No | `256`–`1536` (`1000` default; CPU-only workstations strictly clamp to `1024` MB, WebGPU `>= 16 GB` workstations allow up to `1536` MB) |
+| `micProfile` | `string` | No | `"standard"` (default, browser DSP) or `"headset"` (disables browser AGC/NS for clinical headset mics) |
+| `autoPreloadModels` | `boolean` | No | `false` (default); automatically preloads configured local AI models into OPFS cache on startup |
 
 If no managed policy exists, clicking the extension icon shows a **one-time IT Setup screen** (server URL + enrollment key), never a doctor login form.
 

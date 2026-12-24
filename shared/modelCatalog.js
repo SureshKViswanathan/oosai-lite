@@ -809,11 +809,17 @@ export function selectProfileForHardware(probe = {}, policy = {}) {
   const requestedProfile = String(policy?.modelProfile || '').trim();
   if (requestedProfile && requestedProfile !== 'auto') {
     const reqSpec = getProfileSpec(requestedProfile);
-    if (reqSpec && !reqSpec.isAuto && reqSpec.approxTotalBytesCore <= budgetBytes) {
+    if (reqSpec && !reqSpec.isAuto) {
       const isWebGpuReq =
         requestedProfile.startsWith('pro-webgpu-') || requestedProfile.endsWith('-webgpu');
-      if (!isWebGpuReq || probe?.webgpuAvailable !== false) {
+      if (reqSpec.approxTotalBytesCore <= budgetBytes && (!isWebGpuReq || probe?.webgpuAvailable !== false)) {
         selectedId = reqSpec.id;
+      } else if (reqSpec.isV2 && isWebGpuReq && probe?.webgpuAvailable === false) {
+        if (MODEL_PROFILES['v2-standard-cpu'].approxTotalBytesCore <= budgetBytes) {
+          selectedId = 'v2-standard-cpu';
+        } else if (MODEL_PROFILES['v2-lite-cpu'].approxTotalBytesCore <= budgetBytes) {
+          selectedId = 'v2-lite-cpu';
+        }
       }
     }
   }

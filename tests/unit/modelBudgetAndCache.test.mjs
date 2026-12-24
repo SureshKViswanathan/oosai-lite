@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 
 import {
   CLIENT_CACHE_DEFAULT_BUDGET_MB,
+  CLIENT_CACHE_CPU_CEILING_MB,
   CLIENT_CACHE_HARD_CEILING_MB,
   CLIENT_CACHE_BYTES_PER_MB,
   MODEL_COMPONENTS,
@@ -212,10 +213,13 @@ function createMockRangeFetch(filesMap, { onRequest = null } = {}) {
 }
 
 describe('Model Budget Catalog, Resumable Mirror & OPFS Cache Manager', () => {
-  it('verifies every MODEL_PROFILES bundle <= 1,000 MB, CPU q4/q4f16 guardrails, and supportsPromptBias flags', () => {
+  it('verifies every MODEL_PROFILES bundle <= 1,000 MB core/embed (and <= 1,536 MB WebGPU+LLM), CPU <= 1,024 MB adaptive ceiling, CPU q4/q4f16 guardrails, and supportsPromptBias flags', () => {
     const budgetCapBytes = CLIENT_CACHE_DEFAULT_BUDGET_MB * CLIENT_CACHE_BYTES_PER_MB;
+    const cpuCeilingBytes = CLIENT_CACHE_CPU_CEILING_MB * CLIENT_CACHE_BYTES_PER_MB;
+    const webgpuCeilingBytes = CLIENT_CACHE_HARD_CEILING_MB * CLIENT_CACHE_BYTES_PER_MB;
     assert.equal(CLIENT_CACHE_DEFAULT_BUDGET_MB, 1000);
-    assert.equal(CLIENT_CACHE_HARD_CEILING_MB, 1024);
+    assert.equal(CLIENT_CACHE_CPU_CEILING_MB, 1024);
+    assert.equal(CLIENT_CACHE_HARD_CEILING_MB, 1536);
 
     for (const [id, profile] of Object.entries(MODEL_PROFILES)) {
       assert.ok(
@@ -226,6 +230,18 @@ describe('Model Budget Catalog, Resumable Mirror & OPFS Cache Manager', () => {
         profile.approxTotalBytesWithEmbed <= budgetCapBytes,
         `Profile "${id}" core+SapBERT+vectors (${profile.approxTotalBytesWithEmbed}) exceeds 1,000 MB`
       );
+      if (profile.approxTotalBytesWithLlm !== undefined) {
+        assert.ok(
+          profile.approxTotalBytesWithLlm <= webgpuCeilingBytes,
+          `Profile "${id}" core+LLM (${profile.approxTotalBytesWithLlm}) exceeds 1,536 MB WebGPU ceiling`
+        );
+      }
+      if (profile.approxTotalBytesWithEmbedAndLlm !== undefined) {
+        assert.ok(
+          profile.approxTotalBytesWithEmbedAndLlm <= webgpuCeilingBytes,
+          `Profile "${id}" core+embed+LLM (${profile.approxTotalBytesWithEmbedAndLlm}) exceeds 1,536 MB WebGPU ceiling`
+        );
+      }
     }
 
     // CPU WASM must reject q4 & q4f16 (string and object map), while allowing q8
@@ -259,9 +275,25 @@ describe('Model Budget Catalog, Resumable Mirror & OPFS Cache Manager', () => {
       { maxClientModelBudgetMB: 4096, enableSemanticLinking: true }
     );
     assert.equal(sel.budgetMB, CLIENT_CACHE_HARD_CEILING_MB);
+    assert.equal(sel.effectiveCeilingMB, 1536);
     assert.ok(sel.approxTotalBytes <= CLIENT_CACHE_HARD_CEILING_MB * CLIENT_CACHE_BYTES_PER_MB);
     assert.equal(sel.profileId, 'pro-webgpu-fp16');
     assert.equal(sel.includeEmbed, true);
+
+    // CPU-only hardware strictly enforces <= 1024 MB ceiling even if higher budget is requested
+    const selCpuCap = selectProfileForHardware(
+      {
+        webgpuAvailable: false,
+        optimalWasmThreads: 4,
+        deviceMemoryGB: 8,
+        storageQuotaMB: 4096,
+        storageUsageMB: 512,
+      },
+      { maxClientModelBudgetMB: 4096, enableSemanticLinking: true }
+    );
+    assert.equal(selCpuCap.budgetMB, CLIENT_CACHE_CPU_CEILING_MB);
+    assert.equal(selCpuCap.effectiveCeilingMB, 1024);
+    assert.ok(selCpuCap.approxTotalBytes <= cpuCeilingBytes);
 
     const selFp32 = selectProfileForHardware(
       {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OOSAI-Lite Clinical Voice Dictation",
-  "version": "1.4.2",
+  "version": "2.0.0",
   "description": "Offline zero-GPU in-browser voice typing and dictation panel for hospital intranet EMR and radiology apps. Zero audio leaves the browser.",
   "browser_specific_settings": {
     "gecko": {
