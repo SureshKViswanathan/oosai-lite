@@ -18,6 +18,7 @@ import {
 import { ExtensionMicEngine, classifySttError } from './micEngine.js';
 
 const DEFAULT_STT_MODEL_ID = 'Xenova/whisper-base.en';
+const DEFAULT_STREAM_MODEL_ID = 'csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26';
 const NLP_IDLE_TIMEOUT_MS = 240_000; // 4 minutes idle -> terminate nlpWorker to free OS WASM RAM
 const DEFAULT_DISPOSE_TIMEOUT_MS = 2500;
 const MIC_WARMUP_EVENT_DEFER_MS = 20;
@@ -67,7 +68,7 @@ function forwardDownloadProgress(workerName, data) {
   }).catch(() => {});
 
   if (
-    workerName === 'stt' &&
+    (workerName === 'stt' || workerName === 'stream') &&
     activeMicWarmup &&
     micEngine.sessionId === activeMicWarmup.sessionId
   ) {
@@ -329,14 +330,36 @@ async function ensureSttInitialized(backendUrl, options = {}, { force = false } 
 async function handleSwitchStt(msg = {}) {
   const cleanBackend = String(msg.backendUrl || '').replace(/\/+$/, '');
   const nextModelId = msg.modelId || DEFAULT_STT_MODEL_ID;
+  const streamingOnly = Boolean(msg.streamingOnly);
+  const enableLiveStreaming = Boolean(msg.enableLiveStreaming && canSpawnStreamWorker());
+  const nextStreamModelId = msg.streamModelId || DEFAULT_STREAM_MODEL_ID;
   const nextPinnedModelIds =
     Array.isArray(msg.pinnedModelIds) && msg.pinnedModelIds.length > 0
-      ? Array.from(new Set([nextModelId, ...msg.pinnedModelIds].filter(Boolean)))
-      : Array.from(new Set([nextModelId, 'onnx-community/silero-vad'].filter(Boolean)));
+      ? Array.from(
+          new Set(
+            [
+              ...(streamingOnly ? [] : [nextModelId]),
+              ...(enableLiveStreaming ? [nextStreamModelId] : []),
+              ...msg.pinnedModelIds,
+            ].filter(Boolean)
+          )
+        )
+      : Array.from(
+          new Set(
+            [
+              ...(streamingOnly ? [] : [nextModelId]),
+              ...(enableLiveStreaming ? [nextStreamModelId] : []),
+              'onnx-community/silero-vad',
+            ].filter(Boolean)
+          )
+        );
 
   const disposeRes = await disposeSttWorkerPipeline({
     forceTerminateIfBusy: msg.forceTerminateIfBusy !== false,
   });
+  if (!enableLiveStreaming) {
+    await disposeStreamWorkerPipeline({ forceTerminateIfBusy: true }).catch(() => {});
+  }
   ensureSttWorker();
 
   const clearRes = await callSttWorker('CLEAR_INACTIVE', {
@@ -348,6 +371,50 @@ async function handleSwitchStt(msg = {}) {
   const evictedModels = Array.isArray(clearRes?.removedModels) ? [...clearRes.removedModels] : [];
 
   try {
+    let streamInitRes = null;
+    if (enableLiveStreaming) {
+      try {
+        streamInitRes = await ensureStreamInitialized(
+          cleanBackend,
+          {
+            streamModelId: nextStreamModelId,
+            streamVariant: msg.streamVariant || 'cpu-int8',
+            budgetMB: msg.budgetMB,
+            pinnedModelIds: nextPinnedModelIds,
+            skipCache: Boolean(msg.skipCache),
+            hotwords: msg.hotwords,
+          },
+          { force: streamingOnly }
+        );
+      } catch (streamErr) {
+        if (streamingOnly) {
+          throw streamErr;
+        }
+        // Non-fatal in hybrid/Whisper profiles if server hasn't provisioned Zipformer yet
+      }
+    }
+
+    if (streamingOnly) {
+      return {
+        ok: true,
+        terminatedWorker: Boolean(disposeRes.terminatedWorker),
+        ...lastSttRuntimeInfo,
+        sttReady: false,
+        modelId: streamInitRes?.modelId || nextStreamModelId,
+        variantKey: streamInitRes?.variantKey || 'cpu-int8',
+        runtimeBackend: 'wasm',
+        sttThreads: 1,
+        engine: streamInitRes?.engine || 'sherpa-zipformer-wasm',
+        degradedFromWebGpu: false,
+        degradedReason: null,
+        streamReady: Boolean(streamInitRes?.streamReady),
+        streamModelId: streamInitRes?.modelId || nextStreamModelId,
+        streamingOnly: true,
+        evictedBytes,
+        evictedModels,
+      };
+    }
+
     const initRes = await ensureSttInitialized(
       cleanBackend,
       {
@@ -380,6 +447,8 @@ async function handleSwitchStt(msg = {}) {
       terminatedWorker: Boolean(disposeRes.terminatedWorker),
       ...lastSttRuntimeInfo,
       ...initRes,
+      streamReady: Boolean(lastStreamRuntimeInfo.streamReady),
+      streamModelId: lastStreamRuntimeInfo.streamReady ? lastStreamRuntimeInfo.modelId : null,
       evictedBytes,
       evictedModels,
     };
@@ -397,7 +466,31 @@ async function handleSwitchStt(msg = {}) {
 }
 
 async function transcribeViaSttWorker(float32Pcm, backendUrl, options = {}) {
-  await ensureSttInitialized(backendUrl, options);
+  try {
+    await ensureSttInitialized(backendUrl, options);
+  } catch (err) {
+    // If the hospital only provisioned streaming-cpu (Zipformer only, no Whisper on disk),
+    // fall back cleanly to streamWorker single-shot transcription for Smart Fill / WAV import!
+    if (
+      (err?.code === 'MODEL_NOT_FOUND' || options?.streamingOnly) &&
+      canSpawnStreamWorker() &&
+      lastStreamRuntimeInfo.streamReady
+    ) {
+      const { view, transfer } = prepareTransferableFloat32(float32Pcm);
+      return callStreamWorker(
+        'TRANSCRIBE_PCM',
+        {
+          pcm: view,
+          backendUrl: String(backendUrl || '').replace(/\/+$/, ''),
+          modelId: lastStreamRuntimeInfo.modelId || DEFAULT_STREAM_MODEL_ID,
+          budgetMB: options.budgetMB,
+          pinnedModelIds: options.pinnedModelIds,
+        },
+        transfer
+      );
+    }
+    throw err;
+  }
   const { view, transfer } = prepareTransferableFloat32(float32Pcm);
   const result = await callSttWorker(
     'TRANSCRIBE',
@@ -632,6 +725,189 @@ async function ensureNlpInitialized(options = {}, { force = false, allowOfflineF
   return task;
 }
 
+// ---------------- Persistent Streaming Zipformer Dedicated Worker ----------------
+let streamWorker = null;
+let streamWorkerFactory = null;
+const streamPending = new Map();
+let streamInitKey = '';
+let streamInitPromise = null;
+let streamInitPromiseKey = '';
+let lastStreamRuntimeInfo = {
+  streamReady: false,
+  modelId: DEFAULT_STREAM_MODEL_ID,
+  variantKey: 'cpu-int8',
+  runtimeBackend: 'wasm',
+  engine: '',
+  hotwordCount: 0,
+};
+
+function canSpawnStreamWorker() {
+  return typeof streamWorkerFactory === 'function' || typeof Worker !== 'undefined';
+}
+
+function resetStreamWorkerState(err) {
+  if (streamWorker) {
+    try { streamWorker.terminate(); } catch {}
+    streamWorker = null;
+  }
+  streamInitKey = '';
+  streamInitPromise = null;
+  streamInitPromiseKey = '';
+  lastStreamRuntimeInfo = {
+    ...lastStreamRuntimeInfo,
+    streamReady: false,
+    engine: '',
+  };
+  for (const [, entry] of streamPending) {
+    entry.reject(err || new Error('streamWorker crashed or terminated'));
+  }
+  streamPending.clear();
+}
+
+function ensureStreamWorker() {
+  if (streamWorker) return streamWorker;
+  const workerUrl = resolveExtensionWorkerUrl('workers/streamWorker.js');
+  const worker =
+    typeof streamWorkerFactory === 'function'
+      ? streamWorkerFactory(workerUrl)
+      : new Worker(workerUrl, { type: 'module' });
+
+  worker.addEventListener('message', (event) => {
+    const data = event?.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'PROGRESS') {
+      forwardDownloadProgress('stream', data);
+      return;
+    }
+    const pending = streamPending.get(data.id);
+    if (!pending) return;
+    streamPending.delete(data.id);
+    if (data.ok) {
+      pending.resolve(data.result);
+    } else {
+      const err = new Error(data.error || 'streamWorker error');
+      if (data.code) err.code = data.code;
+      pending.reject(err);
+    }
+  });
+
+  worker.addEventListener('error', (event) => {
+    resetStreamWorkerState(new Error(event?.message || 'streamWorker error'));
+  });
+  worker.addEventListener('messageerror', () => {
+    resetStreamWorkerState(new Error('streamWorker messageerror'));
+  });
+
+  streamWorker = worker;
+  return worker;
+}
+
+function callStreamWorker(op, payload = {}, transfer = []) {
+  const worker = ensureStreamWorker();
+  const id = `str-${++reqSeq}`;
+  return new Promise((resolve, reject) => {
+    streamPending.set(id, { resolve, reject });
+    try {
+      worker.postMessage({ id, op, payload }, transfer);
+    } catch (err) {
+      streamPending.delete(id);
+      reject(err);
+    }
+  });
+}
+
+async function disposeStreamWorkerPipeline({ forceTerminateIfBusy = true } = {}) {
+  if (!streamWorker) {
+    streamInitKey = '';
+    streamInitPromise = null;
+    streamInitPromiseKey = '';
+    lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, streamReady: false, engine: '' };
+    return { disposed: true, terminatedWorker: false };
+  }
+  if (forceTerminateIfBusy && streamPending.size > 0) {
+    resetStreamWorkerState(new Error('streamWorker reset'));
+    return { disposed: true, terminatedWorker: true };
+  }
+  try {
+    await Promise.race([
+      callStreamWorker('DISPOSE'),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('streamWorker DISPOSE timed out')), 1500)),
+    ]);
+    streamInitKey = '';
+    streamInitPromise = null;
+    streamInitPromiseKey = '';
+    lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, streamReady: false, engine: '' };
+    return { disposed: true, terminatedWorker: false };
+  } catch (err) {
+    resetStreamWorkerState(err);
+    return { disposed: true, terminatedWorker: true };
+  }
+}
+
+async function ensureStreamInitialized(backendUrl, options = {}, { force = false } = {}) {
+  const cleanBackend = String(backendUrl || '').replace(/\/+$/, '');
+  const initPayload = {
+    backendUrl: cleanBackend,
+    modelId: options.streamModelId || options.modelId || DEFAULT_STREAM_MODEL_ID,
+    variantKey: options.streamVariant || options.variantKey || 'cpu-int8',
+    budgetMB: options.budgetMB,
+    pinnedModelIds: options.pinnedModelIds,
+    skipCache: Boolean(options.skipCache),
+    hotwords: Array.isArray(options.hotwords) ? options.hotwords : undefined,
+    beamSize: options.beamSize,
+    contextScore: options.contextScore,
+  };
+  const key = JSON.stringify({
+    backendUrl: cleanBackend,
+    modelId: initPayload.modelId,
+    variantKey: initPayload.variantKey,
+  });
+
+  if (!force && streamInitKey === key && lastStreamRuntimeInfo.streamReady) {
+    if (Array.isArray(initPayload.hotwords)) {
+      callStreamWorker('UPDATE_HOTWORDS', {
+        hotwords: initPayload.hotwords,
+        beamSize: initPayload.beamSize,
+        contextScore: initPayload.contextScore,
+      }).catch(() => {});
+    }
+    return lastStreamRuntimeInfo;
+  }
+  if (!force && streamInitPromise && streamInitPromiseKey === key) {
+    return streamInitPromise;
+  }
+
+  const task = (async () => {
+    try {
+      const res = await callStreamWorker('INIT', initPayload);
+      streamInitKey = key;
+      lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, ...res, streamReady: true };
+      return res;
+    } catch (err) {
+      if (!initPayload.skipCache && cleanBackend && !isNonRetriableInitError(err)) {
+        try {
+          const retryRes = await callStreamWorker('INIT', { ...initPayload, skipCache: true });
+          streamInitKey = key;
+          lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, ...retryRes, streamReady: true };
+          return retryRes;
+        } catch {
+          throw err;
+        }
+      }
+      throw err;
+    }
+  })().finally(() => {
+    if (streamInitPromise === task) {
+      streamInitPromise = null;
+      streamInitPromiseKey = '';
+    }
+  });
+
+  streamInitPromise = task;
+  streamInitPromiseKey = key;
+  return task;
+}
+
 // ---------------- Live Mic Engine ----------------
 const micEngine = new ExtensionMicEngine(
   (evt) => {
@@ -643,6 +919,38 @@ const micEngine = new ExtensionMicEngine(
     onTranscribeTimeout: async () => {
       await disposeSttWorkerPipeline({ forceTerminateIfBusy: true });
     },
+    streamStart: async ({ utteranceId, hotwords, beamSize, contextScore } = {}) => {
+      if (!lastStreamRuntimeInfo.streamReady && streamInitPromise) {
+        await streamInitPromise;
+      }
+      return callStreamWorker('START_STREAM', { utteranceId, hotwords, beamSize, contextScore });
+    },
+    streamFeedPcm: async (pcm, opts = {}) => {
+      if (!lastStreamRuntimeInfo.streamReady) {
+        if (streamInitPromise) {
+          await streamInitPromise;
+        } else {
+          await ensureStreamInitialized(opts.backendUrl, opts);
+        }
+      }
+      const { view, transfer } = prepareTransferableFloat32(pcm);
+      return callStreamWorker(
+        'FEED_PCM',
+        { pcm: view, utteranceId: opts.utteranceId },
+        transfer
+      );
+    },
+    streamFlush: async ({ utteranceId, tailSilenceSec, resetAfter } = {}) => {
+      if (!lastStreamRuntimeInfo.streamReady && streamInitPromise) {
+        await streamInitPromise;
+      }
+      return callStreamWorker('FLUSH_UTTERANCE', { utteranceId, tailSilenceSec, resetAfter });
+    },
+    streamReset: async (utteranceId = 0) => {
+      if (!streamWorker) return { ok: true };
+      return callStreamWorker('RESET_STREAM', { utteranceId }).catch(() => ({ ok: true }));
+    },
+    getStreamRuntimeInfo: () => lastStreamRuntimeInfo,
   }
 );
 
@@ -783,15 +1091,59 @@ async function handleOffscreenControlMessage(msg) {
       ...sttStatus,
       degradedReason: sttStatus?.degradedReason ?? lastSttRuntimeInfo.degradedReason ?? null,
     };
+    const streamStatus = streamWorker
+      ? await callStreamWorker('STATUS').catch(() => lastStreamRuntimeInfo)
+      : lastStreamRuntimeInfo;
+    if (streamStatus && typeof streamStatus === 'object') {
+      lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, ...streamStatus };
+    }
     return {
       ok: true,
       ...lastSttRuntimeInfo,
+      streamReady: Boolean(lastStreamRuntimeInfo.streamReady),
+      streamModelId: lastStreamRuntimeInfo.modelId,
+      streamEngine: lastStreamRuntimeInfo.engine || '',
+      streamHotwordCount: Number(lastStreamRuntimeInfo.hotwordCount || 0),
       micActive: Boolean(micEngine.mediaStream),
       nlpWorkerAlive: Boolean(nlpWorker),
     };
   }
 
   if (msg.type === 'OFFSCREEN_WARMUP_STT') {
+    const wantStream = Boolean(msg.enableLiveStreaming && canSpawnStreamWorker());
+    const streamingOnly = Boolean(msg.streamingOnly);
+    let streamRes = null;
+    if (wantStream) {
+      streamRes = await ensureStreamInitialized(
+        msg.backendUrl,
+        {
+          streamModelId: msg.streamModelId || DEFAULT_STREAM_MODEL_ID,
+          streamVariant: msg.streamVariant || 'cpu-int8',
+          budgetMB: msg.budgetMB,
+          pinnedModelIds: msg.pinnedModelIds,
+          skipCache: msg.skipCache,
+          hotwords: msg.hotwords,
+        },
+        { force: false }
+      ).catch((err) => {
+        if (streamingOnly) throw err;
+        return null;
+      });
+    }
+    if (streamingOnly) {
+      return {
+        ok: true,
+        ...lastSttRuntimeInfo,
+        sttReady: false,
+        modelId: streamRes?.modelId || msg.streamModelId || DEFAULT_STREAM_MODEL_ID,
+        runtimeBackend: 'wasm',
+        sttThreads: 1,
+        crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
+        streamReady: Boolean(streamRes?.streamReady),
+        streamModelId: streamRes?.modelId || DEFAULT_STREAM_MODEL_ID,
+        streamingOnly: true,
+      };
+    }
     const res = await ensureSttInitialized(
       msg.backendUrl,
       {
@@ -806,13 +1158,38 @@ async function handleOffscreenControlMessage(msg) {
       },
       { force: true }
     );
-    return { ok: true, ...res };
+    return {
+      ok: true,
+      ...res,
+      streamReady: Boolean(lastStreamRuntimeInfo.streamReady),
+      streamModelId: lastStreamRuntimeInfo.streamReady ? lastStreamRuntimeInfo.modelId : null,
+    };
+  }
+
+  if (msg.type === 'OFFSCREEN_UPDATE_STREAM_HOTWORDS') {
+    const nextHotwords = Array.isArray(msg.hotwords) ? msg.hotwords : [];
+    micEngine.updateStreamHotwords(nextHotwords);
+    if (!streamWorker || !lastStreamRuntimeInfo.streamReady) {
+      return { ok: true, updated: false };
+    }
+    const res = await callStreamWorker('UPDATE_HOTWORDS', {
+      hotwords: nextHotwords,
+      beamSize: msg.beamSize,
+      contextScore: msg.contextScore,
+    }).catch(() => ({ ok: false }));
+    if (res?.ok && res.hotwordCount !== undefined) {
+      lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, hotwordCount: res.hotwordCount };
+    }
+    return { ok: true, updated: Boolean(res?.ok), hotwordCount: Number(res?.hotwordCount || 0) };
   }
 
   if (msg.type === 'OFFSCREEN_DISPOSE_STT') {
     const res = await disposeSttWorkerPipeline({
       forceTerminateIfBusy: msg.forceTerminateIfBusy !== false,
     });
+    if (msg.includeStream !== false) {
+      await disposeStreamWorkerPipeline({ forceTerminateIfBusy: true }).catch(() => {});
+    }
     return { ok: true, ...lastSttRuntimeInfo, ...res };
   }
 
@@ -858,13 +1235,17 @@ async function handleOffscreenControlMessage(msg) {
 
   if (msg.type === 'OFFSCREEN_CANCEL_DOWNLOAD') {
     const sttRes = await callSttWorker('CANCEL_DOWNLOAD').catch(() => ({ cancelled: false }));
+    const streamRes = streamWorker
+      ? await callStreamWorker('CANCEL_DOWNLOAD').catch(() => ({ cancelled: false }))
+      : { cancelled: false };
     const nlpRes = nlpWorker
       ? await runNlpOp('CANCEL_DOWNLOAD').catch(() => ({ cancelled: false }))
       : { cancelled: false };
     return {
       ok: true,
-      cancelled: Boolean(sttRes?.cancelled || nlpRes?.cancelled),
+      cancelled: Boolean(sttRes?.cancelled || streamRes?.cancelled || nlpRes?.cancelled),
       sttCancelled: Boolean(sttRes?.cancelled),
+      streamCancelled: Boolean(streamRes?.cancelled),
       nlpCancelled: Boolean(nlpRes?.cancelled),
     };
   }
@@ -980,6 +1361,15 @@ async function handleOffscreenControlMessage(msg) {
     const targetModelId = msg.modelId || DEFAULT_STT_MODEL_ID;
     const cleanBackend = String(msg.backendUrl || '').replace(/\/+$/, '');
     const warmupSessionId = msg.sessionId || `sess-${Date.now()}`;
+    const wantLiveStream = Boolean(
+      msg.enableLiveStreaming === true &&
+        msg.mode !== 'smart-fill' &&
+        canSpawnStreamWorker()
+    );
+    const streamingOnly = Boolean(msg.streamingOnly);
+    const wantPolishOnPause = Boolean(wantLiveStream && !streamingOnly && msg.enableWhisperPolishOnPause !== false);
+    const targetStreamModelId = msg.streamModelId || DEFAULT_STREAM_MODEL_ID;
+
     const initOpts = {
       modelId: targetModelId,
       variantKey: msg.variantKey || null,
@@ -989,12 +1379,48 @@ async function handleOffscreenControlMessage(msg) {
       pinnedModelIds: msg.pinnedModelIds,
       skipCache: Boolean(msg.skipCache),
     };
+    const streamOpts = {
+      streamModelId: targetStreamModelId,
+      streamVariant: msg.streamVariant || 'cpu-int8',
+      budgetMB: msg.budgetMB,
+      pinnedModelIds: msg.pinnedModelIds,
+      skipCache: Boolean(msg.skipCache),
+      hotwords: Array.isArray(msg.hotwords) ? msg.hotwords : [],
+    };
     const targetKey = buildSttInitKey(cleanBackend, initOpts);
-    const alreadyReady = Boolean(sttInitKey === targetKey && lastSttRuntimeInfo.sttReady);
+    const sttAlreadyReady = Boolean(sttInitKey === targetKey && lastSttRuntimeInfo.sttReady);
+    const streamTargetKey = JSON.stringify({
+      backendUrl: cleanBackend,
+      modelId: targetStreamModelId,
+      variantKey: streamOpts.streamVariant,
+    });
+    const streamAlreadyReady = Boolean(wantLiveStream && streamInitKey === streamTargetKey && lastStreamRuntimeInfo.streamReady);
 
-    let warmupResult = alreadyReady ? lastSttRuntimeInfo : null;
+    const buildStreamReadyPayload = (stRt) => {
+      const hasWhisper = Boolean(
+        !streamingOnly && lastSttRuntimeInfo.sttReady && !String(lastSttRuntimeInfo.modelId || '').includes('zipformer')
+      );
+      return {
+        modelId: hasWhisper ? lastSttRuntimeInfo.modelId : stRt?.modelId || targetStreamModelId,
+        runtimeBackend: hasWhisper ? lastSttRuntimeInfo.runtimeBackend || 'wasm' : 'wasm',
+        sttThreads: hasWhisper ? Number(lastSttRuntimeInfo.sttThreads || 1) : 1,
+        degradedFromWebGpu: hasWhisper ? Boolean(lastSttRuntimeInfo.degradedFromWebGpu) : false,
+        degradedReason: hasWhisper ? (lastSttRuntimeInfo.degradedReason ?? null) : null,
+        streaming: true,
+        streamReady: true,
+        streamModelId: stRt?.modelId || targetStreamModelId,
+        whisperReady: hasWhisper,
+      };
+    };
+
+    const primaryAlreadyReady = wantLiveStream ? streamAlreadyReady : sttAlreadyReady;
+    let warmupResult = primaryAlreadyReady
+      ? wantLiveStream
+        ? buildStreamReadyPayload(lastStreamRuntimeInfo)
+        : lastSttRuntimeInfo
+      : null;
     let warmupError = null;
-    let warmupDone = alreadyReady;
+    let warmupDone = primaryAlreadyReady;
     let micStartConfirmed = false;
 
     const emitWarmupTerminal = () => {
@@ -1006,23 +1432,86 @@ async function handleOffscreenControlMessage(msg) {
           sessionId: warmupSessionId,
           code: classified.code,
           error: classified.error,
-          modelId: targetModelId,
+          modelId: wantLiveStream && streamingOnly ? targetStreamModelId : targetModelId,
         });
       } else {
+        if (micEngine._emittedSttReadyForSession) return;
         const rt = warmupResult || lastSttRuntimeInfo;
         micEngine.emitSttReady({
           sessionId: warmupSessionId,
-          modelId: rt?.modelId || targetModelId,
+          modelId: rt?.modelId || (wantLiveStream ? targetStreamModelId : targetModelId),
           runtimeBackend: rt?.runtimeBackend || 'wasm',
           sttThreads: rt?.sttThreads ?? 1,
           degradedFromWebGpu: Boolean(rt?.degradedFromWebGpu),
           degradedReason: rt?.degradedReason ?? null,
+          streaming: Boolean(wantLiveStream && lastStreamRuntimeInfo.streamReady),
+          streamReady: Boolean(lastStreamRuntimeInfo.streamReady),
+          streamModelId: lastStreamRuntimeInfo.streamReady ? lastStreamRuntimeInfo.modelId : undefined,
+          whisperReady:
+            rt?.whisperReady !== undefined
+              ? Boolean(rt.whisperReady)
+              : Boolean(lastSttRuntimeInfo.sttReady && !String(lastSttRuntimeInfo.modelId || '').includes('zipformer')),
         });
       }
     };
 
-    // Kick off non-blocking ensureSttInitialized() in parallel with mic start!
-    if (!alreadyReady) {
+    if (wantLiveStream) {
+      if (!streamAlreadyReady) {
+        ensureStreamInitialized(cleanBackend, streamOpts).then(
+          (stRt) => {
+            warmupResult = buildStreamReadyPayload(stRt);
+            warmupDone = true;
+            if (activeMicWarmup?.sessionId === warmupSessionId) activeMicWarmup = null;
+            micEngine.notifyStreamReady(stRt);
+            emitWarmupTerminal();
+            // Warm up background Whisper polish silently AFTER Zipformer is live!
+            if (wantPolishOnPause && !sttAlreadyReady) {
+              ensureSttInitialized(cleanBackend, initOpts).catch(() => {});
+            }
+          },
+          (streamErr) => {
+            if (streamingOnly) {
+              warmupError = streamErr;
+              warmupDone = true;
+              if (activeMicWarmup?.sessionId === warmupSessionId) activeMicWarmup = null;
+              emitWarmupTerminal();
+              return;
+            }
+            // Transparent fallback to low-latency Whisper if server hasn't provisioned Zipformer yet!
+            micEngine.notifyStreamFallback();
+            if (sttAlreadyReady) {
+              warmupResult = lastSttRuntimeInfo;
+              warmupDone = true;
+              if (activeMicWarmup?.sessionId === warmupSessionId) activeMicWarmup = null;
+              emitWarmupTerminal();
+            } else {
+              ensureSttInitialized(cleanBackend, initOpts).then(
+                (rt) => {
+                  warmupResult = rt;
+                  warmupDone = true;
+                  if (activeMicWarmup?.sessionId === warmupSessionId) activeMicWarmup = null;
+                  emitWarmupTerminal();
+                },
+                (sttErr) => {
+                  warmupError = sttErr;
+                  warmupDone = true;
+                  if (activeMicWarmup?.sessionId === warmupSessionId) activeMicWarmup = null;
+                  emitWarmupTerminal();
+                }
+              );
+            }
+          }
+        );
+      } else {
+        // Refresh hotwords immediately and warm up background polish if needed
+        if (streamOpts.hotwords.length > 0) {
+          callStreamWorker('UPDATE_HOTWORDS', { hotwords: streamOpts.hotwords }).catch(() => {});
+        }
+        if (wantPolishOnPause && !sttAlreadyReady) {
+          ensureSttInitialized(cleanBackend, initOpts).catch(() => {});
+        }
+      }
+    } else if (!sttAlreadyReady) {
       ensureSttInitialized(cleanBackend, initOpts).then(
         (rt) => {
           warmupResult = rt;
@@ -1054,6 +1543,10 @@ async function handleOffscreenControlMessage(msg) {
       micProfile: msg.micProfile,
       initialPrompt: msg.initialPrompt,
       handsFree: Boolean(msg.handsFree),
+      streamingEnabled: wantLiveStream,
+      polishOnPause: wantPolishOnPause,
+      streamModelId: targetStreamModelId,
+      hotwords: streamOpts.hotwords,
     });
 
     if (res?.ok) {
@@ -1066,12 +1559,12 @@ async function handleOffscreenControlMessage(msg) {
         } else {
           activeMicWarmup = {
             sessionId: warmupSessionId,
-            modelId: targetModelId,
+            modelId: wantLiveStream ? targetStreamModelId : targetModelId,
             startedAt: Date.now(),
           };
           micEngine.emitSttLoading({
             sessionId: warmupSessionId,
-            modelId: targetModelId,
+            modelId: wantLiveStream ? targetStreamModelId : targetModelId,
             pct: 0,
             phase: 'loading',
           });
@@ -1083,6 +1576,7 @@ async function handleOffscreenControlMessage(msg) {
     return {
       ...res,
       sttLoading: Boolean(res?.ok && !warmupDone),
+      streaming: Boolean(wantLiveStream && !micEngine._streamFallbackActive),
     };
   }
 
@@ -1158,12 +1652,18 @@ extApi?.runtime?.onMessage?.addListener((msg, sender, sendResponse) => {
 
 export function _configureOffscreenForTesting({
   workerFactory,
+  streamWorkerFactory: customStreamFactory,
   warmupDeferMs,
 } = {}) {
   if (typeof workerFactory === 'function') {
     sttWorkerFactory = workerFactory;
   } else if (workerFactory === null) {
     sttWorkerFactory = (workerUrl) => new Worker(workerUrl, { type: 'module' });
+  }
+  if (typeof customStreamFactory === 'function') {
+    streamWorkerFactory = customStreamFactory;
+  } else if (customStreamFactory === null) {
+    streamWorkerFactory = null;
   }
   if (warmupDeferMs !== undefined) {
     micWarmupEventDeferMs = Number(warmupDeferMs);
@@ -1173,6 +1673,7 @@ export function _configureOffscreenForTesting({
 export function _resetOffscreenStateForTesting() {
   activeMicWarmup = null;
   resetSttWorkerState(new Error('test reset'));
+  resetStreamWorkerState(new Error('test reset'));
   lastSttRuntimeInfo = {
     sttReady: false,
     modelId: DEFAULT_STT_MODEL_ID,
@@ -1184,6 +1685,14 @@ export function _resetOffscreenStateForTesting() {
     variantKey: null,
     crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
     sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined',
+  };
+  lastStreamRuntimeInfo = {
+    streamReady: false,
+    modelId: DEFAULT_STREAM_MODEL_ID,
+    variantKey: 'cpu-int8',
+    runtimeBackend: 'wasm',
+    engine: '',
+    hotwordCount: 0,
   };
   micWarmupEventDeferMs = MIC_WARMUP_EVENT_DEFER_MS;
 }

@@ -84,7 +84,7 @@ chmod 600 .env
 Review optional settings in `.env`:
 - `OOSAI_IMAGE_TAG=latest` (or pin a specific build tag such as `v1.2.0-build.4`)
 - `OOSAI_PORT=8787` (and `OOSAI_BIND_IP=0.0.0.0`, or `127.0.0.1` if fronted by Nginx/Caddy TLS)
-- `OOSAI_AUTO_PROVISION_MODELS=standard` (`standard` ~320 MB recommended, `lite` ~145 MB, `pro` ~1.9 GB, `all` ~3.0 GB, or `off` for air-gapped servers)
+- `OOSAI_AUTO_PROVISION_MODELS=standard` (`standard` ~380 MB recommended, `streaming-hybrid` ~215 MB, `streaming-cpu` ~140 MB, `lite` ~215 MB, `pro` ~2.0 GB, `all` ~3.1 GB, or `off` for air-gapped servers)
 - `OOSAI_TRUST_PROXY=off` (behind host Nginx/Caddy/Traefik on Docker's default bridge network, set `intranet` or the Docker bridge gateway/proxy IP — do **not** use `loopback` under bridge networking because the peer socket IP is the bridge gateway, not `127.0.0.1`)
 
 ### Step 3: Pull & Start

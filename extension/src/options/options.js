@@ -4,6 +4,7 @@ import { validateCandidatePair } from '../../../shared/phiScrubber.js';
 import { domainToMatchPatterns, normalizeAllowedDomainsList } from '../../../shared/networkGuard.js';
 import {
   CLIENT_CACHE_BYTES_PER_MB,
+  DEFAULT_STREAMING_MODEL_ID,
   MODEL_PROFILES,
   getFilesForVariant,
 } from '../../../shared/modelCatalog.js';
@@ -28,6 +29,7 @@ function setMsg(id, text, isErr = false) {
 function formatSttModelShortName(modelId) {
   const s = String(modelId || '');
   if (!s) return 'None';
+  if (s.includes('zipformer')) return 'Sherpa Zipformer Live';
   if (s.includes('whisper-large-v3-turbo')) return 'Whisper Large v3 Turbo';
   if (s.includes('whisper-small')) return 'Whisper Small';
   if (s.includes('moonshine-base')) return 'Moonshine Base';
@@ -59,16 +61,24 @@ function isWeakOrIntegratedGpu(hw = {}) {
 function renderLoadedModelBadge(loadedInfo = null) {
   const badge = $('loadedModelBadge');
   if (!badge) return;
-  if (!loadedInfo || !loadedInfo.sttReady || !loadedInfo.modelId) {
+  const hasStream = Boolean(loadedInfo?.streamReady);
+  const hasStt = Boolean(loadedInfo?.sttReady && loadedInfo?.modelId);
+  if (!hasStt && !hasStream) {
     badge.textContent = 'Currently Loaded in Memory: Not loaded yet';
     badge.className = 'pill pill-loaded idle';
+    return;
+  }
+  if (hasStream && (!hasStt || String(loadedInfo.modelId).includes('zipformer'))) {
+    badge.textContent = 'Currently Loaded in Memory: Sherpa Zipformer Live (CPU WASM)';
+    badge.className = 'pill pill-loaded';
     return;
   }
   const name = formatSttModelShortName(loadedInfo.modelId);
   const backend = loadedInfo.runtimeBackend === 'webgpu' ? 'WebGPU' : 'CPU WASM';
   const threads = Number(loadedInfo.sttThreads || 1);
   const threadMeta = loadedInfo.runtimeBackend === 'webgpu' ? '' : `, ${threads} thread${threads === 1 ? '' : 's'}`;
-  badge.textContent = `Currently Loaded in Memory: ${name} (${backend}${threadMeta})`;
+  const streamPrefix = hasStream ? 'Live Stream + ' : '';
+  badge.textContent = `Currently Loaded in Memory: ${streamPrefix}${name} (${backend}${threadMeta})`;
   badge.className = 'pill pill-loaded';
 }
 
@@ -418,6 +428,7 @@ function computeProjectedSelection({
   modelProfile,
   whisperModel,
   nerModel,
+  enableLiveStreaming,
   enableMedicalExtraction,
   enableSemanticLinking,
   budgetMB,
@@ -444,7 +455,11 @@ function computeProjectedSelection({
       ? 'cpu-q8'
       : profile.sttVariant;
 
-  const sttBytes = getFilesForVariant(sttModelId, sttVariant)?.approxBytes || 0;
+  const isStreamOnly = Boolean(profile.streamingOnly);
+  const sttBytes = isStreamOnly ? 0 : getFilesForVariant(sttModelId, sttVariant)?.approxBytes || 0;
+  const isRequiredStreamProfile = isStreamOnly || effectiveProfileId === 'streaming-hybrid';
+  const wantStream = isRequiredStreamProfile || enableLiveStreaming !== false;
+  const streamFullBytes = getFilesForVariant(DEFAULT_STREAMING_MODEL_ID, 'cpu-int8')?.approxBytes || 0;
   const vadBytes = getFilesForVariant('silero-vad')?.approxBytes || 0;
   const defaultBioNerId = 'onnx-community/biomedical-ner-all-ONNX';
   const activeNerId =
@@ -456,18 +471,51 @@ function computeProjectedSelection({
         (getFilesForVariant('catalog-vectors')?.approxBytes || 0)
       : 0;
 
-  const totalBytes = sttBytes + vadBytes + nerBytes + embedBytes;
-  const projectedMB = Math.round((totalBytes / CLIENT_CACHE_BYTES_PER_MB) * 10) / 10;
   const safeBudgetMB = clampBudgetInput(budgetMB);
+  const safeBudgetBytes = safeBudgetMB * CLIENT_CACHE_BYTES_PER_MB;
+  const streamClampedByBudget =
+    wantStream &&
+    !isRequiredStreamProfile &&
+    sttBytes + vadBytes + nerBytes <= safeBudgetBytes &&
+    sttBytes + vadBytes + nerBytes + streamFullBytes > safeBudgetBytes;
+  const streamBytes = wantStream && !streamClampedByBudget ? streamFullBytes : 0;
+
+  const totalBytes = sttBytes + streamBytes + vadBytes + nerBytes + embedBytes;
+  const projectedMB = Math.round((totalBytes / CLIENT_CACHE_BYTES_PER_MB) * 10) / 10;
   return {
     effectiveProfileId,
-    sttModelId,
+    sttModelId: isStreamOnly ? DEFAULT_STREAMING_MODEL_ID : sttModelId,
+    isStreamOnly,
+    wantStream: wantStream && !streamClampedByBudget,
+    streamClampedByBudget,
     activeNerId,
     totalBytes,
     projectedMB,
     budgetMB: safeBudgetMB,
     exceedsBudget: projectedMB > safeBudgetMB,
   };
+}
+
+function syncStreamingCheckboxesUi() {
+  const prof = $('modelProfile')?.value || 'auto';
+  const streamEl = $('enableLiveStreaming');
+  const polishEl = $('enableWhisperPolishOnPause');
+  if (!streamEl || !polishEl) return;
+  const locked = new Set(Array.isArray(lastOptionsState?.managedLockedKeys) ? lastOptionsState.managedLockedKeys : []);
+
+  if (prof === 'streaming-cpu') {
+    streamEl.checked = true;
+    streamEl.disabled = true;
+    polishEl.checked = false;
+    polishEl.disabled = true;
+  } else if (prof === 'streaming-hybrid') {
+    streamEl.checked = true;
+    streamEl.disabled = true;
+    polishEl.disabled = locked.has('enableWhisperPolishOnPause');
+  } else {
+    streamEl.disabled = locked.has('enableLiveStreaming');
+    polishEl.disabled = locked.has('enableWhisperPolishOnPause') || !streamEl.checked;
+  }
 }
 
 function updateProjectedBudgetUi() {
@@ -477,6 +525,7 @@ function updateProjectedBudgetUi() {
     modelProfile: $('modelProfile')?.value,
     whisperModel: $('whisperModel')?.value,
     nerModel: $('nerModel')?.value,
+    enableLiveStreaming: $('enableLiveStreaming')?.checked,
     enableMedicalExtraction: $('enableMedicalExtraction')?.checked,
     enableSemanticLinking: $('enableSemanticLinking')?.checked,
     budgetMB: $('maxClientModelBudgetMB')?.value,
@@ -484,6 +533,9 @@ function updateProjectedBudgetUi() {
   if (proj.exceedsBudget) {
     hintEl.textContent = `Warning: Selected models (~${proj.projectedMB.toFixed(0)} MB) exceed your ${proj.budgetMB} MB cache budget. Save will automatically clamp SapBERT / Medical-NER to stay within ${proj.budgetMB} MB.`;
     hintEl.style.color = '#b91c1c';
+  } else if (proj.streamClampedByBudget) {
+    hintEl.textContent = `Projected combined local cache footprint: ~${proj.projectedMB.toFixed(0)} MB / ${proj.budgetMB} MB (Live Zipformer streaming auto-disabled under ${proj.budgetMB} MB budget).`;
+    hintEl.style.color = '';
   } else {
     hintEl.textContent = `Projected combined local cache footprint: ~${proj.projectedMB.toFixed(0)} MB / ${proj.budgetMB} MB.`;
     hintEl.style.color = '';
@@ -497,6 +549,7 @@ function clampSelectionToBudget(prefs) {
     modelProfile: adjusted.modelProfile,
     whisperModel: adjusted.whisperModel,
     nerModel: adjusted.nerModel,
+    enableLiveStreaming: adjusted.enableLiveStreaming,
     enableMedicalExtraction: adjusted.enableMedicalExtraction,
     enableSemanticLinking: adjusted.enableSemanticLinking,
     budgetMB: adjusted.maxClientModelBudgetMB,
@@ -509,6 +562,7 @@ function clampSelectionToBudget(prefs) {
       modelProfile: adjusted.modelProfile,
       whisperModel: adjusted.whisperModel,
       nerModel: adjusted.nerModel,
+      enableLiveStreaming: adjusted.enableLiveStreaming,
       enableMedicalExtraction: adjusted.enableMedicalExtraction,
       enableSemanticLinking: adjusted.enableSemanticLinking,
       budgetMB: adjusted.maxClientModelBudgetMB,
@@ -522,6 +576,7 @@ function clampSelectionToBudget(prefs) {
       modelProfile: adjusted.modelProfile,
       whisperModel: adjusted.whisperModel,
       nerModel: adjusted.nerModel,
+      enableLiveStreaming: adjusted.enableLiveStreaming,
       enableMedicalExtraction: adjusted.enableMedicalExtraction,
       enableSemanticLinking: adjusted.enableSemanticLinking,
       budgetMB: adjusted.maxClientModelBudgetMB,
@@ -705,6 +760,8 @@ async function loadState() {
   $('nerModel').value = res.nerModel || 'auto';
   $('micProfile').value = res.micProfile || 'standard';
   $('maxClientModelBudgetMB').value = String(clampBudgetInput(res.maxClientModelBudgetMB ?? 1000));
+  $('enableLiveStreaming').checked = res.enableLiveStreaming !== false;
+  $('enableWhisperPolishOnPause').checked = res.enableWhisperPolishOnPause !== false;
   $('enableMedicalExtraction').checked = res.enableMedicalExtraction !== false;
   $('enableSemanticLinking').checked = Boolean(res.enableSemanticLinking);
   $('autoPreloadModels').checked = Boolean(res.autoPreloadModels);
@@ -719,6 +776,8 @@ async function loadState() {
     nerModel: 'nerModel',
     micProfile: 'micProfile',
     maxClientModelBudgetMB: 'maxClientModelBudgetMB',
+    enableLiveStreaming: 'enableLiveStreaming',
+    enableWhisperPolishOnPause: 'enableWhisperPolishOnPause',
     enableMedicalExtraction: 'enableMedicalExtraction',
     enableSemanticLinking: 'enableSemanticLinking',
     autoPreloadModels: 'autoPreloadModels',
@@ -749,6 +808,7 @@ async function loadState() {
   }
   renderLoadedModelBadge(res.loadedSttInfo);
   renderUpdateBanner(res.updateStatus);
+  syncStreamingCheckboxesUi();
   updateProjectedBudgetUi();
   updateGpuSpeedWarningUi();
 
@@ -804,6 +864,8 @@ for (const ctrlId of [
   'modelProfile',
   'whisperModel',
   'nerModel',
+  'enableLiveStreaming',
+  'enableWhisperPolishOnPause',
   'enableMedicalExtraction',
   'enableSemanticLinking',
   'maxClientModelBudgetMB',
@@ -811,10 +873,12 @@ for (const ctrlId of [
   const el = $(ctrlId);
   if (el) {
     el.addEventListener('change', () => {
+      syncStreamingCheckboxesUi();
       updateProjectedBudgetUi();
       updateGpuSpeedWarningUi();
     });
     el.addEventListener('input', () => {
+      syncStreamingCheckboxesUi();
       updateProjectedBudgetUi();
       updateGpuSpeedWarningUi();
     });
@@ -836,34 +900,35 @@ async function switchSttModelWithPrefs(clampedPrefs, { clampNote = '', triggerLa
       forceWebGpuRetry,
     });
     $('downloadProgressWrap')?.classList.add('hidden');
+    let finalMsg = res?.error || 'Model switch failed';
+    let isErr = !res?.ok;
     if (res?.ok) {
-      renderLoadedModelBadge({
-        sttReady: Boolean(res.sttReady ?? true),
-        modelId: res.modelId,
-        runtimeBackend: res.runtimeBackend,
-        sttThreads: res.sttThreads,
-        degradedReason: res.degradedReason,
-      });
       const evictedMB = Number(res.evictedBytes || 0) / (1024 * 1024);
       const evictedNote = evictedMB > 0.1 ? ` Freed ${evictedMB.toFixed(1)} MB from old cache.` : '';
       const degradedNote =
         res.degradedReason === 'webgpu-too-slow'
           ? ' Slow GPU detected — stepped down automatically to Standard CPU (Whisper Small).'
           : '';
-      setMsg(
-        'prefsMsg',
-        `Loaded locally: ${formatSttModelShortName(res.modelId)} (${res.runtimeBackend || 'wasm'}, ${res.sttThreads || 1} thread(s)).${evictedNote}${degradedNote}${clampNote}`,
-        false
-      );
-    } else {
-      setMsg('prefsMsg', res?.error || 'Model switch failed', true);
+      finalMsg = `Loaded locally: ${formatSttModelShortName(res.modelId)} (${res.runtimeBackend || 'wasm'}, ${res.sttThreads || 1} thread(s)).${evictedNote}${degradedNote}${clampNote}`;
     }
+    await loadState();
+    await refreshHardwareAndCache();
+    if (res?.ok) {
+      renderLoadedModelBadge({
+        sttReady: Boolean(res.sttReady),
+        streamReady: Boolean(res.streamReady),
+        streamModelId: res.streamModelId || '',
+        modelId: res.modelId,
+        runtimeBackend: res.runtimeBackend,
+        sttThreads: res.sttThreads,
+        degradedReason: res.degradedReason,
+      });
+    }
+    setMsg('prefsMsg', finalMsg, isErr);
     return res;
   } finally {
     if (saveBtn) saveBtn.disabled = false;
     if (warmBtn) warmBtn.disabled = false;
-    await loadState();
-    await refreshHardwareAndCache();
   }
 }
 
@@ -878,6 +943,8 @@ $('btnSavePrefs').onclick = async () => {
     nerModel: $('nerModel').value,
     micProfile: $('micProfile').value,
     maxClientModelBudgetMB: budgetVal,
+    enableLiveStreaming: $('enableLiveStreaming') ? $('enableLiveStreaming').checked : true,
+    enableWhisperPolishOnPause: $('enableWhisperPolishOnPause') ? $('enableWhisperPolishOnPause').checked : true,
     enableMedicalExtraction: $('enableMedicalExtraction').checked,
     enableSemanticLinking: $('enableSemanticLinking').checked,
     autoPreloadModels: $('autoPreloadModels').checked,
@@ -892,11 +959,15 @@ $('btnSavePrefs').onclick = async () => {
 
   const prevProfile = lastOptionsState?.modelProfile || 'auto';
   const prevWhisper = lastOptionsState?.whisperModelExplicit ? lastOptionsState?.whisperModel || '' : '';
-  const loadedModelId = lastOptionsState?.loadedSttInfo?.sttReady ? lastOptionsState?.loadedSttInfo?.modelId : '';
+  const prevStreaming = lastOptionsState?.enableLiveStreaming !== false;
+  const loadedInfo = lastOptionsState?.loadedSttInfo || {};
+  const loadedWhisperId = loadedInfo.sttReady ? loadedInfo.modelId || '' : '';
   const modelChanged =
     clampedPrefs.modelProfile !== prevProfile ||
     clampedPrefs.whisperModel !== prevWhisper ||
-    (Boolean(loadedModelId) && loadedModelId !== proj.sttModelId);
+    clampedPrefs.enableLiveStreaming !== prevStreaming ||
+    (!proj.isStreamOnly && Boolean(loadedWhisperId) && loadedWhisperId !== proj.sttModelId) ||
+    (proj.isStreamOnly && Boolean(loadedWhisperId));
 
   if (modelChanged) {
     await switchSttModelWithPrefs(clampedPrefs, {
@@ -906,17 +977,23 @@ $('btnSavePrefs').onclick = async () => {
     return;
   }
 
-  const res = await sendRuntimeMessage({
-    type: 'SAVE_USER_PREFS',
-    prefs: clampedPrefs,
-  });
-  setMsg(
-    'prefsMsg',
-    res?.ok ? `Preferences saved.${clampNote}` : res?.error || 'Save failed',
-    !res?.ok
-  );
-  await loadState();
-  await refreshHardwareAndCache();
+  const saveBtn = $('btnSavePrefs');
+  if (saveBtn) saveBtn.disabled = true;
+  try {
+    const res = await sendRuntimeMessage({
+      type: 'SAVE_USER_PREFS',
+      prefs: clampedPrefs,
+    });
+    await loadState();
+    await refreshHardwareAndCache();
+    setMsg(
+      'prefsMsg',
+      res?.ok ? `Preferences saved.${clampNote}` : res?.error || 'Save failed',
+      !res?.ok
+    );
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
+  }
 };
 
 $('btnWarmupModel').onclick = async () => {
@@ -928,6 +1005,8 @@ $('btnWarmupModel').onclick = async () => {
     nerModel: $('nerModel').value,
     micProfile: $('micProfile').value,
     maxClientModelBudgetMB: budgetVal,
+    enableLiveStreaming: $('enableLiveStreaming') ? $('enableLiveStreaming').checked : true,
+    enableWhisperPolishOnPause: $('enableWhisperPolishOnPause') ? $('enableWhisperPolishOnPause').checked : true,
     enableMedicalExtraction: $('enableMedicalExtraction').checked,
     enableSemanticLinking: $('enableSemanticLinking').checked,
     autoPreloadModels: $('autoPreloadModels').checked,

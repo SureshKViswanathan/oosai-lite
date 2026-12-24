@@ -181,6 +181,7 @@ function updateCacheMeter(cache, maxBudgetMB = 1000) {
 
 function formatModelLabel(modelId) {
   const s = String(modelId || 'Xenova/whisper-base.en');
+  if (s.includes('zipformer')) return 'Sherpa Zipformer Live';
   if (s.includes('whisper-large-v3-turbo')) return 'Whisper Large v3 Turbo';
   if (s.includes('whisper-small')) return 'Whisper Small';
   if (s.includes('moonshine-base')) return 'Moonshine Base';
@@ -246,16 +247,22 @@ async function refresh() {
 
   const loadedInfo = res.loadedSttInfo || {};
   const activeModelId =
-    (loadedInfo.sttReady && loadedInfo.modelId) ||
-    res.sttModel ||
-    res.modelId ||
-    res.whisperModel ||
-    'Xenova/whisper-base.en';
+    res.streamingOnly
+      ? res.streamModel || 'csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26'
+      : (loadedInfo.sttReady && loadedInfo.modelId) ||
+        res.sttModel ||
+        res.modelId ||
+        res.whisperModel ||
+        'Xenova/whisper-base.en';
   const modelLabel = formatModelLabel(activeModelId);
+  const livePrefix =
+    !res.streamingOnly && (res.enableLiveStreaming || loadedInfo.streamReady) && !String(activeModelId).includes('zipformer')
+      ? 'Live Stream + '
+      : '';
   const effectiveBackend = loadedInfo.runtimeBackend || res.runtimeBackend || 'wasm';
   const backendLbl = effectiveBackend === 'webgpu' ? 'WebGPU' : 'local';
-  const loadedTag = loadedInfo.sttReady ? ' • Loaded' : '';
-  $('modelMeta').textContent = `${modelLabel} (${backendLbl}${loadedTag}) • 0 Audio TX`;
+  const loadedTag = loadedInfo.sttReady || loadedInfo.streamReady ? ' • Loaded' : '';
+  $('modelMeta').textContent = `${livePrefix}${modelLabel} (${backendLbl}${loadedTag}) • 0 Audio TX`;
 
   const degradedReason = res.degradedReason || loadedInfo.degradedReason || null;
   const gpuWarnEl = $('gpuFallbackNotice');

@@ -32,6 +32,7 @@ import {
   CLIENT_CACHE_DEFAULT_BUDGET_MB,
   CLIENT_CACHE_HARD_CEILING_MB,
   CLIENT_CACHE_BYTES_PER_MB,
+  DEFAULT_STREAMING_MODEL_ID,
   MODEL_PROFILES,
   getFilesForVariant,
   getModelSpec,
@@ -300,6 +301,14 @@ export async function loadEffectiveConfig() {
   const enableMedicalExtraction = pickFromSources(orderedSources, 'enableMedicalExtraction', parseBooleanOpt, true);
   // Strictly opt-in (false by default)
   const enableSemanticLinking = pickFromSources(orderedSources, 'enableSemanticLinking', parseBooleanOpt, false);
+  const streamToggleSources = [managed, userPrefs, preconf, manualIt];
+  const enableLiveStreaming = pickFromSources(streamToggleSources, 'enableLiveStreaming', parseBooleanOpt, true);
+  const enableWhisperPolishOnPause = pickFromSources(
+    streamToggleSources,
+    'enableWhisperPolishOnPause',
+    parseBooleanOpt,
+    true
+  );
   const micProfile = pickFromSources(orderedSources, 'micProfile', sanitizeMicProfile, DEFAULT_MIC_PROFILE);
   const autoPreloadModels = pickFromSources(orderedSources, 'autoPreloadModels', parseBooleanOpt, false);
   const webgpuTooSlow = Boolean(userPrefs.webgpuTooSlow === true);
@@ -359,6 +368,8 @@ export async function loadEffectiveConfig() {
     nerModel,
     enableMedicalExtraction,
     enableSemanticLinking,
+    enableLiveStreaming,
+    enableWhisperPolishOnPause,
     maxClientModelBudgetMB,
     micProfile,
     autoPreloadModels,
@@ -396,7 +407,11 @@ function recomputeBudgetForSttOverride(profileSelection, normalizedCfg, resolved
     }
   }
 
-  const coreBytes = sttBytes + vadBytes + nerBytes;
+  const coreBaseBytes = sttBytes + vadBytes + nerBytes;
+  const wantStream = Boolean(normalizedCfg.enableLiveStreaming !== false);
+  const streamBytesFull = getFilesForVariant(DEFAULT_STREAMING_MODEL_ID, 'cpu-int8')?.approxBytes || 0;
+  const fitsStream = wantStream && coreBaseBytes + streamBytesFull <= budgetBytes;
+  const coreBytes = coreBaseBytes + (fitsStream ? streamBytesFull : 0);
   const embedBytes =
     (getFilesForVariant('sapbert')?.approxBytes || 0) +
     (getFilesForVariant('catalog-vectors')?.approxBytes || 0);
@@ -407,6 +422,11 @@ function recomputeBudgetForSttOverride(profileSelection, normalizedCfg, resolved
     ...profileSelection,
     sttModel: resolvedSttId,
     sttVariant,
+    streamModel: fitsStream ? DEFAULT_STREAMING_MODEL_ID : null,
+    streamVariant: fitsStream ? 'cpu-int8' : null,
+    enableLiveStreaming: fitsStream,
+    enableWhisperPolishOnPause: fitsStream && normalizedCfg.enableWhisperPolishOnPause !== false,
+    streamingOnly: false,
     nerModel,
     embedModel: fitsEmbed
       ? profileSelection.profile?.optionalEmbedModel || 'MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX'
@@ -430,6 +450,8 @@ export function resolveEffectiveSttModel(cfg = {}, hardwareProbe = {}) {
     nerModel: sanitizeNerModel(safeCfg.nerModel) || DEFAULT_NER_MODEL,
     enableMedicalExtraction: parseBooleanOpt(safeCfg.enableMedicalExtraction) ?? true,
     enableSemanticLinking: parseBooleanOpt(safeCfg.enableSemanticLinking) ?? false,
+    enableLiveStreaming: parseBooleanOpt(safeCfg.enableLiveStreaming) ?? true,
+    enableWhisperPolishOnPause: parseBooleanOpt(safeCfg.enableWhisperPolishOnPause) ?? true,
     maxClientModelBudgetMB: clampBudgetMB(safeCfg.maxClientModelBudgetMB) ?? DEFAULT_CLIENT_MODEL_BUDGET_MB,
     micProfile: sanitizeMicProfile(safeCfg.micProfile) || DEFAULT_MIC_PROFILE,
     autoPreloadModels: parseBooleanOpt(safeCfg.autoPreloadModels) ?? false,
@@ -529,6 +551,8 @@ export async function saveManualItSetup({
   nerModel,
   enableMedicalExtraction,
   enableSemanticLinking,
+  enableLiveStreaming,
+  enableWhisperPolishOnPause,
   maxClientModelBudgetMB,
   micProfile,
   autoPreloadModels,
@@ -565,6 +589,12 @@ export async function saveManualItSetup({
   }
   if (enableSemanticLinking !== undefined) {
     next.enableSemanticLinking = parseBooleanOpt(enableSemanticLinking) ?? false;
+  }
+  if (enableLiveStreaming !== undefined) {
+    next.enableLiveStreaming = parseBooleanOpt(enableLiveStreaming) ?? true;
+  }
+  if (enableWhisperPolishOnPause !== undefined) {
+    next.enableWhisperPolishOnPause = parseBooleanOpt(enableWhisperPolishOnPause) ?? true;
   }
   if (maxClientModelBudgetMB !== undefined) {
     next.maxClientModelBudgetMB = clampBudgetMB(maxClientModelBudgetMB) ?? DEFAULT_CLIENT_MODEL_BUDGET_MB;
@@ -611,6 +641,12 @@ export async function saveUserPrefs(partial = {}) {
   }
   if (partial.enableSemanticLinking !== undefined) {
     next.enableSemanticLinking = parseBooleanOpt(partial.enableSemanticLinking) ?? false;
+  }
+  if (partial.enableLiveStreaming !== undefined) {
+    next.enableLiveStreaming = parseBooleanOpt(partial.enableLiveStreaming) ?? true;
+  }
+  if (partial.enableWhisperPolishOnPause !== undefined) {
+    next.enableWhisperPolishOnPause = parseBooleanOpt(partial.enableWhisperPolishOnPause) ?? true;
   }
   if (partial.maxClientModelBudgetMB !== undefined) {
     next.maxClientModelBudgetMB = clampBudgetMB(partial.maxClientModelBudgetMB) ?? DEFAULT_CLIENT_MODEL_BUDGET_MB;

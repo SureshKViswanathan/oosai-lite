@@ -12,7 +12,7 @@
 # =============================================================================
 set -euo pipefail
 
-APP_DIR="/app"
+APP_DIR="${OOSAI_APP_DIR:-/app}"
 DATA_DIR="${OOSAI_DATA_DIR:-/var/lib/oosai-lite/db}"
 MODELS_DIR="${OOSAI_MODELS_DIR:-/var/lib/oosai-lite/models}"
 BACKUP_DIR="${OOSAI_BACKUP_DIR:-/var/backups/oosai-lite}"
@@ -70,10 +70,10 @@ case "$CMD" in
         fi
         exit 0
         ;;
-      lite|standard|standard-cpu|accent|accent-cpu|pro|pro-webgpu-fp16|pro-webgpu-fp32|all)
+      lite|streaming|streaming-hybrid|streaming-cpu|standard|standard-cpu|accent|accent-cpu|pro|pro-webgpu-fp16|pro-webgpu-fp32|all)
         ;;
       *)
-        echo "[model-init] ERROR: Invalid OOSAI_AUTO_PROVISION_MODELS='${RAW_PROFILE}'. Expected off|lite|standard|accent|pro|all." >&2
+        echo "[model-init] ERROR: Invalid OOSAI_AUTO_PROVISION_MODELS='${RAW_PROFILE}'. Expected off|lite|streaming|streaming-hybrid|streaming-cpu|standard|accent|pro|all." >&2
         exit 1
         ;;
     esac

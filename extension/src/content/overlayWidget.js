@@ -46,6 +46,8 @@ export class DictationOverlay {
     this.pendingPinProfile = null;
     this.activeRememberCandidate = null;
     this.isTranscribing = false;
+    this.isLiveStreaming = false;
+    this._polishFlashTimer = null;
   }
 
   mount() {
@@ -506,6 +508,25 @@ export class DictationOverlay {
           animation: oosaiShimmer 1.2s ease-in-out infinite;
           white-space: nowrap;
         }
+        .live-stream-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 0.04em;
+          padding: 2px 7px;
+          border-radius: 999px;
+          background: rgba(16, 185, 129, 0.18);
+          color: #6ee7b7;
+          border: 1px solid rgba(16, 185, 129, 0.48);
+          white-space: nowrap;
+        }
+        .live-stream-badge.polished {
+          background: rgba(56, 189, 248, 0.2);
+          color: #bae6fd;
+          border-color: rgba(56, 189, 248, 0.52);
+        }
 
         /* Visible Red STT Error Banner (Pill + Dictation Panel) */
         .error-banner {
@@ -863,6 +884,7 @@ export class DictationOverlay {
         <button class="pill-icon hidden" id="btnPillPause" type="button" title="Pause or resume">&#10074;&#10074;</button>
         <button class="profile-chip" id="btnProfileChip" data-testid="oosai-profile-chip" type="button" title="Switch roaming doctor profile">Guest &#9662;</button>
         <button class="spec-badge hidden" id="btnSpecialtyBadge" data-testid="oosai-specialty-badge" type="button" title="Active specialty pack (click to override for this tab)">General</button>
+        <span class="live-stream-badge hidden" id="pillLiveBadge" data-testid="oosai-live-badge" title="True word-by-word in-browser streaming active">LIVE</span>
         <span class="transcribing-badge hidden" id="pillTranscribing" data-testid="oosai-pill-transcribing">Transcribing...</span>
         <span class="pill-status" id="pillStatus">Ready</span>
         <button class="pill-icon" id="btnTogglePanel" data-testid="oosai-open-panel-btn" type="button" title="Open Dictation Panel (Alt+Shift+D)">Panel</button>
@@ -901,6 +923,7 @@ export class DictationOverlay {
       pillErrorText: this.shadow.getElementById('pillErrorText'),
       btnPillErrorSettings: this.shadow.getElementById('btnPillErrorSettings'),
       btnPillErrorDismiss: this.shadow.getElementById('btnPillErrorDismiss'),
+      pillLiveBadge: this.shadow.getElementById('pillLiveBadge'),
       pillTranscribing: this.shadow.getElementById('pillTranscribing'),
       quickFixChip: this.shadow.getElementById('quickFixChip'),
       quickFixLasa: this.shadow.getElementById('quickFixLasa'),
@@ -1128,6 +1151,50 @@ export class DictationOverlay {
 
   // ---- Live Transcription Loading / Transcribing Shimmer / Error Banner ----
 
+  setLiveStreamingActive(active, { computeMs = null } = {}) {
+    this.isLiveStreaming = Boolean(active);
+    if (!this.mounted || !this.els.pillLiveBadge) return;
+    if (this._polishFlashTimer) {
+      clearTimeout(this._polishFlashTimer);
+      this._polishFlashTimer = null;
+    }
+    this.els.pillLiveBadge.classList.remove('polished');
+    this.els.pillLiveBadge.classList.toggle('hidden', !this.isLiveStreaming);
+    if (this.isLiveStreaming) {
+      this.els.pillLiveBadge.textContent =
+        Number.isFinite(Number(computeMs)) && Number(computeMs) > 0
+          ? `LIVE ${Math.round(Number(computeMs))}ms`
+          : 'LIVE';
+    }
+  }
+
+  setLiveStreamingPreview(previewText, computeMs = null) {
+    if (!this.mounted) return;
+    this.setLiveStreamingActive(true, { computeMs });
+    const clean = String(previewText || '').trim();
+    if (!clean) return;
+    const clipped = clean.length > 34 ? `\u2026${clean.slice(clean.length - 33)}` : clean;
+    this.els.pillStatus.textContent = clipped;
+  }
+
+  flashPolishedBadge(durationMs = 1400) {
+    if (!this.mounted || !this.els.pillLiveBadge) return;
+    if (this._polishFlashTimer) clearTimeout(this._polishFlashTimer);
+    this.els.pillLiveBadge.classList.remove('hidden');
+    this.els.pillLiveBadge.classList.add('polished');
+    this.els.pillLiveBadge.textContent = 'POLISHED';
+    this._polishFlashTimer = setTimeout(() => {
+      this._polishFlashTimer = null;
+      if (!this.mounted || !this.els.pillLiveBadge) return;
+      this.els.pillLiveBadge.classList.remove('polished');
+      if (this.isLiveStreaming) {
+        this.els.pillLiveBadge.textContent = 'LIVE';
+      } else {
+        this.els.pillLiveBadge.classList.add('hidden');
+      }
+    }, durationMs);
+  }
+
   setTranscribing(active, mode = this.activeMode) {
     this.isTranscribing = Boolean(active);
     if (!this.mounted) return;
@@ -1161,18 +1228,21 @@ export class DictationOverlay {
     void modelId;
   }
 
-  setSttReady({ degradedReason = null } = {}) {
+  setSttReady({ degradedReason = null, streaming = false } = {}) {
     if (!this.mounted) return;
     this.clearErrorBanner();
+    if (streaming) {
+      this.setLiveStreamingActive(true);
+    }
     const note = degradedReason === 'webgpu-too-slow' ? 'Listening (CPU fallback)...' : '';
     if (this.liveState === 'RECORDING') {
       const lbl =
         note ||
         (this.activeMode === 'dictation-panel'
-          ? 'Listening (Panel)...'
+          ? streaming ? 'Live streaming (Panel)...' : 'Listening (Panel)...'
           : this.activeMode === 'smart-fill'
             ? 'Listening (Smart Fill)...'
-            : 'Listening...');
+            : streaming ? 'Live streaming...' : 'Listening...');
       this.els.pillStatus.textContent = lbl;
       if (this.activeMode === 'dictation-panel' || this.panelOpen) {
         this.els.panelStatus.textContent = lbl;
@@ -1902,6 +1972,7 @@ export class DictationOverlay {
     const isProcessing = state === 'PROCESSING';
     if (!isLive && !isProcessing) {
       this.setTranscribing(false, mode);
+      this.setLiveStreamingActive(false);
     }
     const dotCls =
       state === 'RECORDING'

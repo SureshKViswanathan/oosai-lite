@@ -40,7 +40,7 @@ RUN OOSAI_EMR_MATCHES="${OOSAI_EMR_MATCHES}" npm run build \
 # --- Stage 2: Hardened Ultra-Thin Production Runtime (zero node_modules!) ---
 FROM node:24-bookworm-slim AS runtime
 
-ARG APP_VERSION=1.3.0
+ARG APP_VERSION=1.4.0
 ARG BUILD_TAG=local
 ARG VCS_REF=unknown
 ARG BUILD_DATE=unknown

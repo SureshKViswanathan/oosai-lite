@@ -17,7 +17,7 @@
  *   LAN_IP (auto-detected if omitted), OOSAI_PORT (8788), ONEHEALTH_PORT (4201),
  *   DEMO_PORT (4202), DOWNLOAD_PORT (8789), OOSAI_DB_PATH (backend/data/lan.sqlite),
  *   OOSAI_EXTRA_DOMAINS (comma-separated extra clinical/radiology domains),
- *   OOSAI_MODEL_PROFILE (auto | pro-webgpu-fp16 | pro-webgpu-fp32 | standard-cpu | accent-cpu | lite; default auto),
+ *   OOSAI_MODEL_PROFILE (auto | streaming-hybrid | streaming-cpu | pro-webgpu-fp16 | pro-webgpu-fp32 | standard-cpu | accent-cpu | lite; default auto),
  *   OOSAI_WHISPER_MODEL (optional legacy override: Xenova/whisper-base.en | Xenova/whisper-tiny.en),
  *   OOSAI_BOOTSTRAP_ADMIN_USER & OOSAI_BOOTSTRAP_ADMIN_PASSWORD (optional /admin IT login)
  */

@@ -5,7 +5,7 @@
  * backend/data/models/manifest.json atomically via manifest.json.tmp -> rename.
  *
  * Flags:
- *   --profile pro|standard|accent|lite|all   Model tier to provision (default: standard)
+ *   --profile pro|standard|accent|lite|streaming-hybrid|streaming-cpu|all  Model tier (default: standard)
  *   --with-sapbert                           Include MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX
  *   --from-dir <path>                        Air-gapped copy from local/USB directory (zero internet)
  *   --models-dir <path>                      Target models directory (default: backend/data/models)
@@ -79,20 +79,33 @@ export function resolveTargetsForArgs(opts = {}) {
     const profile = String(opts.profile || 'standard').trim().toLowerCase();
     if (profile === 'pro' || profile === 'pro-webgpu-fp16' || profile === 'pro-webgpu-fp32') {
       addSpec('silero-vad');
+      addSpec('sherpa-zipformer-en');
       addSpec('whisper-large-v3-turbo');
       addSpec('whisper-small');
       addSpec('biomedical-ner-all');
     } else if (profile === 'standard' || profile === 'standard-cpu') {
       addSpec('silero-vad');
+      addSpec('sherpa-zipformer-en');
       addSpec('whisper-small');
       addSpec('biomedical-ner-all');
     } else if (profile === 'accent' || profile === 'accent-cpu') {
       addSpec('silero-vad');
+      addSpec('sherpa-zipformer-en');
       addSpec('whisper-small');
       addSpec('biomedical-ner-all');
     } else if (profile === 'lite') {
       addSpec('silero-vad');
+      addSpec('sherpa-zipformer-en');
       addSpec('whisper-base.en');
+      addSpec('biomedical-ner-all');
+    } else if (profile === 'streaming' || profile === 'streaming-hybrid') {
+      addSpec('silero-vad');
+      addSpec('sherpa-zipformer-en');
+      addSpec('whisper-base.en');
+      addSpec('biomedical-ner-all');
+    } else if (profile === 'streaming-cpu') {
+      addSpec('silero-vad');
+      addSpec('sherpa-zipformer-en');
       addSpec('biomedical-ner-all');
     } else if (profile === 'all') {
       for (const [key, spec] of Object.entries(MODEL_COMPONENTS)) {
@@ -100,7 +113,9 @@ export function resolveTargetsForArgs(opts = {}) {
         addSpec(key);
       }
     } else {
-      throw new Error(`Unknown --profile "${opts.profile}". Expected pro|standard|accent|lite|all.`);
+      throw new Error(
+        `Unknown --profile "${opts.profile}". Expected pro|standard|accent|lite|streaming|streaming-hybrid|streaming-cpu|all.`
+      );
     }
   }
 
@@ -278,10 +293,17 @@ export async function verifyModelsDir(modelsDir = DEFAULT_MODELS_DIR, targets = 
 
   if (Array.isArray(targets)) {
     for (const target of targets) {
+      const manifestModelFiles = manifest.models?.[target.modelId]?.files || null;
       for (const relPath of target.files) {
         const fullPath = path.join(modelsDir, ...target.modelId.split('/'), relPath);
         if (!fs.existsSync(fullPath) || fs.statSync(fullPath).size <= 0) {
           throw new Error(`Required profile file missing or empty: ${target.modelId}/${relPath}`);
+        }
+        const manifestMeta = manifestModelFiles?.[relPath];
+        if (!manifestMeta || typeof manifestMeta.sha256 !== 'string' || !manifestMeta.sha256) {
+          throw new Error(
+            `Required profile file is not indexed/SHA-256 verified in manifest.json: ${target.modelId}/${relPath}`
+          );
         }
       }
     }

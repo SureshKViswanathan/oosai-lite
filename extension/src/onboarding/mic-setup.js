@@ -8,6 +8,7 @@ import {
 import { ExtensionMicEngine } from '../offscreen/micEngine.js';
 
 const DEFAULT_STT_MODEL_ID = 'Xenova/whisper-base.en';
+const DEFAULT_STREAM_MODEL_ID = 'csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26';
 const NLP_IDLE_TIMEOUT_MS = 240_000; // 4 minutes idle -> terminate nlpWorker to free OS WASM RAM
 
 function resolveExtensionWorkerUrl(relPath) {
@@ -239,8 +240,57 @@ if (captureMode) {
     return task;
   }
 
+  async function disposeSttWorkerPipeline({ forceTerminateIfBusy = true } = {}) {
+    if (!sttWorker) {
+      sttInitKey = '';
+      sttInitPromise = null;
+      sttInitPromiseKey = '';
+      lastSttRuntimeInfo = { ...lastSttRuntimeInfo, sttReady: false, engine: '' };
+      return { disposed: true, terminatedWorker: false };
+    }
+    if (forceTerminateIfBusy && sttPending.size > 0) {
+      resetSttWorkerState(new Error('sttWorker reset'));
+      return { disposed: true, terminatedWorker: true };
+    }
+    try {
+      await Promise.race([
+        callSttWorker('DISPOSE'),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('sttWorker DISPOSE timed out')), 1500)),
+      ]);
+      sttInitKey = '';
+      sttInitPromise = null;
+      sttInitPromiseKey = '';
+      lastSttRuntimeInfo = { ...lastSttRuntimeInfo, sttReady: false, engine: '' };
+      return { disposed: true, terminatedWorker: false };
+    } catch (err) {
+      resetSttWorkerState(err);
+      return { disposed: true, terminatedWorker: true };
+    }
+  }
+
   async function transcribeViaSttWorker(float32Pcm, backendUrl, options = {}) {
-    await ensureSttInitialized(backendUrl, options);
+    try {
+      await ensureSttInitialized(backendUrl, options);
+    } catch (err) {
+      if (
+        (err?.code === 'MODEL_NOT_FOUND' || options?.streamingOnly) &&
+        lastStreamRuntimeInfo.streamReady
+      ) {
+        const { view, transfer } = prepareTransferableFloat32(float32Pcm);
+        return callStreamWorker(
+          'TRANSCRIBE_PCM',
+          {
+            pcm: view,
+            backendUrl: String(backendUrl || '').replace(/\/+$/, ''),
+            modelId: lastStreamRuntimeInfo.modelId || DEFAULT_STREAM_MODEL_ID,
+            budgetMB: options.budgetMB,
+            pinnedModelIds: options.pinnedModelIds,
+          },
+          transfer
+        );
+      }
+      throw err;
+    }
     const { view, transfer } = prepareTransferableFloat32(float32Pcm);
     const result = await callSttWorker(
       'TRANSCRIBE',
@@ -521,6 +571,280 @@ if (captureMode) {
     };
   }
 
+  // ---------------- Persistent Streaming Zipformer Dedicated Worker ----------------
+  let streamWorker = null;
+  const streamPending = new Map();
+  let streamInitKey = '';
+  let streamInitPromise = null;
+  let streamInitPromiseKey = '';
+  let lastStreamRuntimeInfo = {
+    streamReady: false,
+    modelId: DEFAULT_STREAM_MODEL_ID,
+    variantKey: 'cpu-int8',
+    runtimeBackend: 'wasm',
+    engine: '',
+    hotwordCount: 0,
+  };
+
+  function resetStreamWorkerState(err) {
+    if (streamWorker) {
+      try { streamWorker.terminate(); } catch {}
+      streamWorker = null;
+    }
+    streamInitKey = '';
+    streamInitPromise = null;
+    streamInitPromiseKey = '';
+    lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, streamReady: false, engine: '' };
+    for (const [, entry] of streamPending) {
+      entry.reject(err || new Error('streamWorker crashed or terminated'));
+    }
+    streamPending.clear();
+  }
+
+  function ensureStreamWorker() {
+    if (streamWorker) return streamWorker;
+    const workerUrl = resolveExtensionWorkerUrl('workers/streamWorker.js');
+    const worker = new Worker(workerUrl, { type: 'module' });
+    worker.addEventListener('message', (event) => {
+      const data = event?.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'PROGRESS') {
+        forwardDownloadProgress('stream', data);
+        return;
+      }
+      const pending = streamPending.get(data.id);
+      if (!pending) return;
+      streamPending.delete(data.id);
+      if (data.ok) pending.resolve(data.result);
+      else {
+        const err = new Error(data.error || 'streamWorker error');
+        if (data.code) err.code = data.code;
+        pending.reject(err);
+      }
+    });
+    worker.addEventListener('error', (event) => resetStreamWorkerState(new Error(event?.message || 'streamWorker error')));
+    worker.addEventListener('messageerror', () => resetStreamWorkerState(new Error('streamWorker messageerror')));
+    streamWorker = worker;
+    return worker;
+  }
+
+  function callStreamWorker(op, payload = {}, transfer = []) {
+    const worker = ensureStreamWorker();
+    const id = `str-${++reqSeq}`;
+    return new Promise((resolve, reject) => {
+      streamPending.set(id, { resolve, reject });
+      try {
+        worker.postMessage({ id, op, payload }, transfer);
+      } catch (err) {
+        streamPending.delete(id);
+        reject(err);
+      }
+    });
+  }
+
+  async function ensureStreamInitialized(backendUrl, options = {}, { force = false } = {}) {
+    const cleanBackend = String(backendUrl || '').replace(/\/+$/, '');
+    const initPayload = {
+      backendUrl: cleanBackend,
+      modelId: options.streamModelId || options.modelId || DEFAULT_STREAM_MODEL_ID,
+      variantKey: options.streamVariant || options.variantKey || 'cpu-int8',
+      budgetMB: options.budgetMB,
+      pinnedModelIds: options.pinnedModelIds,
+      skipCache: Boolean(options.skipCache),
+      hotwords: Array.isArray(options.hotwords) ? options.hotwords : undefined,
+    };
+    const key = JSON.stringify({ backendUrl: cleanBackend, modelId: initPayload.modelId, variantKey: initPayload.variantKey });
+    if (!force && streamInitKey === key && lastStreamRuntimeInfo.streamReady) {
+      if (Array.isArray(initPayload.hotwords)) {
+        callStreamWorker('UPDATE_HOTWORDS', { hotwords: initPayload.hotwords }).catch(() => {});
+      }
+      return lastStreamRuntimeInfo;
+    }
+    if (!force && streamInitPromise && streamInitPromiseKey === key) return streamInitPromise;
+    const task = (async () => {
+      try {
+        const res = await callStreamWorker('INIT', initPayload);
+        streamInitKey = key;
+        lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, ...res, streamReady: true };
+        return res;
+      } catch (err) {
+        if (!initPayload.skipCache && cleanBackend && !isNonRetriableInitError(err)) {
+          try {
+            const retryRes = await callStreamWorker('INIT', { ...initPayload, skipCache: true });
+            streamInitKey = key;
+            lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, ...retryRes, streamReady: true };
+            return retryRes;
+          } catch {
+            throw err;
+          }
+        }
+        throw err;
+      }
+    })().finally(() => {
+      if (streamInitPromise === task) {
+        streamInitPromise = null;
+        streamInitPromiseKey = '';
+      }
+    });
+    streamInitPromise = task;
+    streamInitPromiseKey = key;
+    return task;
+  }
+
+  async function disposeStreamWorkerPipeline({ forceTerminateIfBusy = true } = {}) {
+    if (!streamWorker) {
+      streamInitKey = '';
+      streamInitPromise = null;
+      streamInitPromiseKey = '';
+      lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, streamReady: false, engine: '' };
+      return { disposed: true, terminatedWorker: false };
+    }
+    if (forceTerminateIfBusy && streamPending.size > 0) {
+      resetStreamWorkerState(new Error('streamWorker reset'));
+      return { disposed: true, terminatedWorker: true };
+    }
+    try {
+      await Promise.race([
+        callStreamWorker('DISPOSE'),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('streamWorker DISPOSE timed out')), 1500)),
+      ]);
+      streamInitKey = '';
+      streamInitPromise = null;
+      streamInitPromiseKey = '';
+      lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, streamReady: false, engine: '' };
+      return { disposed: true, terminatedWorker: false };
+    } catch (err) {
+      resetStreamWorkerState(err);
+      return { disposed: true, terminatedWorker: true };
+    }
+  }
+
+  async function handleSwitchStt(msg) {
+    const cleanBackend = String(msg.backendUrl || '').replace(/\/+$/, '');
+    const streamingOnly = Boolean(msg.streamingOnly);
+    const enableLiveStreaming = Boolean(msg.enableLiveStreaming || streamingOnly);
+    const nextModelId = msg.modelId || DEFAULT_STT_MODEL_ID;
+    const nextStreamModelId = msg.streamModelId || DEFAULT_STREAM_MODEL_ID;
+    const nextPinnedModelIds =
+      Array.isArray(msg.pinnedModelIds) && msg.pinnedModelIds.length > 0
+        ? Array.from(
+            new Set(
+              [
+                ...(streamingOnly ? [] : [nextModelId]),
+                ...(enableLiveStreaming ? [nextStreamModelId] : []),
+                ...msg.pinnedModelIds,
+              ].filter(Boolean)
+            )
+          )
+        : Array.from(
+            new Set(
+              [
+                ...(streamingOnly ? [] : [nextModelId]),
+                ...(enableLiveStreaming ? [nextStreamModelId] : []),
+                'onnx-community/silero-vad',
+              ].filter(Boolean)
+            )
+          );
+
+    const disposeRes = await disposeSttWorkerPipeline({
+      forceTerminateIfBusy: msg.forceTerminateIfBusy !== false,
+    });
+    if (!enableLiveStreaming) {
+      await disposeStreamWorkerPipeline({ forceTerminateIfBusy: true }).catch(() => {});
+    }
+    ensureSttWorker();
+
+    const clearRes = await callSttWorker('CLEAR_INACTIVE', {
+      activeModelIds: nextPinnedModelIds,
+      budgetMB: msg.budgetMB,
+    }).catch(() => ({ freedBytes: 0, removedModels: [] }));
+
+    let evictedBytes = Number(clearRes?.freedBytes || 0);
+    const evictedModels = Array.isArray(clearRes?.removedModels) ? [...clearRes.removedModels] : [];
+
+    try {
+      let streamInitRes = null;
+      if (enableLiveStreaming) {
+        try {
+          streamInitRes = await ensureStreamInitialized(
+            cleanBackend,
+            {
+              streamModelId: nextStreamModelId,
+              streamVariant: msg.streamVariant || 'cpu-int8',
+              budgetMB: msg.budgetMB,
+              pinnedModelIds: nextPinnedModelIds,
+              skipCache: Boolean(msg.skipCache),
+              hotwords: msg.hotwords,
+            },
+            { force: streamingOnly }
+          );
+        } catch (streamErr) {
+          if (streamingOnly) throw streamErr;
+        }
+      }
+
+      if (streamingOnly) {
+        return {
+          ok: true,
+          terminatedWorker: Boolean(disposeRes.terminatedWorker),
+          ...lastSttRuntimeInfo,
+          sttReady: false,
+          modelId: streamInitRes?.modelId || nextStreamModelId,
+          variantKey: streamInitRes?.variantKey || 'cpu-int8',
+          runtimeBackend: 'wasm',
+          sttThreads: 1,
+          engine: streamInitRes?.engine || 'sherpa-zipformer-wasm',
+          degradedFromWebGpu: false,
+          degradedReason: null,
+          streamReady: Boolean(streamInitRes?.streamReady),
+          streamModelId: streamInitRes?.modelId || nextStreamModelId,
+          streamingOnly: true,
+          evictedBytes,
+          evictedModels,
+        };
+      }
+
+      const initRes = await ensureSttInitialized(
+        cleanBackend,
+        {
+          modelId: nextModelId,
+          variantKey: msg.variantKey || null,
+          device: msg.device,
+          dtype: msg.dtype,
+          budgetMB: msg.budgetMB,
+          pinnedModelIds: nextPinnedModelIds,
+          skipCache: Boolean(msg.skipCache),
+        },
+        { force: true }
+      );
+      if (Number(initRes?.evictedBytes || 0) > 0) evictedBytes += Number(initRes.evictedBytes);
+      if (Array.isArray(initRes?.evictedModels)) {
+        for (const m of initRes.evictedModels) {
+          if (!evictedModels.includes(m)) evictedModels.push(m);
+        }
+      }
+      return {
+        ok: true,
+        terminatedWorker: Boolean(disposeRes.terminatedWorker),
+        ...lastSttRuntimeInfo,
+        ...initRes,
+        streamReady: Boolean(lastStreamRuntimeInfo.streamReady),
+        streamModelId: lastStreamRuntimeInfo.streamReady ? lastStreamRuntimeInfo.modelId : null,
+        evictedBytes,
+        evictedModels,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        code: err?.code || 'STT_INIT_FAILED',
+        error: err?.message || String(err),
+        terminatedWorker: Boolean(disposeRes.terminatedWorker),
+        evictedBytes,
+        evictedModels,
+      };
+    }
+  }
+
   const engine = new ExtensionMicEngine(
     (evt) => {
       sendRuntimeMessage({ type: 'OFFSCREEN_MIC_EVENT', event: evt }).catch(() => {});
@@ -528,6 +852,27 @@ if (captureMode) {
     {
       transcribePcm: (pcm, backendUrl, opts) => transcribeViaSttWorker(pcm, backendUrl, opts),
       getRuntimeInfo: () => lastSttRuntimeInfo,
+      streamStart: async ({ utteranceId, hotwords } = {}) => {
+        if (!lastStreamRuntimeInfo.streamReady && streamInitPromise) await streamInitPromise;
+        return callStreamWorker('START_STREAM', { utteranceId, hotwords });
+      },
+      streamFeedPcm: async (pcm, opts = {}) => {
+        if (!lastStreamRuntimeInfo.streamReady) {
+          if (streamInitPromise) await streamInitPromise;
+          else await ensureStreamInitialized(opts.backendUrl, opts);
+        }
+        const { view, transfer } = prepareTransferableFloat32(pcm);
+        return callStreamWorker('FEED_PCM', { pcm: view, utteranceId: opts.utteranceId }, transfer);
+      },
+      streamFlush: async ({ utteranceId, tailSilenceSec, resetAfter } = {}) => {
+        if (!lastStreamRuntimeInfo.streamReady && streamInitPromise) await streamInitPromise;
+        return callStreamWorker('FLUSH_UTTERANCE', { utteranceId, tailSilenceSec, resetAfter });
+      },
+      streamReset: async (utteranceId = 0) => {
+        if (!streamWorker) return { ok: true };
+        return callStreamWorker('RESET_STREAM', { utteranceId }).catch(() => ({ ok: true }));
+      },
+      getStreamRuntimeInfo: () => lastStreamRuntimeInfo,
     }
   );
 
@@ -629,10 +974,20 @@ if (captureMode) {
         if (msg.type === 'OFFSCREEN_PING') {
           const sttStatus = await callSttWorker('STATUS', { budgetMB: msg.budgetMB }).catch(() => lastSttRuntimeInfo);
           lastSttRuntimeInfo = { ...lastSttRuntimeInfo, ...sttStatus };
+          const streamStatus = streamWorker
+            ? await callStreamWorker('STATUS').catch(() => lastStreamRuntimeInfo)
+            : lastStreamRuntimeInfo;
+          if (streamStatus && typeof streamStatus === 'object') {
+            lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, ...streamStatus };
+          }
           sendResponse({
             ok: true,
             ready: true,
             ...lastSttRuntimeInfo,
+            streamReady: Boolean(lastStreamRuntimeInfo.streamReady),
+            streamModelId: lastStreamRuntimeInfo.modelId,
+            streamEngine: lastStreamRuntimeInfo.engine || '',
+            streamHotwordCount: Number(lastStreamRuntimeInfo.hotwordCount || 0),
             micActive: Boolean(engine.mediaStream),
             nlpWorkerAlive: Boolean(nlpWorker),
           });
@@ -640,6 +995,40 @@ if (captureMode) {
         }
 
         if (msg.type === 'OFFSCREEN_WARMUP_STT') {
+          const wantStream = Boolean(msg.enableLiveStreaming);
+          const streamingOnly = Boolean(msg.streamingOnly);
+          let streamRes = null;
+          if (wantStream) {
+            streamRes = await ensureStreamInitialized(
+              msg.backendUrl,
+              {
+                streamModelId: msg.streamModelId || DEFAULT_STREAM_MODEL_ID,
+                streamVariant: msg.streamVariant || 'cpu-int8',
+                budgetMB: msg.budgetMB,
+                pinnedModelIds: msg.pinnedModelIds,
+                skipCache: msg.skipCache,
+                hotwords: msg.hotwords,
+              },
+              { force: false }
+            ).catch((err) => {
+              if (streamingOnly) throw err;
+              return null;
+            });
+          }
+          if (streamingOnly) {
+            sendResponse({
+              ok: true,
+              ...lastSttRuntimeInfo,
+              sttReady: false,
+              modelId: streamRes?.modelId || msg.streamModelId || DEFAULT_STREAM_MODEL_ID,
+              runtimeBackend: 'wasm',
+              sttThreads: 1,
+              streamReady: Boolean(streamRes?.streamReady),
+              streamModelId: streamRes?.modelId || DEFAULT_STREAM_MODEL_ID,
+              streamingOnly: true,
+            });
+            return;
+          }
           const res = await ensureSttInitialized(
             msg.backendUrl,
             {
@@ -653,7 +1042,47 @@ if (captureMode) {
             },
             { force: true }
           );
-          sendResponse({ ok: true, ...res });
+          sendResponse({
+            ok: true,
+            ...res,
+            streamReady: Boolean(lastStreamRuntimeInfo.streamReady),
+            streamModelId: lastStreamRuntimeInfo.streamReady ? lastStreamRuntimeInfo.modelId : null,
+          });
+          return;
+        }
+
+        if (msg.type === 'OFFSCREEN_UPDATE_STREAM_HOTWORDS') {
+          const nextHotwords = Array.isArray(msg.hotwords) ? msg.hotwords : [];
+          engine.updateStreamHotwords(nextHotwords);
+          if (!streamWorker || !lastStreamRuntimeInfo.streamReady) {
+            sendResponse({ ok: true, updated: false });
+            return;
+          }
+          const res = await callStreamWorker('UPDATE_HOTWORDS', {
+            hotwords: nextHotwords,
+            beamSize: msg.beamSize,
+            contextScore: msg.contextScore,
+          }).catch(() => ({ ok: false }));
+          if (res?.ok && res.hotwordCount !== undefined) {
+            lastStreamRuntimeInfo = { ...lastStreamRuntimeInfo, hotwordCount: res.hotwordCount };
+          }
+          sendResponse({ ok: true, updated: Boolean(res?.ok), hotwordCount: Number(res?.hotwordCount || 0) });
+          return;
+        }
+
+        if (msg.type === 'OFFSCREEN_DISPOSE_STT') {
+          const res = await disposeSttWorkerPipeline({
+            forceTerminateIfBusy: msg.forceTerminateIfBusy !== false,
+          });
+          if (msg.includeStream !== false) {
+            await disposeStreamWorkerPipeline({ forceTerminateIfBusy: true }).catch(() => {});
+          }
+          sendResponse({ ok: true, ...lastSttRuntimeInfo, ...res });
+          return;
+        }
+
+        if (msg.type === 'OFFSCREEN_SWITCH_STT') {
+          sendResponse(await handleSwitchStt(msg));
           return;
         }
 
@@ -701,13 +1130,17 @@ if (captureMode) {
 
         if (msg.type === 'OFFSCREEN_CANCEL_DOWNLOAD') {
           const sttRes = await callSttWorker('CANCEL_DOWNLOAD').catch(() => ({ cancelled: false }));
+          const streamRes = streamWorker
+            ? await callStreamWorker('CANCEL_DOWNLOAD').catch(() => ({ cancelled: false }))
+            : { cancelled: false };
           const nlpRes = nlpWorker
             ? await runNlpOp('CANCEL_DOWNLOAD').catch(() => ({ cancelled: false }))
             : { cancelled: false };
           sendResponse({
             ok: true,
-            cancelled: Boolean(sttRes?.cancelled || nlpRes?.cancelled),
+            cancelled: Boolean(sttRes?.cancelled || streamRes?.cancelled || nlpRes?.cancelled),
             sttCancelled: Boolean(sttRes?.cancelled),
+            streamCancelled: Boolean(streamRes?.cancelled),
             nlpCancelled: Boolean(nlpRes?.cancelled),
           });
           return;
@@ -826,6 +1259,42 @@ if (captureMode) {
         }
 
         if (msg.type === 'OFFSCREEN_MIC_START') {
+          const wantLiveStream = Boolean(msg.enableLiveStreaming === true && msg.mode !== 'smart-fill');
+          const streamingOnly = Boolean(msg.streamingOnly);
+          const wantPolish = Boolean(wantLiveStream && !streamingOnly && msg.enableWhisperPolishOnPause !== false);
+          if (wantLiveStream) {
+            ensureStreamInitialized(msg.backendUrl, {
+              streamModelId: msg.streamModelId || DEFAULT_STREAM_MODEL_ID,
+              streamVariant: msg.streamVariant || 'cpu-int8',
+              budgetMB: msg.budgetMB,
+              pinnedModelIds: msg.pinnedModelIds,
+              hotwords: msg.hotwords,
+            }).then(
+              (stRt) => {
+                engine.notifyStreamReady(stRt);
+                if (wantPolish) {
+                  ensureSttInitialized(msg.backendUrl, {
+                    modelId: msg.modelId,
+                    variantKey: msg.variantKey,
+                    budgetMB: msg.budgetMB,
+                    pinnedModelIds: msg.pinnedModelIds,
+                  }).catch(() => {});
+                }
+              },
+              (streamErr) => {
+                if (streamingOnly) {
+                  engine.emitSttError({
+                    sessionId: msg.sessionId,
+                    code: streamErr?.code || 'STT_INIT_FAILED',
+                    error: streamErr?.message || String(streamErr),
+                    modelId: msg.streamModelId || DEFAULT_STREAM_MODEL_ID,
+                  });
+                } else {
+                  engine.notifyStreamFallback();
+                }
+              }
+            );
+          }
           const res = await engine.start({
             sessionId: msg.sessionId,
             mode: msg.mode,
@@ -837,13 +1306,20 @@ if (captureMode) {
             micProfile: msg.micProfile,
             initialPrompt: msg.initialPrompt,
             handsFree: Boolean(msg.handsFree),
+            streamingEnabled: wantLiveStream,
+            polishOnPause: wantPolish,
+            streamModelId: msg.streamModelId || DEFAULT_STREAM_MODEL_ID,
+            hotwords: msg.hotwords,
           });
           if (res.ok) {
             setStatus(`Listening (${msg.mode || 'voice-typing'}) — audio processed locally.`);
           } else if (res.code === 'MIC_PERMISSION_REQUIRED') {
             setStatus('Click "Test / Allow Microphone" above once to grant microphone permission, then click Dictate again.', true);
           }
-          sendResponse(res);
+          sendResponse({
+            ...res,
+            streaming: Boolean(wantLiveStream && !engine._streamFallbackActive),
+          });
           return;
         }
 

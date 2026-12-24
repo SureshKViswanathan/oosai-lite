@@ -57,10 +57,12 @@
     },
     "modelProfile": {
       "title": "Client AI Model Profile",
-      "description": "Hardware/accuracy tier for local STT + NER models ('auto' selects best fit within budget).",
+      "description": "Hardware/accuracy tier for local STT + NER models ('auto' selects best fit within budget; 'streaming-hybrid' enables instant word-by-word streaming + Whisper polish on pause; 'streaming-cpu' uses ultra-light ~70 MB Zipformer only).",
       "type": "string",
       "enum": [
         "auto",
+        "streaming-hybrid",
+        "streaming-cpu",
         "pro-webgpu-fp16",
         "pro-webgpu-fp32",
         "standard-cpu",
@@ -68,6 +70,18 @@
         "lite"
       ],
       "default": "auto"
+    },
+    "enableLiveStreaming": {
+      "title": "Enable Instant Word-by-Word Live Streaming (Sherpa-ONNX Zipformer)",
+      "description": "Enables ~200-350 ms word-by-word local WASM streaming via Sherpa-ONNX Zipformer (~70 MB) during live dictation.",
+      "type": "boolean",
+      "default": true
+    },
+    "enableWhisperPolishOnPause": {
+      "title": "Enable Background Whisper Polish on Pause",
+      "description": "When live streaming is active, silently runs local Whisper polish on completed utterances during natural pauses for maximum clinical accuracy without adding live latency.",
+      "type": "boolean",
+      "default": true
     },
     "lockModelProfile": {
       "title": "Lock Client AI Model Profile",

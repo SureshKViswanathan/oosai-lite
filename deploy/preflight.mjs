@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig, validateServerConfig, DEV_DEFAULT_ENROLLMENT_KEY } from '../backend/src/config.js';
 import { verifyAuditChain } from '../backend/src/audit.js';
 import { isLoopbackHost, validateLlmEndpointUrl } from '../shared/networkGuard.js';
-import { getProfileSpec, getFilesForVariant } from '../shared/modelCatalog.js';
+import { MODEL_PROFILES, getModelSpec, getProfileSpec, getFilesForVariant } from '../shared/modelCatalog.js';
 
 const DEFAULT_DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'backend', 'data');
 
@@ -45,6 +45,44 @@ export const MODEL_ASSET_NAMES = [
 
 export const REQUIRED_MODEL_FILES = MODEL_ASSET_NAMES.map((f) => `Xenova/whisper-base.en/${f}`);
 export const FALLBACK_MODEL_FILES = MODEL_ASSET_NAMES.map((f) => `Xenova/whisper-tiny.en/${f}`);
+
+export function getProfileFiles(spec) {
+  if (!spec) return [];
+  const components = [[spec.vadModel, 'fp32']];
+  if (!spec.streamingOnly && spec.sttModel) {
+    components.push([spec.sttModel, spec.sttVariant]);
+  }
+  if (spec.streamModel) {
+    components.push([spec.streamModel, spec.streamVariant || null]);
+  }
+  components.push([spec.defaultNerModel, 'cpu-q8']);
+
+  const seen = new Set();
+  const list = [];
+  for (const [modelId, variantKey] of components) {
+    if (!modelId) continue;
+    let info = getFilesForVariant(modelId, variantKey);
+    if (!info) {
+      const modelSpec = getModelSpec(modelId);
+      const variantNames = modelSpec ? Object.keys(modelSpec.variants || {}) : [];
+      if (variantKey && variantNames.length === 1) {
+        info = getFilesForVariant(modelId, null);
+      } else {
+        throw new Error(
+          `Profile "${spec.id || 'unknown'}" references unknown model/variant "${modelId}" (${variantKey || 'default'})`
+        );
+      }
+    }
+    for (const f of info.files) {
+      const rel = `${info.modelId}/${f}`;
+      if (!seen.has(rel)) {
+        seen.add(rel);
+        list.push(rel);
+      }
+    }
+  }
+  return list;
+}
 
 const KNOWN_TRUST_PROXY_KEYWORDS = new Set(['0', '1', 'false', 'true', 'off', 'no', 'loopback', 'intranet', 'private']);
 
@@ -447,44 +485,70 @@ export function runPreflight(options = {}) {
   }
 
   const explicitProfile = String(targetEnv.OOSAI_MODEL_PROFILE || '').trim();
-  const profileIdToCheck = explicitProfile && explicitProfile !== 'auto' ? explicitProfile : 'standard-cpu';
-  const profileSpec = getProfileSpec(profileIdToCheck);
+  const isExplicitNonAuto = Boolean(explicitProfile && explicitProfile !== 'auto');
+  const validProfileIds = Object.keys(MODEL_PROFILES);
 
-  const getProfileFiles = (spec) => {
-    if (!spec) return [];
-    const list = [];
-    for (const [modelId, variantKey] of [
-      [spec.vadModel, 'fp32'],
-      [spec.sttModel, spec.sttVariant],
-      [spec.defaultNerModel, 'cpu-q8'],
-    ]) {
-      const info = getFilesForVariant(modelId, variantKey);
-      if (info) {
-        for (const f of info.files) list.push(`${info.modelId}/${f}`);
-      }
-    }
-    return list;
-  };
-
-  if (explicitProfile && explicitProfile !== 'auto' && !profileSpec) {
-    add('whisper_models', 'FAIL', `Unknown OOSAI_MODEL_PROFILE="${explicitProfile}"`);
-  } else {
-    const profileFiles = getProfileFiles(profileSpec);
-    const profileCheck = profileFiles.length > 0 ? checkModelSet(profileFiles) : { missing: ['unconfigured'], bytes: 0 };
-    const baseCheck = checkModelSet(REQUIRED_MODEL_FILES);
-    const tinyCheck = checkModelSet(FALLBACK_MODEL_FILES);
-
-    if (profileCheck.missing.length === 0) {
-      add(
-        'whisper_models',
-        'PASS',
-        `Profile "${profileSpec.id}" complete (${profileFiles.length} file(s), ${(profileCheck.bytes / 1024 / 1024).toFixed(1)} MB)${manifestData ? ' with manifest.json' : ''} in ${config.modelsDir}`
-      );
-    } else if (explicitProfile && explicitProfile !== 'auto') {
+  if (isExplicitNonAuto) {
+    const profileSpec = getProfileSpec(explicitProfile);
+    if (!profileSpec) {
       add(
         'whisper_models',
         'FAIL',
-        `Missing ${profileCheck.missing.length}/${profileFiles.length} file(s) for configured OOSAI_MODEL_PROFILE="${explicitProfile}" (e.g. ${profileCheck.missing[0]}). Run "npm run setup:models".`
+        `Unknown OOSAI_MODEL_PROFILE="${explicitProfile}" (expected one of: ${validProfileIds.join(', ')})`
+      );
+    } else {
+      const profileFiles = getProfileFiles(profileSpec);
+      const profileCheck = profileFiles.length > 0 ? checkModelSet(profileFiles) : { missing: ['unconfigured'], bytes: 0 };
+      if (profileCheck.missing.length === 0) {
+        add(
+          'whisper_models',
+          'PASS',
+          `Profile "${profileSpec.id}" complete (${profileFiles.length} file(s), ${(profileCheck.bytes / 1024 / 1024).toFixed(1)} MB)${manifestData ? ' with manifest.json' : ''} in ${config.modelsDir}`
+        );
+      } else {
+        add(
+          'whisper_models',
+          'FAIL',
+          `Missing ${profileCheck.missing.length}/${profileFiles.length} file(s) for configured OOSAI_MODEL_PROFILE="${explicitProfile}" (e.g. ${profileCheck.missing[0]}). Run "npm run setup:models -- --profile ${explicitProfile}".`
+        );
+      }
+    }
+  } else {
+    // OOSAI_MODEL_PROFILE is unset or "auto": accept any complete provisioned profile tier
+    // (checking richer tiers before lighter subsets so e.g. streaming-hybrid is reported over lite),
+    // then fall back to legacy Whisper Base EN / Tiny EN mirrors for v1.0 backwards compatibility.
+    const autoCandidateIds = [
+      'standard-cpu',
+      'pro-webgpu-fp16',
+      'pro-webgpu-fp32',
+      'streaming-hybrid',
+      'streaming-cpu',
+      'lite',
+    ];
+    let matchedAuto = null;
+    let standardFailure = null;
+    for (const candidateId of autoCandidateIds) {
+      const candSpec = getProfileSpec(candidateId);
+      if (!candSpec) continue;
+      const candFiles = getProfileFiles(candSpec);
+      const candCheck = candFiles.length > 0 ? checkModelSet(candFiles) : { missing: ['unconfigured'], bytes: 0 };
+      if (candCheck.missing.length === 0) {
+        matchedAuto = { spec: candSpec, files: candFiles, check: candCheck };
+        break;
+      }
+      if (candidateId === 'standard-cpu') {
+        standardFailure = { spec: candSpec, files: candFiles, check: candCheck };
+      }
+    }
+
+    const baseCheck = checkModelSet(REQUIRED_MODEL_FILES);
+    const tinyCheck = checkModelSet(FALLBACK_MODEL_FILES);
+
+    if (matchedAuto) {
+      add(
+        'whisper_models',
+        'PASS',
+        `Profile "${matchedAuto.spec.id}" complete (${matchedAuto.files.length} file(s), ${(matchedAuto.check.bytes / 1024 / 1024).toFixed(1)} MB)${manifestData ? ' with manifest.json' : ''} in ${config.modelsDir}`
       );
     } else if (baseCheck.missing.length === 0) {
       const fallbackNote =
@@ -503,10 +567,11 @@ export function runPreflight(options = {}) {
         `Whisper Base EN missing (${baseCheck.missing.length} file(s)); Whisper Tiny EN fallback is present (${(tinyCheck.bytes / 1024 / 1024).toFixed(1)} MB). Run "npm run setup:models" to provision Base EN.`
       );
     } else {
+      const refFail = standardFailure || { spec: { id: 'standard-cpu' }, files: [], check: { missing: ['unconfigured'] } };
       add(
         'whisper_models',
         'FAIL',
-        `Missing ${profileCheck.missing.length}/${profileFiles.length} profile "${profileSpec?.id || 'standard-cpu'}" file(s) and legacy Whisper Base EN in ${config.modelsDir} (e.g. ${profileCheck.missing[0]}). Run "npm run setup:models".`
+        `Missing ${refFail.check.missing.length}/${refFail.files.length} profile "${refFail.spec.id}" file(s) (and no complete streaming-hybrid, streaming-cpu, lite, or legacy Whisper Base EN mirror) in ${config.modelsDir} (e.g. ${refFail.check.missing[0]}). Run "npm run setup:models".`
       );
     }
   }

@@ -250,8 +250,8 @@ for (const hostRel of [
   'extension/src/onboarding/mic-setup.js',
 ]) {
   const hostSrc = fs.readFileSync(path.join(ROOT, hostRel), 'utf8');
-  if (/wasm\/sttEngine\.js|@huggingface\/transformers/.test(hostSrc)) {
-    errors.push(`${hostRel} must NOT import sttEngine.js or @huggingface/transformers (delegate STT strictly to sttWorker)`);
+  if (/wasm\/sttEngine\.js|wasm\/zipformerEngine\.js|@huggingface\/transformers/.test(hostSrc)) {
+    errors.push(`${hostRel} must NOT import sttEngine.js, zipformerEngine.js, or @huggingface/transformers (delegate STT/streaming strictly to Dedicated Workers)`);
   }
 }
 for (const target of manifestTargets) {

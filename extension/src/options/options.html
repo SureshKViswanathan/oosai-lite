@@ -92,6 +92,8 @@
           <label for="modelProfile">Client AI Model Profile</label>
           <select id="modelProfile" data-testid="oosai-model-profile">
             <option value="auto">Auto (Hardware-Selected)</option>
+            <option value="streaming-hybrid">Instant Streaming + Whisper Polish (Recommended, ~214 MB)</option>
+            <option value="streaming-cpu">Instant Streaming Only (Zero-Delay ~70 MB, Ultra-Light)</option>
             <option value="pro-webgpu-fp16">Pro WebGPU FP16 (Whisper Large v3 Turbo)</option>
             <option value="pro-webgpu-fp32">Pro WebGPU FP32 (Whisper Large v3 Turbo Q4)</option>
             <option value="standard-cpu">Standard CPU (Whisper Small 4-Thread WASM)</option>
@@ -137,6 +139,14 @@
       <div id="projectedBudgetHint" class="hint" data-testid="oosai-projected-budget" style="margin-bottom:10px;"></div>
 
       <div class="checks">
+        <label class="check-row">
+          <input id="enableLiveStreaming" type="checkbox" checked data-testid="oosai-enable-streaming" />
+          <span><strong>Enable Instant Word-by-Word Live Streaming (Sherpa-ONNX Zipformer, ~70 MB)</strong> &mdash; ~200&ndash;350 ms real-time typing as you speak, 100% local in-browser</span>
+        </label>
+        <label class="check-row">
+          <input id="enableWhisperPolishOnPause" type="checkbox" checked data-testid="oosai-enable-polish" />
+          <span><strong>Background Whisper Polish on Pause</strong> &mdash; silently refines medical terms &amp; accents on pause without slowing live typing</span>
+        </label>
         <label class="check-row">
           <input id="enableMedicalExtraction" type="checkbox" checked data-testid="oosai-enable-extraction" />
           <span><strong>Enable Medical Entity Extraction</strong> &mdash; NegEx/ConText badges, attributes &amp; Hybrid Smart Fill</span>

@@ -15,6 +15,7 @@
 import { extApi } from '../common/browserApi.js';
 import {
   MIC_PROFILES,
+  concatFloat32Arrays,
   createHighPassFilter80Hz,
   getMicConstraints,
   normalizeRmsToTarget,
@@ -36,7 +37,17 @@ import {
   detectTrailingLifecycleCommand,
   inspectProgressiveTranscriptForCommands,
 } from '../../../shared/offlineVoiceSpotter.js';
-import { DEFAULT_MODEL_ID } from '../../../shared/modelCatalog.js';
+import { DEFAULT_MODEL_ID, DEFAULT_STREAMING_MODEL_ID } from '../../../shared/modelCatalog.js';
+
+const STANDALONE_SHORT_COMMAND_RE =
+  /^(?:(?:please|okay|ok)\s+)?(?:scratch\s+that|undo\s+that|delete\s+that|stop\s+(?:dictation|recording)|end\s+(?:dictation|recording)|finish\s+(?:dictation|recording)|new\s+(?:line|paragraph)|next\s+(?:line|paragraph)|full\s+stop|period|comma|question\s+mark|exclamation\s+(?:mark|point)|colon|semicolon|semi\s+colon)[.!?,;\s]*$/i;
+
+const STREAM_FEED_MIN_SAMPLES = 1920; // 120 ms @ 16 kHz -> crisp live pacing into Zipformer 320 ms chunks
+const STREAM_POST_HANGOVER_SILENCE_SAMPLES = 2560; // 160 ms after 360 ms Silero hangover (~520 ms total pause)
+const STREAM_MIN_SPEECH_SAMPLES = 2400; // 150 ms minimum speech for utterance flush
+const STREAM_MAX_CLAUSE_SAMPLES = 14 * 16000; // 14 s max continuous speech before clean clause split
+const STREAM_POLISH_MIN_SPEECH_SAMPLES = 6400; // 400 ms min speech for background Whisper polish
+const STREAM_POLISH_MAX_SAMPLES = 16 * 16000; // 16 s max utterance for background Whisper polish
 
 export const DEFAULT_CHUNK_TIMEOUT_WASM_MS = 25_000;
 export const DEFAULT_CHUNK_TIMEOUT_WEBGPU_MS = 15_000;
@@ -119,6 +130,18 @@ export class ExtensionMicEngine {
       typeof sttBridge?.onTranscribeTimeout === 'function'
         ? sttBridge.onTranscribeTimeout
         : null;
+    this._streamStartFn =
+      typeof sttBridge?.streamStart === 'function' ? sttBridge.streamStart : null;
+    this._streamFeedPcmFn =
+      typeof sttBridge?.streamFeedPcm === 'function' ? sttBridge.streamFeedPcm : null;
+    this._streamFlushFn =
+      typeof sttBridge?.streamFlush === 'function' ? sttBridge.streamFlush : null;
+    this._streamResetFn =
+      typeof sttBridge?.streamReset === 'function' ? sttBridge.streamReset : null;
+    this._getStreamRuntimeInfoFn =
+      typeof sttBridge?.getStreamRuntimeInfo === 'function'
+        ? sttBridge.getStreamRuntimeInfo
+        : () => ({ streamReady: false, modelId: DEFAULT_STREAMING_MODEL_ID, engine: '' });
     this._chunkTimeoutWasmMs =
       Number(sttBridge?.chunkTimeoutWasmMs) > 0
         ? Number(sttBridge.chunkTimeoutWasmMs)
@@ -141,6 +164,27 @@ export class ExtensionMicEngine {
     this.initialPrompt = '';
     this.micProfile = 'standard';
     this.startedAt = 0;
+
+    // True word-by-word streaming state (Sherpa-ONNX Zipformer2 + optional background Whisper polish)
+    this.streamingEnabled = false;
+    this.polishOnPause = false;
+    this.streamModelId = DEFAULT_STREAMING_MODEL_ID;
+    this.streamHotwords = [];
+    this._streamFallbackActive = false;
+    this._streamReady = false;
+    this._streamUtteranceSeq = 0;
+    this._activeStreamUttId = 0;
+    this._activeStreamPcmChunks = [];
+    this._activeStreamTotalSamples = 0;
+    this._activeStreamSpeechSamples = 0;
+    this._activeStreamSilenceSamples = 0;
+    this._activeStreamPendingSend = [];
+    this._activeStreamPendingSamples = 0;
+    this._activeStreamLastText = '';
+    this._streamChain = Promise.resolve();
+    this._polishQueue = [];
+    this._polishBusy = false;
+    this._polishInFlightPromise = null;
 
     this.mediaStream = null;
     this.audioContext = null;
@@ -199,13 +243,76 @@ export class ExtensionMicEngine {
     this._postRestartCarriedText = '';
   }
 
+  _hasStreamBridge() {
+    return Boolean(this._streamFeedPcmFn && this._streamFlushFn && this._streamStartFn);
+  }
+
+  _isStreamingModeActive() {
+    return Boolean(
+      this.streamingEnabled &&
+        !this._streamFallbackActive &&
+        this._hasStreamBridge() &&
+        this.mode !== 'smart-fill'
+    );
+  }
+
+  notifyStreamReady(streamInfo = {}) {
+    this._streamReady = true;
+    this._streamFallbackActive = false;
+    if (streamInfo?.modelId) {
+      this.streamModelId = streamInfo.modelId;
+    }
+    this._syncVadHangover();
+    if (this.sessionId && !this._emittedSttReadyForSession) {
+      const rt = this._getSttRuntimeInfoFn() || {};
+      const hasWhisperLoaded = Boolean(rt.sttReady && rt.modelId && !String(rt.modelId).includes('zipformer'));
+      this.emitSttReady({
+        sessionId: this.sessionId,
+        modelId: hasWhisperLoaded ? rt.modelId : streamInfo?.modelId || this.streamModelId,
+        runtimeBackend: hasWhisperLoaded ? rt.runtimeBackend || 'wasm' : 'wasm',
+        sttThreads: hasWhisperLoaded ? Number(rt.sttThreads || 1) : 1,
+        streaming: true,
+        streamReady: true,
+        streamModelId: streamInfo?.modelId || this.streamModelId,
+        whisperReady: hasWhisperLoaded,
+      });
+    }
+  }
+
+  updateStreamHotwords(hotwords = []) {
+    this.streamHotwords = Array.isArray(hotwords) ? [...hotwords] : [];
+  }
+
+  notifyStreamFallback() {
+    if (this._streamFallbackActive) return;
+    this._streamFallbackActive = true;
+    this._streamReady = false;
+    this._resetActiveStreamUtterance();
+    this._syncVadHangover();
+  }
+
+  _resetActiveStreamUtterance() {
+    this._activeStreamUttId = 0;
+    this._activeStreamPcmChunks = [];
+    this._activeStreamTotalSamples = 0;
+    this._activeStreamSpeechSamples = 0;
+    this._activeStreamSilenceSamples = 0;
+    this._activeStreamPendingSend = [];
+    this._activeStreamPendingSamples = 0;
+    this._activeStreamLastText = '';
+  }
+
   _getRuntimeBackend() {
     const info = this._getSttRuntimeInfoFn();
     return info?.runtimeBackend === 'webgpu' ? 'webgpu' : 'wasm';
   }
 
   _syncVadHangover(runtimeBackend = this._getRuntimeBackend()) {
-    const hangoverMs = runtimeBackend === 'webgpu' ? 650 : 900;
+    const hangoverMs = this._isStreamingModeActive()
+      ? 360
+      : runtimeBackend === 'webgpu'
+        ? 420
+        : 520;
     this.sileroVad.setHangoverMs(hangoverMs);
     return hangoverMs;
   }
@@ -244,11 +351,26 @@ export class ExtensionMicEngine {
     sttThreads,
     degradedFromWebGpu,
     degradedReason,
+    streaming,
+    streamReady,
+    streamModelId,
+    whisperReady,
   } = {}) {
     if (!sessionId) return;
     const rt = this._getSttRuntimeInfoFn() || {};
+    const stRt = this._getStreamRuntimeInfoFn() || {};
     this._emittedSttReadyForSession = true;
     this._lastSttError = null;
+    const isStreamActive =
+      streaming !== undefined
+        ? Boolean(streaming)
+        : Boolean(this._isStreamingModeActive() && (this._streamReady || stRt.streamReady));
+    const isStreamReady =
+      streamReady !== undefined ? Boolean(streamReady) : Boolean(this._streamReady || stRt.streamReady);
+    const hasWhisperReady =
+      whisperReady !== undefined
+        ? Boolean(whisperReady)
+        : Boolean(rt.sttReady && !String(rt.modelId || '').includes('zipformer'));
     this.emitEvent({
       kind: 'stt_ready',
       sessionId,
@@ -257,6 +379,11 @@ export class ExtensionMicEngine {
       sttThreads: Number(sttThreads ?? rt.sttThreads ?? 1) || 1,
       degradedFromWebGpu: Boolean(degradedFromWebGpu ?? rt.degradedFromWebGpu),
       degradedReason: degradedReason !== undefined ? degradedReason : (rt.degradedReason ?? null),
+      streaming: isStreamActive,
+      streamReady: isStreamReady,
+      whisperReady: hasWhisperReady,
+      ...(streamModelId || stRt.modelId ? { streamModelId: streamModelId || stRt.modelId } : {}),
+      polishOnPause: Boolean(this.polishOnPause),
     });
   }
 
@@ -398,7 +525,7 @@ export class ExtensionMicEngine {
         compactGuardMs: 15000,
       });
     } else {
-      // Responsive pause-triggered streaming (5.5s soft / 7.5s hard max & 180ms forced-split overlap)
+      // Responsive pause-triggered streaming fallback (5.5s soft / 7.5s hard max & 180ms forced-split overlap)
       this.progressiveTracker = new ProgressiveTranscriptionTracker(this.audioTimeline, {
         sampleRate: 16000,
         minSegmentMs: 650,
@@ -479,7 +606,7 @@ export class ExtensionMicEngine {
             numberOfInputs: 1,
             numberOfOutputs: 1,
             channelCount: 1,
-            processorOptions: { frameMs: 85 },
+            processorOptions: { frameMs: 40 },
           });
           this.workletNode.port.onmessage = (event) => {
             if (event.data?.type === 'pcm' && event.data.samples) {
@@ -561,6 +688,10 @@ export class ExtensionMicEngine {
     initialPrompt = '',
     handsFree = false,
     micProfile = 'standard',
+    streamingEnabled = false,
+    polishOnPause = false,
+    streamModelId = DEFAULT_STREAMING_MODEL_ID,
+    hotwords = [],
   }) {
     const nextMicProfile = micProfile === 'headset' ? 'headset' : 'standard';
 
@@ -578,10 +709,20 @@ export class ExtensionMicEngine {
       budgetMB !== undefined && budgetMB !== null && Number.isFinite(Number(budgetMB))
         ? Number(budgetMB)
         : undefined;
+    this.streamingEnabled = Boolean(streamingEnabled && mode !== 'smart-fill' && this._hasStreamBridge());
+    this.polishOnPause = Boolean(this.streamingEnabled && polishOnPause);
+    this.streamModelId = streamModelId || DEFAULT_STREAMING_MODEL_ID;
+    this.streamHotwords = Array.isArray(hotwords) ? [...hotwords] : [];
+    this._streamFallbackActive = false;
+    this._streamReady = Boolean(this._getStreamRuntimeInfoFn()?.streamReady);
+    this._resetActiveStreamUtterance();
+    this._polishQueue = [];
+
     this.pinnedModelIds = Array.from(
       new Set(
         [
           this.modelId,
+          ...(this.streamingEnabled ? [this.streamModelId] : []),
           'onnx-community/silero-vad',
           ...(Array.isArray(pinnedModelIds) ? pinnedModelIds : []),
         ].filter(Boolean)
@@ -638,6 +779,7 @@ export class ExtensionMicEngine {
       this.session.dispatch(VoiceCommand.START);
     }
 
+    const stRt = this._getStreamRuntimeInfoFn() || {};
     return {
       ok: true,
       sessionId: this.sessionId,
@@ -648,6 +790,10 @@ export class ExtensionMicEngine {
       micProfile: this.micProfile,
       vadEngine: this.sileroVad.engine,
       vadHangoverMs: this.sileroVad.hangoverMs,
+      streamingEnabled: this.streamingEnabled,
+      streamReady: Boolean(stRt.streamReady),
+      streamModelId: this.streamingEnabled ? this.streamModelId : null,
+      polishOnPause: this.polishOnPause,
       ...this._getSttRuntimeInfoFn(),
     };
   }
@@ -658,6 +804,9 @@ export class ExtensionMicEngine {
     this.commandSegmenter.reset();
     this.sileroVad.reset();
     this._wasVadSpeech = false;
+    if (this._isStreamingModeActive() && this._activeStreamUttId > 0) {
+      this._flushCurrentStreamUtterance(this.workerEpoch, this.sessionId, this.mode, { allowPolish: true });
+    }
     return { ok: tr.accepted, state: this.session.state, reason: tr.reason };
   }
 
@@ -675,6 +824,11 @@ export class ExtensionMicEngine {
     this.workerEpoch++;
     this.spotterQueue = [];
     this.progressiveQueue = [];
+    this._polishQueue = [];
+    this._resetActiveStreamUtterance();
+    if (this._streamResetFn) {
+      this._streamResetFn(0).catch(() => {});
+    }
     this._lastProgressiveTextBySegment.clear();
     this._postRestartCarriedText = '';
     this._wasVadSpeech = false;
@@ -702,6 +856,13 @@ export class ExtensionMicEngine {
         job.mode = nextMode;
       }
     }
+    if (this._isStreamingModeActive()) {
+      // Cleanly cut over utterance tracking to the new target mode (Voice Typing <-> Dictation Panel)
+      this._resetActiveStreamUtterance();
+      if (this._streamResetFn) {
+        this._streamResetFn(0).catch(() => {});
+      }
+    }
     return { ok: true, sessionId: this.sessionId, mode: this.mode, state: this.session.state };
   }
 
@@ -709,6 +870,14 @@ export class ExtensionMicEngine {
     this.workerEpoch++;
     this.spotterQueue = [];
     this.progressiveQueue = [];
+    this._polishQueue = [];
+    this._resetActiveStreamUtterance();
+    if (this._streamResetFn) {
+      this._streamResetFn(0).catch(() => {});
+    }
+    this.streamingEnabled = false;
+    this.polishOnPause = false;
+    this._streamFallbackActive = false;
     this._lastProgressiveTextBySegment.clear();
     this._postRestartCarriedText = '';
     this._wasVadSpeech = false;
@@ -775,7 +944,123 @@ export class ExtensionMicEngine {
         }
       }
 
-      // Voice Typing / Dictation Panel: await in-flight progressive jobs with adaptive backend timeout
+      // Voice Typing / Dictation Panel — True Word-by-Word Streaming Path (Sherpa-ONNX Zipformer2)
+      if (this._isStreamingModeActive()) {
+        let tailLatencyMs = 0;
+        let tailText = '';
+        const tailChunks = [];
+        const stRt = this._getStreamRuntimeInfoFn() || {};
+        const sttMeta = {
+          ...this._getSttRuntimeInfoFn(),
+          modelId: stRt.modelId || this.streamModelId || this.modelId,
+          engine: stRt.engine || 'sherpa-zipformer-wasm',
+        };
+        let tailError = null;
+
+        try {
+          if (this._activeStreamUttId > 0) {
+            const flushedEvt = await this._flushCurrentStreamUtterance(
+              epochAtStop,
+              activeSessionId,
+              activeMode,
+              { allowPolish: false, emitImmediately: emitResultEvent, forceFinal: true }
+            );
+            if (flushedEvt?.rawText) {
+              tailText = flushedEvt.rawText;
+              tailLatencyMs += Number(flushedEvt.latencyMs || 0);
+              tailChunks.push({
+                ...flushedEvt,
+                text: flushedEvt.rawText,
+                isFinal: true,
+              });
+            }
+          } else {
+            await this._streamChain.catch(() => {});
+          }
+
+          // Bounded wait (up to 900 ms) ONLY if a background Whisper polish is nearly finished
+          if (this._polishInFlightPromise) {
+            await Promise.race([
+              this._polishInFlightPromise.catch(() => {}),
+              new Promise((r) => {
+                const t = setTimeout(r, 900);
+                if (typeof t.unref === 'function') t.unref();
+              }),
+            ]);
+          }
+        } catch (err) {
+          tailError = classifySttError(err, 'STT_DECODE_FAILED');
+          this.emitSttError({
+            sessionId: activeSessionId,
+            code: tailError.code,
+            error: tailError.error,
+            modelId: sttMeta.modelId,
+          });
+        } finally {
+          this.workerEpoch++;
+          this._polishQueue = [];
+          this._resetActiveStreamUtterance();
+          if (this._streamResetFn) {
+            this._streamResetFn(0).catch(() => {});
+          }
+          this.audioTimeline.reset();
+          this.progressiveTracker.reset();
+          this._lastProgressiveTextBySegment.clear();
+          this.session.markProcessingComplete();
+          this.session.reset();
+          this.sessionId = null;
+          this.mode = null;
+        }
+
+        const terminalError =
+          tailError || (!this._hadSuccessfulChunk && !tailText && this._lastSttError ? this._lastSttError : null);
+
+        if (emitResultEvent) {
+          this.emitEvent({
+            kind: 'session_stopped',
+            sessionId: activeSessionId,
+            mode: activeMode,
+            durationMs,
+            tailLatencyMs,
+            modelId: sttMeta.modelId,
+            engine: sttMeta.engine,
+            streaming: true,
+            ...(terminalError ? { ok: false, code: terminalError.code, error: terminalError.error } : {}),
+          });
+        }
+
+        if (terminalError) {
+          return {
+            ok: false,
+            code: terminalError.code,
+            error: terminalError.error,
+            sessionId: activeSessionId,
+            mode: activeMode,
+            durationMs,
+            tailText,
+            tailChunks,
+            tailLatencyMs,
+            modelId: sttMeta.modelId,
+            engine: sttMeta.engine,
+            streaming: true,
+          };
+        }
+
+        return {
+          ok: true,
+          sessionId: activeSessionId,
+          mode: activeMode,
+          durationMs,
+          tailText,
+          tailChunks,
+          tailLatencyMs,
+          modelId: sttMeta.modelId,
+          engine: sttMeta.engine,
+          streaming: true,
+        };
+      }
+
+      // Voice Typing / Dictation Panel (Whisper Progressive Fallback): await in-flight progressive jobs
       await this.progressiveTracker.settleInFlight(this._getSettleTimeoutMs()).catch(() => {});
 
       const tailSegments = this.audioTimeline.exportSegmentsWithMeta();
@@ -1101,7 +1386,24 @@ export class ExtensionMicEngine {
           }
         }
 
-        // 2. Progressive silence-delimited transcription during RECORDING (both modes!)
+        // 2a. True Word-by-Word Streaming Path (Sherpa-ONNX Zipformer2 WASM) during RECORDING
+        if (curState === RecordingState.RECORDING && this._isStreamingModeActive()) {
+          this._observeStreamingFrame({
+            resampled,
+            onsetPreRoll,
+            isSpeech,
+            epoch,
+            sessionId: activeSessionId,
+            mode: activeMode,
+          });
+          // Keep raw audio timeline bounded in streaming mode so long sessions stay memory-lean
+          if (frameRef && frameRef.bufferEndSample > 30 * 16000 && this._activeStreamUttId === 0) {
+            this.audioTimeline.compactPrefix(frameRef.segmentId, frameRef.bufferEndSample - 2 * 16000);
+          }
+          return;
+        }
+
+        // 2b. Progressive silence-delimited Whisper transcription during RECORDING (Smart Fill & fallback)
         if (curState === RecordingState.RECORDING && frameRef) {
           const progJob = this.progressiveTracker.observeFrame(frameRef, resampled.length, isSpeech);
           if (progJob) {
@@ -1115,6 +1417,311 @@ export class ExtensionMicEngine {
         }
       })
       .catch(() => {});
+  }
+
+  _resolveCurrentEmitMode(fallbackMode, sessionId) {
+    if (this.sessionId === sessionId && (this.mode === 'dictation-panel' || this.mode === 'voice-typing')) {
+      return this.mode;
+    }
+    return fallbackMode || 'voice-typing';
+  }
+
+  _observeStreamingFrame({ resampled, onsetPreRoll, isSpeech, epoch, sessionId, mode }) {
+    if (this._activeStreamUttId === 0) {
+      if (!isSpeech) return;
+      const uttId = ++this._streamUtteranceSeq;
+      this._activeStreamUttId = uttId;
+      this._activeStreamPcmChunks = [];
+      this._activeStreamTotalSamples = 0;
+      this._activeStreamSpeechSamples = 0;
+      this._activeStreamSilenceSamples = 0;
+      this._activeStreamPendingSend = [];
+      this._activeStreamPendingSamples = 0;
+      this._activeStreamLastText = '';
+
+      if (onsetPreRoll && onsetPreRoll.length > 0) {
+        const preCopy = new Float32Array(onsetPreRoll);
+        this._activeStreamPcmChunks.push(preCopy);
+        this._activeStreamTotalSamples += preCopy.length;
+        this._activeStreamPendingSend.push(preCopy);
+        this._activeStreamPendingSamples += preCopy.length;
+      }
+      this._activeStreamPcmChunks.push(resampled);
+      this._activeStreamTotalSamples += resampled.length;
+      this._activeStreamSpeechSamples += resampled.length;
+      this._activeStreamPendingSend.push(resampled);
+      this._activeStreamPendingSamples += resampled.length;
+
+      const initPcm = concatFloat32Arrays(this._activeStreamPendingSend);
+      this._activeStreamPendingSend = [];
+      this._activeStreamPendingSamples = 0;
+
+      this._enqueueStreamStep(async () => {
+        if (epoch !== this.workerEpoch || !this._isStreamingModeActive()) return;
+        try {
+          await this._streamStartFn({
+            utteranceId: uttId,
+            hotwords: this.streamHotwords,
+          });
+        } catch (err) {
+          if (err?.code === 'MODEL_NOT_FOUND' || err?.code === 'STREAM_NOT_READY') {
+            this.notifyStreamFallback();
+          }
+          return;
+        }
+        await this._sendStreamFeedNow(uttId, initPcm, epoch, sessionId, mode);
+      });
+      return;
+    }
+
+    const uttId = this._activeStreamUttId;
+    this._activeStreamPcmChunks.push(resampled);
+    this._activeStreamTotalSamples += resampled.length;
+    this._activeStreamPendingSend.push(resampled);
+    this._activeStreamPendingSamples += resampled.length;
+
+    if (isSpeech) {
+      this._activeStreamSpeechSamples += resampled.length;
+      this._activeStreamSilenceSamples = 0;
+    } else {
+      this._activeStreamSilenceSamples += resampled.length;
+    }
+
+    const endpointReached =
+      !isSpeech &&
+      this._activeStreamSpeechSamples >= STREAM_MIN_SPEECH_SAMPLES &&
+      this._activeStreamSilenceSamples >= STREAM_POST_HANGOVER_SILENCE_SAMPLES;
+
+    const maxClauseReached = this._activeStreamTotalSamples >= STREAM_MAX_CLAUSE_SAMPLES;
+
+    if (endpointReached || maxClauseReached) {
+      this._flushCurrentStreamUtterance(epoch, sessionId, mode, {
+        allowPolish: true,
+        emitImmediately: true,
+      });
+      return;
+    }
+
+    if (this._activeStreamPendingSamples >= STREAM_FEED_MIN_SAMPLES) {
+      const feedPcm = concatFloat32Arrays(this._activeStreamPendingSend);
+      this._activeStreamPendingSend = [];
+      this._activeStreamPendingSamples = 0;
+      this._enqueueStreamStep(async () => {
+        if (epoch !== this.workerEpoch || !this._isStreamingModeActive()) return;
+        await this._sendStreamFeedNow(uttId, feedPcm, epoch, sessionId, mode);
+      });
+    }
+  }
+
+  _enqueueStreamStep(fn) {
+    const task = this._streamChain.then(fn, fn);
+    this._streamChain = task.catch(() => {});
+    return task;
+  }
+
+  async _sendStreamFeedNow(uttId, pcm, epoch, sessionId, mode) {
+    if (!pcm || pcm.length === 0) return null;
+    try {
+      const res = await this._streamFeedPcmFn(pcm, {
+        utteranceId: uttId,
+        backendUrl: this.backendUrl,
+        modelId: this.streamModelId,
+        budgetMB: this.budgetMB,
+        pinnedModelIds: this.pinnedModelIds,
+        hotwords: this.streamHotwords,
+      });
+      if (epoch !== this.workerEpoch) return null;
+      this._streamReady = true;
+      if (!this._emittedSttReadyForSession) {
+        const rt = this._getSttRuntimeInfoFn() || {};
+        const hasWhisperLoaded = Boolean(rt.sttReady && rt.modelId && !String(rt.modelId).includes('zipformer'));
+        this.emitSttReady({
+          sessionId,
+          modelId: hasWhisperLoaded ? rt.modelId : res?.modelId || this.streamModelId,
+          runtimeBackend: hasWhisperLoaded ? rt.runtimeBackend || 'wasm' : 'wasm',
+          sttThreads: hasWhisperLoaded ? Number(rt.sttThreads || 1) : 1,
+          streaming: true,
+          streamReady: true,
+          streamModelId: res?.modelId || this.streamModelId,
+          whisperReady: hasWhisperLoaded,
+        });
+      }
+      const rawText = String(res?.rawText || '').trim();
+      const stableRawText =
+        typeof res?.stableRawText === 'string' ? res.stableRawText.trim() : rawText;
+      const emitKey = `${rawText}\u0000${stableRawText}`;
+      if (rawText && (res?.changed || emitKey !== this._activeStreamLastText)) {
+        this._activeStreamLastText = emitKey;
+        this._hadSuccessfulChunk = true;
+        this.emitEvent({
+          kind: 'stream_partial',
+          sessionId,
+          mode: this._resolveCurrentEmitMode(mode, sessionId),
+          utteranceId: uttId,
+          rawText,
+          stableRawText,
+          computeMs: Number(res?.computeMs || 0),
+          latencyMs: Number(res?.computeMs || 0),
+          modelId: res?.modelId || this.streamModelId,
+          engine: res?.engine || 'sherpa-zipformer-wasm',
+        });
+      }
+      return res;
+    } catch (err) {
+      if (err?.code === 'MODEL_NOT_FOUND' || err?.code === 'STREAM_NOT_READY') {
+        this.notifyStreamFallback();
+      }
+      return null;
+    }
+  }
+
+  _flushCurrentStreamUtterance(
+    epoch,
+    sessionId,
+    mode,
+    { allowPolish = true, emitImmediately = true, forceFinal = false } = {}
+  ) {
+    const uttId = this._activeStreamUttId;
+    if (!uttId) return Promise.resolve(null);
+
+    const pendingTail =
+      this._activeStreamPendingSend.length > 0
+        ? concatFloat32Arrays(this._activeStreamPendingSend)
+        : new Float32Array(0);
+    const uttPcm =
+      this._activeStreamPcmChunks.length > 0
+        ? concatFloat32Arrays(this._activeStreamPcmChunks)
+        : new Float32Array(0);
+    const speechSamples = this._activeStreamSpeechSamples;
+    this._resetActiveStreamUtterance();
+
+    return this._enqueueStreamStep(async () => {
+      if (epoch !== this.workerEpoch) return null;
+      if (pendingTail.length > 0) {
+        await this._sendStreamFeedNow(uttId, pendingTail, epoch, sessionId, mode);
+      }
+      let flushRes;
+      try {
+        flushRes = await this._streamFlushFn({
+          utteranceId: uttId,
+          tailSilenceSec: 0.55,
+          resetAfter: true,
+        });
+      } catch (err) {
+        if (err?.code === 'MODEL_NOT_FOUND' || err?.code === 'STREAM_NOT_READY') {
+          this.notifyStreamFallback();
+        }
+        return null;
+      }
+
+      if (epoch !== this.workerEpoch && !forceFinal) return null;
+
+      const finalRawText = String(flushRes?.rawText || '').trim();
+      if (!finalRawText) return null;
+      this._hadSuccessfulChunk = true;
+
+      const emitMode = this._resolveCurrentEmitMode(mode, sessionId);
+      const isShortCmd = STANDALONE_SHORT_COMMAND_RE.test(finalRawText);
+      const willPolish = Boolean(
+        allowPolish &&
+          this.polishOnPause &&
+          !isShortCmd &&
+          speechSamples >= STREAM_POLISH_MIN_SPEECH_SAMPLES &&
+          uttPcm.length >= STREAM_POLISH_MIN_SPEECH_SAMPLES &&
+          uttPcm.length <= STREAM_POLISH_MAX_SAMPLES
+      );
+
+      const finalEvt = {
+        kind: 'stream_utterance_final',
+        sessionId,
+        mode: emitMode,
+        utteranceId: uttId,
+        rawText: finalRawText,
+        text: finalRawText,
+        computeMs: Number(flushRes?.computeMs || 0),
+        latencyMs: Number(flushRes?.totalComputeMs || flushRes?.computeMs || 0),
+        modelId: flushRes?.modelId || this.streamModelId,
+        engine: flushRes?.engine || 'sherpa-zipformer-wasm',
+        willPolish,
+        isFinal: forceFinal,
+      };
+
+      if (emitImmediately) {
+        this.emitEvent(finalEvt);
+      }
+
+      if (willPolish) {
+        this._enqueuePolishJob({
+          utteranceId: uttId,
+          pcm: uttPcm,
+          rawText: finalRawText,
+          epoch,
+          sessionId,
+          mode: emitMode,
+        });
+      }
+
+      return finalEvt;
+    });
+  }
+
+  _enqueuePolishJob(job) {
+    // Keep background polish queue lean (at most 2 pending utterances) so it never falls behind
+    if (this._polishQueue.length >= 2) {
+      this._polishQueue.shift();
+    }
+    this._polishQueue.push(job);
+    if (!this._polishBusy) {
+      this._drainPolishQueue();
+    }
+  }
+
+  async _drainPolishQueue() {
+    this._polishBusy = true;
+    try {
+      while (this._polishQueue.length > 0) {
+        const job = this._polishQueue.shift();
+        if (!job || job.epoch !== this.workerEpoch) continue;
+        const trimmed = trimSilence(job.pcm, 0.006);
+        if (trimmed.length < 1600) continue;
+        const normalized = normalizeRmsToTarget(trimmed);
+
+        const task = (async () => {
+          try {
+            const sttRes = await this._transcribeChunkWithTimeout(
+              normalized,
+              this._buildSttTranscribeOpts({ initialPrompt: this.initialPrompt }),
+              { sessionId: job.sessionId, emitIndicator: false }
+            );
+            if (job.epoch !== this.workerEpoch) return;
+            const polishedText = String(sttRes?.text || '').trim();
+            if (!polishedText) return;
+            this.emitEvent({
+              kind: 'stream_utterance_polish',
+              sessionId: job.sessionId,
+              mode: this._resolveCurrentEmitMode(job.mode, job.sessionId),
+              utteranceId: job.utteranceId,
+              text: polishedText,
+              latencyMs: Number(sttRes?.latencyMs || 0),
+              modelId: sttRes?.modelId || this.modelId,
+              engine: sttRes?.engine || '',
+              usedPromptBias: Boolean(sttRes?.usedPromptBias),
+            });
+          } catch {
+            // Silent non-blocking failure: the live Zipformer text is ALREADY in the doctor's field!
+          }
+        })();
+
+        this._polishInFlightPromise = task;
+        await task;
+        if (this._polishInFlightPromise === task) {
+          this._polishInFlightPromise = null;
+        }
+      }
+    } finally {
+      this._polishBusy = false;
+      this._polishInFlightPromise = null;
+    }
   }
 
   _enqueueSpotter(candidate) {
@@ -1589,6 +2196,11 @@ export class ExtensionMicEngine {
       jsHeapUsedMB: jsHeapBytes > 0 ? +(jsHeapBytes / 1024 / 1024).toFixed(2) : null,
       spottedCommandsTotal: this.spottedCommandsTotal,
       spottedCommands: [...this.spottedCommands],
+      streamingEnabled: this.streamingEnabled,
+      streamingActive: this._isStreamingModeActive(),
+      polishOnPause: this.polishOnPause,
+      streamReady: Boolean(this._getStreamRuntimeInfoFn()?.streamReady),
+      streamModelId: this.streamingEnabled ? this.streamModelId : null,
       ...this._getSttRuntimeInfoFn(),
     };
   }

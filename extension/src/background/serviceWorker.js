@@ -68,13 +68,12 @@ import {
   mergeTermCorrections,
   normalizeTermCorrectionList,
 } from '../../../shared/termCorrections.js';
-import * as terminologyEngine from '../../../shared/terminologyEngine.js';
 import {
   buildSpecialtyWhisperPrompt,
   buildTerminologyIndex,
   isLasaProtected,
+  refineTranscriptLocally,
   resolveSpecialtyRouting,
-  runTerminologyEngine,
   violatesNegationGuard,
 } from '../../../shared/terminologyEngine.js';
 import {
@@ -85,7 +84,13 @@ import {
   validateIntranetBackendUrl,
 } from '../../../shared/networkGuard.js';
 import {
+  clearCaptureTabIfMatches,
+  ensureCaptureTab,
+  getCaptureTabId,
+} from './captureTabBridge.js';
+import {
   CLIENT_CACHE_DEFAULT_BUDGET_MB,
+  DEFAULT_STREAMING_MODEL_ID,
   getModelSpec,
 } from '../../../shared/modelCatalog.js';
 
@@ -137,8 +142,6 @@ let lastSyncedLexiconKey = '';
 let cachedSwTermIndex = { key: '', index: null };
 let cachedAllowedDomains = [];
 let activeMicSession = null; // { sessionId, tabId, mode, hostname, startedAt, modelId }
-let captureTabId = null; // Extension-context capture host tab for browsers without Offscreen API (Firefox/Safari)
-let creatingCaptureTab = null;
 let lastMicSetupOpenedAt = 0;
 let silentBootstrapPromise = null;
 let cachedHardwareProbe = null;
@@ -154,6 +157,9 @@ let lastLoadedSttInfo = {
   degradedReason: null,
   variantKey: null,
   engine: '',
+  streamReady: false,
+  streamModelId: '',
+  streaming: false,
 };
 let cachedUpdateStatus = null;
 let updateCheckInFlight = null;
@@ -174,6 +180,8 @@ const MANAGED_LOCKABLE_KEYS = [
   'nerModel',
   'enableMedicalExtraction',
   'enableSemanticLinking',
+  'enableLiveStreaming',
+  'enableWhisperPolishOnPause',
   'maxClientModelBudgetMB',
   'micProfile',
   'autoPreloadModels',
@@ -212,6 +220,9 @@ function updateLoadedSttInfo(info = {}) {
       : {}),
     ...(info.variantKey !== undefined ? { variantKey: info.variantKey } : {}),
     ...(info.engine ? { engine: String(info.engine) } : {}),
+    ...(info.streamReady !== undefined ? { streamReady: Boolean(info.streamReady) } : {}),
+    ...(info.streamModelId !== undefined ? { streamModelId: String(info.streamModelId || '') } : {}),
+    ...(info.streaming !== undefined ? { streaming: Boolean(info.streaming) } : {}),
   };
   if (lastLoadedSttInfo.degradedReason === 'webgpu-too-slow') {
     persistWebGpuTooSlowFlag().catch(() => {});
@@ -687,6 +698,18 @@ async function broadcastDoctorProfileChanged() {
       personalRules,
     }).catch(() => {});
   }
+  refreshActiveStreamHotwords(null, '').catch(() => {});
+}
+
+async function refreshActiveStreamHotwords(sender = null, overridePackKey = '') {
+  if (!lastLoadedSttInfo.streamReady && !activeMicSession) return;
+  const cfg = await loadEffectiveConfig().catch(() => null);
+  if (!cfg) return;
+  const hotwords = await computeStreamingHotwordsForSender(cfg, sender, { overridePackKey }).catch(() => []);
+  await sendOffscreenControl(
+    { type: 'OFFSCREEN_UPDATE_STREAM_HOTWORDS', hotwords },
+    { createIfMissing: false }
+  ).catch(() => {});
 }
 
 async function authenticatedProfileFetch(
@@ -839,56 +862,12 @@ async function syncActiveDoctorRulesInBackground({ force = false } = {}) {
   }
 }
 
-function prependPersonalTermsFallback(basePrompt, personalRules = [], maxChars = 280) {
-  const normalized = normalizePersonalRulesList(personalRules);
-  if (normalized.length === 0) return basePrompt;
-  const uniqueTargets = [];
-  const seen = new Set();
-  for (const r of normalized) {
-    const t = String(r.to || '').trim();
-    if (!t) continue;
-    const k = t.toLowerCase();
-    if (!seen.has(k)) {
-      seen.add(k);
-      uniqueTargets.push(t);
-      if (uniqueTargets.length >= 30) break;
-    }
-  }
-  if (uniqueTargets.length === 0) return basePrompt;
-  const colonIdx = String(basePrompt || '').indexOf(':');
-  const prefix = colonIdx >= 0 ? basePrompt.slice(0, colonIdx + 1) + ' ' : 'Clinical dictation: ';
-  const existingBody = (colonIdx >= 0 ? basePrompt.slice(colonIdx + 1) : String(basePrompt || ''))
-    .replace(/\.$/, '')
-    .trim();
-  const existingTerms = existingBody
-    ? existingBody
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
-    : [];
-  const combined = [];
-  const outSeen = new Set();
-  for (const t of [...uniqueTargets, ...existingTerms]) {
-    const k = t.toLowerCase();
-    if (!outSeen.has(k)) {
-      outSeen.add(k);
-      combined.push(t);
-    }
-  }
-  let out = prefix;
-  for (const term of combined) {
-    const sep = out.length === prefix.length ? '' : ', ';
-    if (out.length + sep.length + term.length + 1 > maxChars) break;
-    out += sep + term;
-  }
-  return out === prefix ? basePrompt : `${out}.`;
-}
-
 function getPinnedModelsForEffective(effective) {
   return Array.from(
     new Set(
       [
-        effective?.sttModel,
+        ...(effective?.streamingOnly ? [] : [effective?.sttModel]),
+        ...(effective?.enableLiveStreaming ? [effective?.streamModel || DEFAULT_STREAMING_MODEL_ID] : []),
         effective?.vadModel,
         effective?.nerModel,
         effective?.embedModel,
@@ -1243,6 +1222,10 @@ function bootstrapWorkstationSilently() {
               backendUrl,
               modelId: eff.sttModel || cfg.whisperModel,
               variantKey: eff.sttVariant || null,
+              enableLiveStreaming: Boolean(eff.enableLiveStreaming),
+              streamingOnly: Boolean(eff.streamingOnly),
+              streamModelId: eff.streamModel || DEFAULT_STREAMING_MODEL_ID,
+              streamVariant: eff.streamVariant || 'cpu-int8',
               budgetMB: eff.budgetMB ?? cfg.maxClientModelBudgetMB,
               pinnedModelIds: getPinnedModelsForEffective(eff),
             });
@@ -1304,76 +1287,29 @@ if (extApi?.commands?.onCommand) {
 // Automatically release microphone if the active dictation tab or Firefox/Safari capture-tab closes
 if (extApi?.tabs?.onRemoved) {
   extApi.tabs.onRemoved.addListener((tabId) => {
-    if (captureTabId !== null && tabId === captureTabId) {
-      captureTabId = null;
-      if (offscreenPort) {
-        try { offscreenPort.disconnect(); } catch {}
-        offscreenPort = null;
-        offscreenPortOpenedAt = 0;
+    if (!(typeof __OOSAI_USE_OFFSCREEN__ === 'boolean' && __OOSAI_USE_OFFSCREEN__)) {
+      if (clearCaptureTabIfMatches(tabId)) {
+        if (offscreenPort) {
+          try { offscreenPort.disconnect(); } catch {}
+          offscreenPort = null;
+          offscreenPortOpenedAt = 0;
+        }
+        if (activeMicSession?.tabId) {
+          const prev = activeMicSession;
+          activeMicSession = null;
+          tabsSendMessage(prev.tabId, {
+            type: 'OOSAI_MIC_EVENT',
+            event: { kind: 'session_stopped', sessionId: prev.sessionId, reason: 'capture_tab_closed' },
+          }).catch(() => {});
+        }
+        return;
       }
-      if (activeMicSession?.tabId) {
-        const prev = activeMicSession;
-        activeMicSession = null;
-        tabsSendMessage(prev.tabId, {
-          type: 'OOSAI_MIC_EVENT',
-          event: { kind: 'session_stopped', sessionId: prev.sessionId, reason: 'capture_tab_closed' },
-        }).catch(() => {});
-      }
-      return;
     }
     if (activeMicSession && activeMicSession.tabId === tabId) {
       activeMicSession = null;
       sendOffscreenControl({ type: 'OFFSCREEN_MIC_ABORT' }, { createIfMissing: false }).catch(() => {});
     }
   });
-}
-
-async function ensureCaptureTab({ activate = false } = {}) {
-  const captureUrl = extApi?.runtime?.getURL?.('onboarding/mic-setup.html?mode=capture');
-  if (!captureUrl || !extApi?.tabs?.create) return null;
-
-  if (captureTabId !== null) {
-    const alive = await tabsSendMessage(captureTabId, { target: 'capture-tab', type: 'CAPTURE_TAB_PING' }).catch(() => null);
-    if (alive?.ok) {
-      if (activate) await tabsUpdate(captureTabId, { active: true }).catch(() => {});
-      return captureTabId;
-    }
-    captureTabId = null;
-  }
-
-  if (creatingCaptureTab) {
-    return creatingCaptureTab;
-  }
-
-  const task = (async () => {
-    // Reuse an already-open capture tab if one exists from before SW went idle
-    const existingTabs = await tabsQuery({ url: captureUrl }).catch(() => []);
-    let tab = existingTabs[0] || null;
-    if (!tab) {
-      try {
-        tab = await tabsCreate({ url: captureUrl, active: activate, pinned: true });
-      } catch {
-        tab = await tabsCreate({ url: captureUrl, active: activate }).catch(() => null);
-      }
-    }
-    if (!tab?.id) return null;
-
-    const deadline = Date.now() + 4500;
-    while (Date.now() < deadline) {
-      const ping = await tabsSendMessage(tab.id, { target: 'capture-tab', type: 'CAPTURE_TAB_PING' }).catch(() => null);
-      if (ping?.ok) {
-        captureTabId = tab.id;
-        return captureTabId;
-      }
-      await new Promise((r) => setTimeout(r, 80));
-    }
-    return null;
-  })().finally(() => {
-    if (creatingCaptureTab === task) creatingCaptureTab = null;
-  });
-
-  creatingCaptureTab = task;
-  return task;
 }
 
 async function ensureOffscreenDocument() {
@@ -1419,11 +1355,14 @@ async function sendOffscreenControl(payload, { createIfMissing = true } = {}) {
   if (hasOffscreen) {
     return sendRuntimeMessage({ ...payload, target: 'offscreen' });
   }
+  if (typeof __OOSAI_USE_OFFSCREEN__ === 'boolean' && __OOSAI_USE_OFFSCREEN__) {
+    return { ok: false, code: 'OFFSCREEN_UNAVAILABLE', error: 'Offscreen document unavailable' };
+  }
 
   // Browsers without Chrome Offscreen API (Firefox / Safari): route live mic capture
   // through our secure extension-context capture bridge tab (onboarding/mic-setup.html?mode=capture)
   // so plain-HTTP hospital intranet apps still work with zero page-context getUserMedia!
-  if (!createIfMissing && captureTabId === null) {
+  if (!createIfMissing && getCaptureTabId() === null) {
     if (payload.type === 'OFFSCREEN_MIC_GET_STATE') {
       return { ok: true, active: false, micActive: false, state: 'IDLE' };
     }
@@ -1470,7 +1409,7 @@ async function getOrCreateOffscreenPort() {
     if (hasOffscreen) {
       if (offscreenPort) return offscreenPort;
       port = extApi.runtime.connect({ name: 'oosai-offscreen-stt' });
-    } else {
+    } else if (!(typeof __OOSAI_USE_OFFSCREEN__ === 'boolean' && __OOSAI_USE_OFFSCREEN__)) {
       const tabId = await ensureCaptureTab({ activate: false });
       if (!tabId) return null;
       if (offscreenPort) return offscreenPort;
@@ -1525,6 +1464,9 @@ async function runSttMessage(payload) {
   const hasOffscreen = await ensureOffscreenDocument();
   if (hasOffscreen) {
     return sendRuntimeMessage({ ...payload, target: 'offscreen' });
+  }
+  if (typeof __OOSAI_USE_OFFSCREEN__ === 'boolean' && __OOSAI_USE_OFFSCREEN__) {
+    return { ok: false, code: 'OFFSCREEN_UNAVAILABLE', error: 'Offscreen document unavailable' };
   }
 
   const tabId = await ensureCaptureTab({ activate: false });
@@ -1681,6 +1623,52 @@ function buildScopedTerminologyBundle(
   };
 }
 
+async function computeStreamingHotwordsForSender(cfg, sender, { overridePackKey = '' } = {}) {
+  const [bundle, { personalRules }] = await Promise.all([
+    getCachedTerminologyBundle().catch(() => null),
+    getActiveDoctorState(),
+  ]);
+  // Engine enforces LASA safety & deduplication; pass spoken commands + active clinical terms
+  const out = [
+    'FULL STOP',
+    'COMMA',
+    'QUESTION MARK',
+    'NEW LINE',
+    'NEW PARAGRAPH',
+    'SCRATCH THAT',
+    'STOP DICTATION',
+    'STOP RECORDING',
+  ];
+  for (const r of Array.isArray(personalRules) ? personalRules : []) {
+    if (r?.to || r?.to_phrase) out.push(r.to || r.to_phrase);
+  }
+  if (bundle && bundle.config?.mode !== 'OFF') {
+    const { hostname, pathname } = parseSenderTabUrl(sender?.url || sender?.tab?.url || '');
+    const identity = await getOrCreateDeviceIdentity(cfg?.workstationName || '').catch(() => null);
+    const routing = resolveSpecialtyRouting(bundle, {
+      hostname,
+      pathname,
+      workstationName: cfg?.workstationName || identity?.workstationName || '',
+      title: sender?.tab?.title || '',
+      overridePackKey,
+    });
+    const activeSet = new Set(routing?.activePackKeys || ['general-medicine']);
+    for (const p of Array.isArray(bundle.packs) ? bundle.packs : []) {
+      if (!activeSet.has(p?.packKey || p?.pack_key)) continue;
+      for (const t of p.promptTerms || p.prompt_terms || []) out.push(t);
+    }
+    for (const r of Array.isArray(bundle.rules) ? bundle.rules : []) {
+      if (!activeSet.has(r?.packKey || r?.pack_key || 'general-medicine')) continue;
+      if ((r?.ruleType || r?.rule_type) === 'lasa_block') continue;
+      if (r?.toPhrase || r?.to_phrase || r?.to) out.push(r.toPhrase || r.to_phrase || r.to);
+    }
+  }
+  for (const r of Array.isArray(cfg?.effectiveTermCorrections) ? cfg.effectiveTermCorrections : []) {
+    if (r?.to) out.push(r.to);
+  }
+  return out.slice(0, 220);
+}
+
 async function computeWhisperPromptForSender(cfg, sender, { overridePackKey = '', customPrompt = '' } = {}) {
   if (customPrompt && typeof customPrompt === 'string' && customPrompt.trim()) {
     return customPrompt.trim().slice(0, 360);
@@ -1689,10 +1677,8 @@ async function computeWhisperPromptForSender(cfg, sender, { overridePackKey = ''
     getCachedTerminologyBundle(),
     getActiveDoctorState(),
   ]);
-  const hasV13Engine = typeof terminologyEngine.refineTranscriptLocally === 'function';
   if (!bundle || bundle.config?.mode === 'OFF') {
-    const prompt = buildWhisperVocabularyPrompt(cfg.effectiveTermCorrections, 320, { personalRules });
-    return hasV13Engine ? prompt : prependPersonalTermsFallback(prompt, personalRules, 320);
+    return buildWhisperVocabularyPrompt(cfg.effectiveTermCorrections, 320, { personalRules });
   }
   const { hostname, pathname } = parseSenderTabUrl(sender?.url || sender?.tab?.url || '');
   const identity = await getOrCreateDeviceIdentity(cfg.workstationName || '').catch(() => null);
@@ -1704,10 +1690,9 @@ async function computeWhisperPromptForSender(cfg, sender, { overridePackKey = ''
     title: sender?.tab?.title || '',
     overridePackKey,
   });
-  const prompt = buildSpecialtyWhisperPrompt(bundle, routing, cfg.effectiveTermCorrections, 260, {
+  return buildSpecialtyWhisperPrompt(bundle, routing, cfg.effectiveTermCorrections, 260, {
     personalRules,
   });
-  return hasV13Engine ? prompt : prependPersonalTermsFallback(prompt, personalRules, 260);
 }
 
 async function buildLexiconSyncPayload(sender, cfg, { overridePackKey = '' } = {}) {
@@ -1763,10 +1748,6 @@ async function runSwTerminologyEngine(cfg, sender, text, { overridePackKey = '',
       };
 
   const mode = bundle?.config?.mode || 'OFF';
-  const hasV13Engine = typeof terminologyEngine.refineTranscriptLocally === 'function';
-  const userRulesWithPersonal = hasV13Engine
-    ? cfg?.userTermCorrections || []
-    : mergeTermCorrections(cfg?.userTermCorrections || [], personalRules);
   const fallbackWithPersonal = mergeTermCorrections(cfg?.effectiveTermCorrections || [], personalRules);
 
   const indexKey = JSON.stringify([
@@ -1786,23 +1767,16 @@ async function runSwTerminologyEngine(cfg, sender, text, { overridePackKey = '',
         primaryPack: routing.primaryPack,
         activePackKeys: routing.activePackKeys,
         policyTermCorrections: cfg?.policyTermCorrections || [],
-        userTermCorrections: userRulesWithPersonal,
+        userTermCorrections: cfg?.userTermCorrections || [],
         personalRules,
       }),
     };
   }
 
-  if (hasV13Engine) {
-    return terminologyEngine.refineTranscriptLocally(text, {
-      index: cachedSwTermIndex.index,
-      mode,
-      personalRules,
-      fallbackExactRules: fallbackWithPersonal,
-    });
-  }
-
-  return runTerminologyEngine(text, cachedSwTermIndex.index, {
+  return refineTranscriptLocally(text, {
+    index: cachedSwTermIndex.index,
     mode,
+    personalRules,
     fallbackExactRules: fallbackWithPersonal,
   });
 }
@@ -2075,13 +2049,25 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case 'OFFSCREEN_MIC_EVENT': {
           const evt = msg.event;
           if (evt?.kind === 'stt_ready') {
+            const isStreamOnlyEvt = Boolean(evt.streaming && evt.whisperReady === false);
             updateLoadedSttInfo({
-              sttReady: true,
-              modelId: evt.modelId,
-              runtimeBackend: evt.runtimeBackend,
-              sttThreads: evt.sttThreads,
-              degradedFromWebGpu: evt.degradedFromWebGpu,
-              degradedReason: evt.degradedReason,
+              ...(isStreamOnlyEvt
+                ? {}
+                : {
+                    sttReady: true,
+                    modelId: evt.modelId,
+                    runtimeBackend: evt.runtimeBackend,
+                    sttThreads: evt.sttThreads,
+                    degradedFromWebGpu: evt.degradedFromWebGpu,
+                    degradedReason: evt.degradedReason,
+                  }),
+              ...(evt.streaming !== undefined ? { streaming: Boolean(evt.streaming) } : {}),
+              ...(evt.streamModelId || evt.streamReady
+                ? {
+                    streamReady: Boolean(evt.streamReady ?? true),
+                    ...(evt.streamModelId ? { streamModelId: evt.streamModelId } : {}),
+                  }
+                : {}),
             });
             if (evt.degradedReason === 'webgpu-too-slow') {
               await persistWebGpuTooSlowFlag();
@@ -2256,6 +2242,10 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             effectiveProfileId: effective.profileId,
             sttModel: effective.sttModel,
             sttVariant: effective.sttVariant,
+            streamModel: effective.streamModel || null,
+            enableLiveStreaming: Boolean(effective.enableLiveStreaming),
+            enableWhisperPolishOnPause: Boolean(effective.enableWhisperPolishOnPause),
+            streamingOnly: Boolean(effective.streamingOnly),
             nerModel: effective.nerModel,
             enableMedicalExtraction: cfg.enableMedicalExtraction,
             enableSemanticLinking: cfg.enableSemanticLinking,
@@ -2348,6 +2338,10 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             modelProfile: cfg.modelProfile,
             effectiveProfileId: effective.profileId,
             sttModel: effective.sttModel,
+            streamModel: effective.streamModel || null,
+            enableLiveStreaming: Boolean(effective.enableLiveStreaming),
+            enableWhisperPolishOnPause: Boolean(effective.enableWhisperPolishOnPause),
+            streamingOnly: Boolean(effective.streamingOnly),
             nerModel: effective.nerModel,
             enableMedicalExtraction: cfg.enableMedicalExtraction,
             enableSemanticLinking: cfg.enableSemanticLinking,
@@ -2422,6 +2416,10 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             effectiveProfileId: effective.profileId,
             effectiveSttModel: effective.sttModel,
             effectiveSttVariant: effective.sttVariant,
+            effectiveStreamModel: effective.streamModel || null,
+            effectiveEnableLiveStreaming: Boolean(effective.enableLiveStreaming),
+            effectiveEnableWhisperPolishOnPause: Boolean(effective.enableWhisperPolishOnPause),
+            effectiveStreamingOnly: Boolean(effective.streamingOnly),
             effectiveNerModel: effective.nerModel,
             hardware: cachedHardwareProbe,
             loadedSttInfo: {
@@ -2460,7 +2458,16 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case 'SAVE_USER_PREFS': {
           const saved = await saveUserPrefs(msg.prefs || {});
           const cfg = await loadEffectiveConfig();
+          if (msg.prefs?.userTermCorrections !== undefined) {
+            refreshActiveStreamHotwords(sender, '').catch(() => {});
+          }
           sendResponse({ ok: true, prefs: saved, effectiveTermCorrections: cfg.effectiveTermCorrections });
+          return;
+        }
+
+        case 'REFRESH_STREAM_HOTWORDS': {
+          await refreshActiveStreamHotwords(sender, msg.overridePackKey || '');
+          sendResponse({ ok: true });
           return;
         }
 
@@ -2498,7 +2505,11 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             msg.budgetMB ?? effective.budgetMB ?? cfg.maxClientModelBudgetMB ?? CLIENT_CACHE_DEFAULT_BUDGET_MB;
           const pinnedModelIds = Array.isArray(msg.pinnedModelIds)
             ? msg.pinnedModelIds
-            : Array.from(new Set([targetModelId, ...getPinnedModelsForEffective(effective)].filter(Boolean)));
+            : Array.from(
+                new Set(
+                  [...(effective.streamingOnly ? [] : [targetModelId]), ...getPinnedModelsForEffective(effective)].filter(Boolean)
+                )
+              );
 
           // Abort any live mic capture cleanly before tearing down the STT pipeline
           if (activeMicSession) {
@@ -2513,11 +2524,21 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             }
           }
 
+          const hotwords = effective.enableLiveStreaming
+            ? await computeStreamingHotwordsForSender(cfg, sender).catch(() => [])
+            : [];
+
           let switchRes = await runSttMessage({
             type: 'OFFSCREEN_SWITCH_STT',
             backendUrl: backendUrl || cfg.serverUrl || '',
             modelId: targetModelId,
             variantKey: targetVariant,
+            enableLiveStreaming: Boolean(effective.enableLiveStreaming),
+            enableWhisperPolishOnPause: Boolean(effective.enableWhisperPolishOnPause),
+            streamingOnly: Boolean(effective.streamingOnly),
+            streamModelId: effective.streamModel || DEFAULT_STREAMING_MODEL_ID,
+            streamVariant: effective.streamVariant || 'cpu-int8',
+            hotwords,
             budgetMB,
             pinnedModelIds,
             forceTerminateIfBusy: msg.forceTerminateIfBusy !== false,
@@ -2529,7 +2550,7 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           // Defensive fallback for capture-tab or pre-v1.3 hosts lacking OFFSCREEN_SWITCH_STT
           if (
             !switchRes?.ok &&
-            /Unknown offscreen message:\s*OFFSCREEN_SWITCH_STT/i.test(String(switchRes?.error || ''))
+            /Unknown (?:offscreen|capture) message:\s*OFFSCREEN_SWITCH_STT/i.test(String(switchRes?.error || ''))
           ) {
             await runSttMessage({ type: 'OFFSCREEN_DISPOSE_STT' }).catch(() => {});
             const evictRes = await runSttMessage({
@@ -2553,8 +2574,9 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           }
 
           if (switchRes?.ok) {
+            const isStreamOnlyRes = Boolean(switchRes.streamingOnly);
             updateLoadedSttInfo({
-              sttReady: Boolean(switchRes.sttReady ?? true),
+              sttReady: isStreamOnlyRes ? false : Boolean(switchRes.sttReady ?? true),
               modelId: switchRes.modelId || targetModelId,
               runtimeBackend: switchRes.runtimeBackend || lastRuntimeBackend || 'wasm',
               sttThreads: Number(switchRes.sttThreads || 1),
@@ -2562,6 +2584,9 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               degradedReason: switchRes.degradedReason ? String(switchRes.degradedReason) : null,
               variantKey: switchRes.variantKey ?? targetVariant,
               engine: switchRes.engine || '',
+              ...(switchRes.streamReady !== undefined ? { streamReady: Boolean(switchRes.streamReady) } : {}),
+              ...(switchRes.streamModelId !== undefined ? { streamModelId: String(switchRes.streamModelId || '') } : {}),
+              streaming: Boolean(switchRes.streamReady || isStreamOnlyRes),
             });
             if (switchRes.degradedReason === 'webgpu-too-slow') {
               await persistWebGpuTooSlowFlag();
@@ -2598,7 +2623,10 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             sttThreads: Number(switchRes?.sttThreads || lastLoadedSttInfo.sttThreads || 1),
             degradedFromWebGpu: Boolean(switchRes?.degradedFromWebGpu),
             degradedReason: switchRes?.degradedReason ? String(switchRes.degradedReason) : null,
-            sttReady: Boolean(switchRes?.sttReady ?? switchRes?.ok),
+            sttReady: Boolean(switchRes?.sttReady ?? (switchRes?.ok && !switchRes?.streamingOnly)),
+            streamReady: Boolean(switchRes?.streamReady),
+            streamModelId: switchRes?.streamModelId || '',
+            streamingOnly: Boolean(switchRes?.streamingOnly),
             profileId: effective.profileId,
           });
           return;
@@ -3205,10 +3233,17 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const sessionId = msg.sessionId || `mic-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
           const targetModelId = msg.modelId || effective.sttModel || cfg.whisperModel;
           const useEffectiveVariant = !msg.modelId || msg.modelId === effective.sttModel;
-          const initialPrompt = await computeWhisperPromptForSender(cfg, sender, {
-            overridePackKey: msg.specialtyPack || '',
-            customPrompt: msg.initialPrompt || '',
-          });
+          const [initialPrompt, hotwords] = await Promise.all([
+            computeWhisperPromptForSender(cfg, sender, {
+              overridePackKey: msg.specialtyPack || '',
+              customPrompt: msg.initialPrompt || '',
+            }),
+            effective.enableLiveStreaming && mode !== 'smart-fill'
+              ? computeStreamingHotwordsForSender(cfg, sender, {
+                  overridePackKey: msg.specialtyPack || '',
+                }).catch(() => [])
+              : Promise.resolve([]),
+          ]);
 
           // If another tab was actively recording, notify it cleanly so its pill never gets stuck red!
           if (activeMicSession && activeMicSession.tabId && activeMicSession.tabId !== tabId) {
@@ -3222,6 +3257,15 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
           // Kick off silent enrollment in background (never blocks dictation!)
           bootstrapWorkstationSilently().catch(() => {});
+
+          const enableLiveStreaming =
+            msg.enableLiveStreaming !== undefined
+              ? Boolean(msg.enableLiveStreaming)
+              : Boolean(effective.enableLiveStreaming && mode !== 'smart-fill');
+          const enableWhisperPolishOnPause =
+            msg.enableWhisperPolishOnPause !== undefined
+              ? Boolean(msg.enableWhisperPolishOnPause)
+              : Boolean(effective.enableWhisperPolishOnPause);
 
           const res = await sendOffscreenControl({
             type: 'OFFSCREEN_MIC_START',
@@ -3238,6 +3282,12 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               : getPinnedModelsForEffective(effective),
             initialPrompt,
             handsFree: Boolean(msg.handsFree),
+            enableLiveStreaming,
+            enableWhisperPolishOnPause,
+            streamingOnly: Boolean(effective.streamingOnly),
+            streamModelId: msg.streamModelId || effective.streamModel || DEFAULT_STREAMING_MODEL_ID,
+            streamVariant: effective.streamVariant || 'cpu-int8',
+            hotwords,
           });
 
           if (res?.ok) {
@@ -3401,11 +3451,19 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           );
           const targetModelId = msg.modelId || effective.sttModel || cfg.whisperModel;
           const useEffectiveVariant = !msg.modelId || msg.modelId === effective.sttModel;
+          const hotwords = effective.enableLiveStreaming
+            ? await computeStreamingHotwordsForSender(cfg, sender).catch(() => [])
+            : [];
           const res = await runSttMessage({
             type: 'OFFSCREEN_WARMUP_STT',
             backendUrl,
             modelId: targetModelId,
             variantKey: msg.variantKey || (useEffectiveVariant ? effective.sttVariant : undefined),
+            enableLiveStreaming: Boolean(effective.enableLiveStreaming),
+            streamingOnly: Boolean(effective.streamingOnly),
+            streamModelId: effective.streamModel || DEFAULT_STREAMING_MODEL_ID,
+            streamVariant: effective.streamVariant || 'cpu-int8',
+            hotwords,
             budgetMB: msg.budgetMB ?? effective.budgetMB ?? cfg.maxClientModelBudgetMB,
             pinnedModelIds: Array.isArray(msg.pinnedModelIds)
               ? msg.pinnedModelIds
@@ -3414,7 +3472,10 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             modelProfile: effective.profileId || cfg.modelProfile,
           });
           if (res?.ok) {
-            updateLoadedSttInfo({ ...res, sttReady: true });
+            updateLoadedSttInfo({
+              ...res,
+              sttReady: res.streamingOnly ? false : Boolean(res.sttReady ?? true),
+            });
             sendRuntimeMessage({
               type: 'STT_RUNTIME_UPDATED',
               runtime: { ...lastLoadedSttInfo },
@@ -3429,7 +3490,9 @@ extApi.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               enableSemanticLinking: msg.enableSemanticLinking,
               budgetMB: msg.budgetMB,
               pinnedModelIds: Array.from(
-                new Set([targetModelId, ...getPinnedModelsForEffective(effective)].filter(Boolean))
+                new Set(
+                  [...(effective.streamingOnly ? [] : [targetModelId]), ...getPinnedModelsForEffective(effective)].filter(Boolean)
+                )
               ),
             });
           }

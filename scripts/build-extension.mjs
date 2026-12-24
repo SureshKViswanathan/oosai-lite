@@ -213,8 +213,8 @@ export async function buildTarget(target, emrConfig, options = {}) {
     define: { 'process.env.NODE_ENV': '"production"' },
   });
 
-  // 4b. Bundle Dedicated Web Workers (ESM) for STT and Clinical NLP
-  for (const workerEntry of ['sttWorker.js', 'nlpWorker.js']) {
+  // 4b. Bundle Dedicated Web Workers (ESM) for STT, Live Streaming Zipformer, and Clinical NLP
+  for (const workerEntry of ['sttWorker.js', 'streamWorker.js', 'nlpWorker.js']) {
     await esbuild.build({
       entryPoints: [path.join(EXT_SRC, 'workers', workerEntry)],
       outfile: path.join(outDir, 'workers', workerEntry),

@@ -7,22 +7,18 @@ export const CLIENT_CACHE_DEFAULT_BUDGET_MB = 1000;
 export const CLIENT_CACHE_HARD_CEILING_MB = 1024;
 export const CLIENT_CACHE_BYTES_PER_MB = 1024 * 1024;
 export const DEFAULT_MODEL_ID = 'Xenova/whisper-base.en';
+export const DEFAULT_STREAMING_MODEL_ID = 'csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26';
 
-const WHISPER_ROOT_FILES_11 = Object.freeze([
-  'added_tokens.json',
-  'config.json',
-  'generation_config.json',
-  'merges.txt',
-  'normalizer.json',
-  'preprocessor_config.json',
-  'quantize_config.json',
-  'special_tokens_map.json',
-  'tokenizer.json',
-  'tokenizer_config.json',
-  'vocab.json',
-]);
+const F = Object.freeze;
+const VAD_ID = 'onnx-community/silero-vad';
+const BIO_NER_ID = 'onnx-community/biomedical-ner-all-ONNX';
+const MED_NER_ID = 'onnx-community/Medical-NER-ONNX';
+const SAPBERT_ID = 'MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX';
+const VECTORS_ID = 'catalog-vectors/v1';
+const Q8_ENC = 'onnx/encoder_model_quantized.onnx';
+const Q8_DEC = 'onnx/decoder_model_merged_quantized.onnx';
 
-const WHISPER_ROOT_FILES_10 = Object.freeze([
+const WHISPER_ROOT_FILES_10 = F([
   'added_tokens.json',
   'config.json',
   'generation_config.json',
@@ -35,7 +31,9 @@ const WHISPER_ROOT_FILES_10 = Object.freeze([
   'vocab.json',
 ]);
 
-const MOONSHINE_ROOT_FILES = Object.freeze([
+const WHISPER_ROOT_FILES_11 = F([...WHISPER_ROOT_FILES_10, 'quantize_config.json']);
+
+const MOONSHINE_ROOT_FILES = F([
   'config.json',
   'generation_config.json',
   'preprocessor_config.json',
@@ -44,7 +42,7 @@ const MOONSHINE_ROOT_FILES = Object.freeze([
   'tokenizer_config.json',
 ]);
 
-const MEDICAL_NER_ROOT_FILES = Object.freeze([
+const MEDICAL_NER_ROOT_FILES = F([
   'config.json',
   'quantize_config.json',
   'special_tokens_map.json',
@@ -52,16 +50,9 @@ const MEDICAL_NER_ROOT_FILES = Object.freeze([
   'tokenizer_config.json',
 ]);
 
-const BIOMEDICAL_NER_ROOT_FILES = Object.freeze([
-  'config.json',
-  'quantize_config.json',
-  'special_tokens_map.json',
-  'tokenizer.json',
-  'tokenizer_config.json',
-  'vocab.txt',
-]);
+const BIOMEDICAL_NER_ROOT_FILES = F([...MEDICAL_NER_ROOT_FILES, 'vocab.txt']);
 
-const SAPBERT_ROOT_FILES = Object.freeze([
+const SAPBERT_ROOT_FILES = F([
   'config.json',
   'special_tokens_map.json',
   'tokenizer.json',
@@ -69,23 +60,47 @@ const SAPBERT_ROOT_FILES = Object.freeze([
   'vocab.txt',
 ]);
 
-export const MODEL_COMPONENTS = Object.freeze({
-  'silero-vad': Object.freeze({
-    id: 'onnx-community/silero-vad',
-    hfRepo: 'onnx-community/silero-vad',
+export const MODEL_COMPONENTS = F({
+  'silero-vad': F({
+    id: VAD_ID,
+    hfRepo: VAD_ID,
     role: 'vad',
     license: 'MIT',
-    variants: Object.freeze({
-      fp32: Object.freeze({
+    variants: F({
+      fp32: F({
         device: 'wasm',
         dtype: 'fp32',
         approxBytes: 2_244_156,
-        files: Object.freeze(['LICENSE', 'README.md', 'onnx/model.onnx']),
+        files: F(['LICENSE', 'README.md', 'onnx/model.onnx']),
       }),
     }),
   }),
 
-  'whisper-large-v3-turbo': Object.freeze({
+  'sherpa-zipformer-en': F({
+    id: DEFAULT_STREAMING_MODEL_ID,
+    hfRepo: DEFAULT_STREAMING_MODEL_ID,
+    role: 'stt-stream',
+    license: 'Apache-2.0',
+    streaming: true,
+    supportsHotwordBias: true,
+    supportsPromptBias: false,
+    multilingual: false,
+    variants: F({
+      'cpu-int8': F({
+        device: 'wasm',
+        dtype: 'q8',
+        approxBytes: 73_440_167,
+        files: F([
+          'tokens.txt',
+          'encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx',
+          'decoder-epoch-99-avg-1-chunk-16-left-128.onnx',
+          'joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx',
+        ]),
+      }),
+    }),
+  }),
+
+  'whisper-large-v3-turbo': F({
     id: 'onnx-community/whisper-large-v3-turbo',
     hfRepo: 'onnx-community/whisper-large-v3-turbo',
     role: 'stt',
@@ -93,32 +108,32 @@ export const MODEL_COMPONENTS = Object.freeze({
     supportsPromptBias: true,
     multilingual: true,
     maxTargetPositions: 448,
-    variants: Object.freeze({
-      'webgpu-fp16': Object.freeze({
+    variants: F({
+      'webgpu-fp16': F({
         device: 'webgpu',
-        dtype: Object.freeze({ encoder_model: 'q4f16', decoder_model_merged: 'fp16' }),
+        dtype: F({ encoder_model: 'q4f16', decoder_model_merged: 'fp16' }),
         approxBytes: 718_590_658,
-        files: Object.freeze([
+        files: F([
           ...WHISPER_ROOT_FILES_11,
           'onnx/encoder_model_q4f16.onnx',
           'onnx/decoder_model_merged_fp16.onnx',
         ]),
       }),
-      'webgpu-fp16-compact': Object.freeze({
+      'webgpu-fp16-compact': F({
         device: 'webgpu',
-        dtype: Object.freeze({ encoder_model: 'q4f16', decoder_model_merged: 'q4f16' }),
+        dtype: F({ encoder_model: 'q4f16', decoder_model_merged: 'q4f16' }),
         approxBytes: 567_868_336,
-        files: Object.freeze([
+        files: F([
           ...WHISPER_ROOT_FILES_11,
           'onnx/encoder_model_q4f16.onnx',
           'onnx/decoder_model_merged_q4f16.onnx',
         ]),
       }),
-      'webgpu-fp32': Object.freeze({
+      'webgpu-fp32': F({
         device: 'webgpu',
-        dtype: Object.freeze({ encoder_model: 'q4', decoder_model_merged: 'q4' }),
+        dtype: F({ encoder_model: 'q4', decoder_model_merged: 'q4' }),
         approxBytes: 763_479_238,
-        files: Object.freeze([
+        files: F([
           ...WHISPER_ROOT_FILES_11,
           'onnx/encoder_model_q4.onnx',
           'onnx/decoder_model_merged_q4.onnx',
@@ -127,7 +142,7 @@ export const MODEL_COMPONENTS = Object.freeze({
     }),
   }),
 
-  'distil-medium.en': Object.freeze({
+  'distil-medium.en': F({
     id: 'distil-whisper/distil-medium.en',
     hfRepo: 'distil-whisper/distil-medium.en',
     role: 'stt',
@@ -135,21 +150,17 @@ export const MODEL_COMPONENTS = Object.freeze({
     supportsPromptBias: false,
     multilingual: false,
     maxTargetPositions: 448,
-    variants: Object.freeze({
-      'cpu-q8': Object.freeze({
+    variants: F({
+      'cpu-q8': F({
         device: 'wasm',
         dtype: 'q8',
         approxBytes: 406_664_133,
-        files: Object.freeze([
-          ...WHISPER_ROOT_FILES_10,
-          'onnx/encoder_model_quantized.onnx',
-          'onnx/decoder_model_merged_quantized.onnx',
-        ]),
+        files: F([...WHISPER_ROOT_FILES_10, Q8_ENC, Q8_DEC]),
       }),
     }),
   }),
 
-  'whisper-small': Object.freeze({
+  'whisper-small': F({
     id: 'onnx-community/whisper-small',
     hfRepo: 'onnx-community/whisper-small',
     role: 'stt',
@@ -157,21 +168,17 @@ export const MODEL_COMPONENTS = Object.freeze({
     supportsPromptBias: true,
     multilingual: true,
     maxTargetPositions: 448,
-    variants: Object.freeze({
-      'cpu-q8': Object.freeze({
+    variants: F({
+      'cpu-q8': F({
         device: 'wasm',
         dtype: 'q8',
         approxBytes: 253_476_656,
-        files: Object.freeze([
-          ...WHISPER_ROOT_FILES_11,
-          'onnx/encoder_model_quantized.onnx',
-          'onnx/decoder_model_merged_quantized.onnx',
-        ]),
+        files: F([...WHISPER_ROOT_FILES_11, Q8_ENC, Q8_DEC]),
       }),
     }),
   }),
 
-  'distil-small.en': Object.freeze({
+  'distil-small.en': F({
     id: 'onnx-community/distil-small.en',
     hfRepo: 'onnx-community/distil-small.en',
     role: 'stt',
@@ -179,21 +186,17 @@ export const MODEL_COMPONENTS = Object.freeze({
     supportsPromptBias: false,
     multilingual: false,
     maxTargetPositions: 448,
-    variants: Object.freeze({
-      'cpu-q8': Object.freeze({
+    variants: F({
+      'cpu-q8': F({
         device: 'wasm',
         dtype: 'q8',
         approxBytes: 176_315_586,
-        files: Object.freeze([
-          ...WHISPER_ROOT_FILES_11,
-          'onnx/encoder_model_quantized.onnx',
-          'onnx/decoder_model_merged_quantized.onnx',
-        ]),
+        files: F([...WHISPER_ROOT_FILES_11, Q8_ENC, Q8_DEC]),
       }),
     }),
   }),
 
-  'moonshine-base': Object.freeze({
+  'moonshine-base': F({
     id: 'onnx-community/moonshine-base-ONNX',
     hfRepo: 'onnx-community/moonshine-base-ONNX',
     role: 'stt',
@@ -201,43 +204,35 @@ export const MODEL_COMPONENTS = Object.freeze({
     supportsPromptBias: false,
     multilingual: false,
     maxTargetPositions: 194,
-    variants: Object.freeze({
-      'cpu-q8': Object.freeze({
+    variants: F({
+      'cpu-q8': F({
         device: 'wasm',
         dtype: 'q8',
         approxBytes: 66_910_622,
-        files: Object.freeze([
-          ...MOONSHINE_ROOT_FILES,
-          'onnx/encoder_model_quantized.onnx',
-          'onnx/decoder_model_merged_quantized.onnx',
-        ]),
+        files: F([...MOONSHINE_ROOT_FILES, Q8_ENC, Q8_DEC]),
       }),
     }),
   }),
 
-  'whisper-base.en': Object.freeze({
-    id: 'Xenova/whisper-base.en',
-    hfRepo: 'Xenova/whisper-base.en',
+  'whisper-base.en': F({
+    id: DEFAULT_MODEL_ID,
+    hfRepo: DEFAULT_MODEL_ID,
     role: 'stt',
     license: 'MIT',
     supportsPromptBias: true,
     multilingual: false,
     maxTargetPositions: 448,
-    variants: Object.freeze({
-      'cpu-q8': Object.freeze({
+    variants: F({
+      'cpu-q8': F({
         device: 'wasm',
         dtype: 'q8',
         approxBytes: 80_553_222,
-        files: Object.freeze([
-          ...WHISPER_ROOT_FILES_10,
-          'onnx/encoder_model_quantized.onnx',
-          'onnx/decoder_model_merged_quantized.onnx',
-        ]),
+        files: F([...WHISPER_ROOT_FILES_10, Q8_ENC, Q8_DEC]),
       }),
     }),
   }),
 
-  'whisper-tiny.en': Object.freeze({
+  'whisper-tiny.en': F({
     id: 'Xenova/whisper-tiny.en',
     hfRepo: 'Xenova/whisper-tiny.en',
     role: 'stt',
@@ -245,222 +240,192 @@ export const MODEL_COMPONENTS = Object.freeze({
     supportsPromptBias: true,
     multilingual: false,
     maxTargetPositions: 448,
-    variants: Object.freeze({
-      'cpu-q8': Object.freeze({
+    variants: F({
+      'cpu-q8': F({
         device: 'wasm',
         dtype: 'q8',
         approxBytes: 44_497_724,
-        files: Object.freeze([
-          ...WHISPER_ROOT_FILES_10,
-          'onnx/encoder_model_quantized.onnx',
-          'onnx/decoder_model_merged_quantized.onnx',
-        ]),
+        files: F([...WHISPER_ROOT_FILES_10, Q8_ENC, Q8_DEC]),
       }),
     }),
   }),
 
-  'medical-ner': Object.freeze({
-    id: 'onnx-community/Medical-NER-ONNX',
-    hfRepo: 'onnx-community/Medical-NER-ONNX',
+  'medical-ner': F({
+    id: MED_NER_ID,
+    hfRepo: MED_NER_ID,
     role: 'ner',
     license: 'MIT',
-    variants: Object.freeze({
-      'cpu-q8': Object.freeze({
+    variants: F({
+      'cpu-q8': F({
         device: 'wasm',
         dtype: 'q8',
         approxBytes: 231_464_997,
-        files: Object.freeze([...MEDICAL_NER_ROOT_FILES, 'onnx/model_quantized.onnx']),
+        files: F([...MEDICAL_NER_ROOT_FILES, 'onnx/model_quantized.onnx']),
       }),
     }),
   }),
 
-  'biomedical-ner-all': Object.freeze({
-    id: 'onnx-community/biomedical-ner-all-ONNX',
-    hfRepo: 'onnx-community/biomedical-ner-all-ONNX',
+  'biomedical-ner-all': F({
+    id: BIO_NER_ID,
+    hfRepo: BIO_NER_ID,
     role: 'ner',
     license: 'Apache-2.0',
-    variants: Object.freeze({
-      'cpu-q8': Object.freeze({
+    variants: F({
+      'cpu-q8': F({
         device: 'wasm',
         dtype: 'q8',
         approxBytes: 67_953_375,
-        files: Object.freeze([...BIOMEDICAL_NER_ROOT_FILES, 'onnx/model_quantized.onnx']),
+        files: F([...BIOMEDICAL_NER_ROOT_FILES, 'onnx/model_quantized.onnx']),
       }),
     }),
   }),
 
-  sapbert: Object.freeze({
-    id: 'MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX',
-    hfRepo: 'MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX',
+  sapbert: F({
+    id: SAPBERT_ID,
+    hfRepo: SAPBERT_ID,
     role: 'embed',
     license: 'Apache-2.0',
-    variants: Object.freeze({
-      'cpu-q8': Object.freeze({
+    variants: F({
+      'cpu-q8': F({
         device: 'wasm',
         dtype: 'q8',
         approxBytes: 110_551_346,
-        files: Object.freeze([...SAPBERT_ROOT_FILES, 'onnx/model_quantized.onnx']),
+        files: F([...SAPBERT_ROOT_FILES, 'onnx/model_quantized.onnx']),
       }),
     }),
   }),
 
-  'catalog-vectors': Object.freeze({
-    id: 'catalog-vectors/v1',
-    hfRepo: 'catalog-vectors/v1',
+  'catalog-vectors': F({
+    id: VECTORS_ID,
+    hfRepo: VECTORS_ID,
     role: 'vectors',
     license: 'Internal',
-    variants: Object.freeze({
-      int8: Object.freeze({
+    variants: F({
+      int8: F({
         device: 'wasm',
         dtype: 'int8',
         approxBytes: 15 * CLIENT_CACHE_BYTES_PER_MB,
-        files: Object.freeze(['index.json', 'vectors.bin']),
+        files: F(['index.json', 'vectors.bin']),
       }),
     }),
   }),
 });
 
-export const LEGACY_MODEL_ALIASES = Object.freeze({
-  'Xenova/whisper-base.en': 'whisper-base.en',
+export const LEGACY_MODEL_ALIASES = F({
+  [DEFAULT_MODEL_ID]: 'whisper-base.en',
   'Xenova/whisper-tiny.en': 'whisper-tiny.en',
-  'onnx-community/silero-vad': 'silero-vad',
+  [VAD_ID]: 'silero-vad',
+  [DEFAULT_STREAMING_MODEL_ID]: 'sherpa-zipformer-en',
+  'sherpa-onnx-streaming-zipformer-en': 'sherpa-zipformer-en',
   'onnx-community/whisper-large-v3-turbo': 'whisper-large-v3-turbo',
   'distil-whisper/distil-medium.en': 'distil-medium.en',
   'onnx-community/whisper-small': 'whisper-small',
   'onnx-community/distil-small.en': 'distil-small.en',
   'onnx-community/moonshine-base-ONNX': 'moonshine-base',
-  'onnx-community/Medical-NER-ONNX': 'medical-ner',
-  'onnx-community/biomedical-ner-all-ONNX': 'biomedical-ner-all',
-  'MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX': 'sapbert',
-  'catalog-vectors/v1': 'catalog-vectors',
+  [MED_NER_ID]: 'medical-ner',
+  [BIO_NER_ID]: 'biomedical-ner-all',
+  [SAPBERT_ID]: 'sapbert',
+  [VECTORS_ID]: 'catalog-vectors',
   'catalog-vectors': 'catalog-vectors',
 });
 
 const VAD_BYTES = MODEL_COMPONENTS['silero-vad'].variants.fp32.approxBytes;
+const STREAM_ZIPFORMER_BYTES = MODEL_COMPONENTS['sherpa-zipformer-en'].variants['cpu-int8'].approxBytes;
 const BIO_NER_BYTES = MODEL_COMPONENTS['biomedical-ner-all'].variants['cpu-q8'].approxBytes;
 const SAPBERT_BYTES = MODEL_COMPONENTS.sapbert.variants['cpu-q8'].approxBytes;
 const VECTORS_BYTES = MODEL_COMPONENTS['catalog-vectors'].variants.int8.approxBytes;
+const TURBO_FP16_BYTES = MODEL_COMPONENTS['whisper-large-v3-turbo'].variants['webgpu-fp16'].approxBytes;
+const TURBO_FP32_BYTES = MODEL_COMPONENTS['whisper-large-v3-turbo'].variants['webgpu-fp32'].approxBytes;
+const SMALL_BYTES = MODEL_COMPONENTS['whisper-small'].variants['cpu-q8'].approxBytes;
+const BASE_BYTES = MODEL_COMPONENTS['whisper-base.en'].variants['cpu-q8'].approxBytes;
 
-export const MODEL_PROFILES = Object.freeze({
-  'pro-webgpu-fp16': Object.freeze({
-    id: 'pro-webgpu-fp16',
-    displayName: 'Pro WebGPU (FP16)',
-    sttModel: 'onnx-community/whisper-large-v3-turbo',
-    sttVariant: 'webgpu-fp16',
-    vadModel: 'onnx-community/silero-vad',
-    defaultNerModel: 'onnx-community/biomedical-ner-all-ONNX',
-    optionalEmbedModel: 'MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX',
-    optionalVectorsModel: 'catalog-vectors/v1',
-    approxTotalBytesCore:
-      MODEL_COMPONENTS['whisper-large-v3-turbo'].variants['webgpu-fp16'].approxBytes +
-      VAD_BYTES +
-      BIO_NER_BYTES,
-    approxTotalBytesWithEmbed:
-      MODEL_COMPONENTS['whisper-large-v3-turbo'].variants['webgpu-fp16'].approxBytes +
-      VAD_BYTES +
-      BIO_NER_BYTES +
-      SAPBERT_BYTES +
-      VECTORS_BYTES,
-  }),
+function mkProfile(id, displayName, sttModel, sttVariant, sttBytes, extra = {}) {
+  const coreBase = extra.streamingOnly ? STREAM_ZIPFORMER_BYTES : sttBytes + (extra.streamBytes || 0);
+  return F({
+    id,
+    displayName,
+    sttModel,
+    sttVariant,
+    vadModel: VAD_ID,
+    defaultNerModel: BIO_NER_ID,
+    optionalEmbedModel: SAPBERT_ID,
+    optionalVectorsModel: VECTORS_ID,
+    ...extra.fields,
+    approxTotalBytesCore: coreBase + VAD_BYTES + BIO_NER_BYTES,
+    approxTotalBytesWithEmbed: coreBase + VAD_BYTES + BIO_NER_BYTES + SAPBERT_BYTES + VECTORS_BYTES,
+  });
+}
 
-  'pro-webgpu-fp32': Object.freeze({
-    id: 'pro-webgpu-fp32',
-    displayName: 'Pro WebGPU (FP32 / Q4)',
-    sttModel: 'onnx-community/whisper-large-v3-turbo',
-    sttVariant: 'webgpu-fp32',
-    vadModel: 'onnx-community/silero-vad',
-    defaultNerModel: 'onnx-community/biomedical-ner-all-ONNX',
-    optionalEmbedModel: 'MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX',
-    optionalVectorsModel: 'catalog-vectors/v1',
-    approxTotalBytesCore:
-      MODEL_COMPONENTS['whisper-large-v3-turbo'].variants['webgpu-fp32'].approxBytes +
-      VAD_BYTES +
-      BIO_NER_BYTES,
-    approxTotalBytesWithEmbed:
-      MODEL_COMPONENTS['whisper-large-v3-turbo'].variants['webgpu-fp32'].approxBytes +
-      VAD_BYTES +
-      BIO_NER_BYTES +
-      SAPBERT_BYTES +
-      VECTORS_BYTES,
-  }),
-
-  'standard-cpu': Object.freeze({
-    id: 'standard-cpu',
-    displayName: 'Standard CPU (4-Thread WASM)',
-    sttModel: 'onnx-community/whisper-small',
-    sttVariant: 'cpu-q8',
-    vadModel: 'onnx-community/silero-vad',
-    defaultNerModel: 'onnx-community/biomedical-ner-all-ONNX',
-    optionalHighRamNerModel: 'onnx-community/Medical-NER-ONNX',
-    optionalEmbedModel: 'MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX',
-    optionalVectorsModel: 'catalog-vectors/v1',
-    approxTotalBytesCore:
-      MODEL_COMPONENTS['whisper-small'].variants['cpu-q8'].approxBytes + VAD_BYTES + BIO_NER_BYTES,
-    approxTotalBytesWithEmbed:
-      MODEL_COMPONENTS['whisper-small'].variants['cpu-q8'].approxBytes +
-      VAD_BYTES +
-      BIO_NER_BYTES +
-      SAPBERT_BYTES +
-      VECTORS_BYTES,
-  }),
-
-  'accent-cpu': Object.freeze({
-    id: 'accent-cpu',
-    displayName: 'Accent-Resilient CPU (Whisper Small)',
-    sttModel: 'onnx-community/whisper-small',
-    sttVariant: 'cpu-q8',
-    vadModel: 'onnx-community/silero-vad',
-    defaultNerModel: 'onnx-community/biomedical-ner-all-ONNX',
-    optionalEmbedModel: 'MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX',
-    optionalVectorsModel: 'catalog-vectors/v1',
-    approxTotalBytesCore:
-      MODEL_COMPONENTS['whisper-small'].variants['cpu-q8'].approxBytes + VAD_BYTES + BIO_NER_BYTES,
-    approxTotalBytesWithEmbed:
-      MODEL_COMPONENTS['whisper-small'].variants['cpu-q8'].approxBytes +
-      VAD_BYTES +
-      BIO_NER_BYTES +
-      SAPBERT_BYTES +
-      VECTORS_BYTES,
-  }),
-
-  lite: Object.freeze({
-    id: 'lite',
-    displayName: 'Lite CPU (Whisper Base EN)',
-    sttModel: 'Xenova/whisper-base.en',
-    sttVariant: 'cpu-q8',
-    vadModel: 'onnx-community/silero-vad',
-    defaultNerModel: 'onnx-community/biomedical-ner-all-ONNX',
-    optionalEmbedModel: 'MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX',
-    optionalVectorsModel: 'catalog-vectors/v1',
-    approxTotalBytesCore:
-      MODEL_COMPONENTS['whisper-base.en'].variants['cpu-q8'].approxBytes + VAD_BYTES + BIO_NER_BYTES,
-    approxTotalBytesWithEmbed:
-      MODEL_COMPONENTS['whisper-base.en'].variants['cpu-q8'].approxBytes +
-      VAD_BYTES +
-      BIO_NER_BYTES +
-      SAPBERT_BYTES +
-      VECTORS_BYTES,
-  }),
-
-  auto: Object.freeze({
-    id: 'auto',
-    displayName: 'Auto (Hardware-Selected)',
-    isAuto: true,
-    sttModel: 'onnx-community/whisper-small',
-    sttVariant: 'cpu-q8',
-    vadModel: 'onnx-community/silero-vad',
-    defaultNerModel: 'onnx-community/biomedical-ner-all-ONNX',
-    optionalEmbedModel: 'MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX',
-    optionalVectorsModel: 'catalog-vectors/v1',
-    approxTotalBytesCore:
-      MODEL_COMPONENTS['whisper-small'].variants['cpu-q8'].approxBytes + VAD_BYTES + BIO_NER_BYTES,
-    approxTotalBytesWithEmbed:
-      MODEL_COMPONENTS['whisper-small'].variants['cpu-q8'].approxBytes +
-      VAD_BYTES +
-      BIO_NER_BYTES +
-      SAPBERT_BYTES +
-      VECTORS_BYTES,
-  }),
+export const MODEL_PROFILES = F({
+  'pro-webgpu-fp16': mkProfile(
+    'pro-webgpu-fp16',
+    'Pro WebGPU (FP16)',
+    'onnx-community/whisper-large-v3-turbo',
+    'webgpu-fp16',
+    TURBO_FP16_BYTES
+  ),
+  'pro-webgpu-fp32': mkProfile(
+    'pro-webgpu-fp32',
+    'Pro WebGPU (FP32 / Q4)',
+    'onnx-community/whisper-large-v3-turbo',
+    'webgpu-fp32',
+    TURBO_FP32_BYTES
+  ),
+  'standard-cpu': mkProfile(
+    'standard-cpu',
+    'Standard CPU (4-Thread WASM)',
+    'onnx-community/whisper-small',
+    'cpu-q8',
+    SMALL_BYTES,
+    { fields: { optionalHighRamNerModel: MED_NER_ID } }
+  ),
+  'accent-cpu': mkProfile(
+    'accent-cpu',
+    'Accent-Resilient CPU (Whisper Small)',
+    'onnx-community/whisper-small',
+    'cpu-q8',
+    SMALL_BYTES
+  ),
+  lite: mkProfile('lite', 'Lite CPU (Whisper Base EN)', DEFAULT_MODEL_ID, 'cpu-q8', BASE_BYTES),
+  'streaming-hybrid': mkProfile(
+    'streaming-hybrid',
+    'Instant Streaming + Whisper Polish (Recommended)',
+    DEFAULT_MODEL_ID,
+    'cpu-q8',
+    BASE_BYTES,
+    {
+      streamBytes: STREAM_ZIPFORMER_BYTES,
+      fields: {
+        streamModel: DEFAULT_STREAMING_MODEL_ID,
+        streamVariant: 'cpu-int8',
+        polishOnPauseDefault: true,
+      },
+    }
+  ),
+  'streaming-cpu': mkProfile(
+    'streaming-cpu',
+    'Instant Streaming Only (Zero-Delay ~70 MB)',
+    'Xenova/whisper-tiny.en',
+    'cpu-q8',
+    0,
+    {
+      streamingOnly: true,
+      fields: {
+        streamModel: DEFAULT_STREAMING_MODEL_ID,
+        streamVariant: 'cpu-int8',
+        streamingOnly: true,
+        polishOnPauseDefault: false,
+      },
+    }
+  ),
+  auto: mkProfile(
+    'auto',
+    'Auto (Hardware-Selected)',
+    'onnx-community/whisper-small',
+    'cpu-q8',
+    SMALL_BYTES,
+    { fields: { isAuto: true } }
+  ),
 });
 
 export function getModelSpec(id) {
@@ -627,25 +592,52 @@ export function selectProfileForHardware(probe = {}, policy = {}) {
     const nerSpec = getModelSpec(requestedNer);
     if (nerSpec && nerSpec.role === 'ner') {
       const nerBytes = getFilesForVariant(nerSpec.id)?.approxBytes || 0;
-      const sttBytes = getFilesForVariant(profile.sttModel, profile.sttVariant)?.approxBytes || 0;
-      if (sttBytes + VAD_BYTES + nerBytes <= budgetBytes) {
+      const baseSttBytes = profile.streamingOnly
+        ? STREAM_ZIPFORMER_BYTES
+        : (getFilesForVariant(profile.sttModel, profile.sttVariant)?.approxBytes || 0) +
+          (profile.id === 'streaming-hybrid' ? STREAM_ZIPFORMER_BYTES : 0);
+      if (baseSttBytes + VAD_BYTES + nerBytes <= budgetBytes) {
         nerModel = nerSpec.id;
       }
     }
   }
 
   const includeEmbed = Boolean(policy?.enableSemanticLinking);
-  const sttBytes = getFilesForVariant(profile.sttModel, profile.sttVariant)?.approxBytes || 0;
+  const sttBytes = profile.streamingOnly
+    ? 0
+    : getFilesForVariant(profile.sttModel, profile.sttVariant)?.approxBytes || 0;
   const nerBytes = getFilesForVariant(nerModel)?.approxBytes || BIO_NER_BYTES;
-  const coreBytes = sttBytes + VAD_BYTES + nerBytes;
+  const wantLiveStreaming =
+    profile.id === 'streaming-cpu' || profile.id === 'streaming-hybrid'
+      ? true
+      : policy?.enableLiveStreaming !== false;
+  const coreBaseBytes = sttBytes + VAD_BYTES + nerBytes;
+  const fitsStream =
+    wantLiveStreaming &&
+    (profile.streamingOnly
+      ? STREAM_ZIPFORMER_BYTES + VAD_BYTES + nerBytes <= budgetBytes
+      : coreBaseBytes + STREAM_ZIPFORMER_BYTES <= budgetBytes);
+  const streamBytes = fitsStream ? STREAM_ZIPFORMER_BYTES : 0;
+  const coreBytes = coreBaseBytes + streamBytes;
   const embedBytes = SAPBERT_BYTES + VECTORS_BYTES;
   const fitsEmbed = includeEmbed && coreBytes + embedBytes <= budgetBytes;
+  const enableWhisperPolishOnPause =
+    profile.streamingOnly
+      ? false
+      : policy?.enableWhisperPolishOnPause !== undefined
+        ? Boolean(policy.enableWhisperPolishOnPause)
+        : true;
 
   return {
     profileId: profile.id,
     profile,
     sttModel: profile.sttModel,
     sttVariant: profile.sttVariant,
+    streamModel: fitsStream ? profile.streamModel || DEFAULT_STREAMING_MODEL_ID : null,
+    streamVariant: fitsStream ? profile.streamVariant || 'cpu-int8' : null,
+    enableLiveStreaming: fitsStream,
+    enableWhisperPolishOnPause: fitsStream ? enableWhisperPolishOnPause : false,
+    streamingOnly: Boolean(profile.streamingOnly),
     vadModel: profile.vadModel,
     nerModel,
     embedModel: fitsEmbed ? profile.optionalEmbedModel : null,
