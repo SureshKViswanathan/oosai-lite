@@ -1681,8 +1681,8 @@ export class ExtensionMicEngine {
   }
 
   _enqueuePolishJob(job) {
-    // Keep background polish queue lean (at most 2 pending utterances) so it never falls behind
-    if (this._polishQueue.length >= 2) {
+    // Keep background polish queue bounded (up to 6 pending utterances) so continuous clinical notes don't drop polish
+    if (this._polishQueue.length >= 6) {
       this._polishQueue.shift();
     }
     this._polishQueue.push(job);

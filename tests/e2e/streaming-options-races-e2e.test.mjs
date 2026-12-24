@@ -345,7 +345,7 @@ async function main() {
     await sendTestCmd(page, { action: 'micEvent', event: { kind: 'stream_utterance_final', utteranceId: 702, mode: 'voice-typing', rawText: 'HEART SIZE NORMAL FULL STOP' } });
     assert.equal(await page.inputValue(taSel), 'Lungs are clear. No decoy opacity. Heart size normal.');
 
-    // Case 8: contenteditable u1 polish arriving while u2 is mid-stream -> gracefully skips u1 without corrupting DOM!
+    // Case 8: contenteditable u1 polish arriving while u2 is mid-stream -> retroactively polishes u1 cleanly & preserves u2 caret!
     await page.evaluate((sel) => {
       const el = document.querySelector(sel);
       el.textContent = '';
@@ -361,8 +361,32 @@ async function main() {
     await sendTestCmd(page, { action: 'micEvent', event: { kind: 'stream_partial', utteranceId: 802, mode: 'voice-typing', rawText: 'NO PNEUMOTHORAX', stableRawText: 'NO' } });
     await sendTestCmd(page, { action: 'micEvent', event: { kind: 'stream_utterance_polish', utteranceId: 801, mode: 'voice-typing', text: 'Mild decoy opacity.' } });
     await sendTestCmd(page, { action: 'micEvent', event: { kind: 'stream_utterance_final', utteranceId: 802, mode: 'voice-typing', rawText: 'NO PNEUMOTHORAX FULL STOP' } });
-    const ceText = await page.evaluate((sel) => document.querySelector(sel).textContent.trim(), ceSel);
-    assert.equal(ceText, 'Mild decoil pacity. No pneumothorax.', 'contenteditable must never corrupt DOM when u2 started before u1 polish');
+    const ceText = await page.evaluate((sel) => document.querySelector(sel).textContent.replace(/\u00a0/g, ' ').trim(), ceSel);
+    assert.equal(ceText, 'Mild decoy opacity. No pneumothorax.', 'contenteditable must retroactively polish u1 cleanly while u2 streams without corrupting DOM');
+
+    // Case 8b: contenteditable rich-text editor with nested <p> + NBSP & multi-utterance delayed polish (Advice editor parity!)
+    await page.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      el.innerHTML = '<p></p>';
+      const p = el.querySelector('p');
+      el.focus();
+      const range = document.createRange();
+      range.selectNodeContents(p);
+      range.collapse(false);
+      const s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(range);
+    }, ceSel);
+    await sendTestCmd(page, { action: 'micEvent', event: { kind: 'stream_utterance_final', utteranceId: 811, mode: 'voice-typing', rawText: 'GUARD YOU VASCULAR SYSTEM NORMAL NO MURMURS' } });
+    await sendTestCmd(page, { action: 'micEvent', event: { kind: 'stream_utterance_final', utteranceId: 812, mode: 'voice-typing', rawText: 'DIAGNOSIS MILD ACUTE EXAMINATION OF BRONCHIALAS' } });
+    await sendTestCmd(page, { action: 'micEvent', event: { kind: 'stream_utterance_polish', utteranceId: 811, mode: 'voice-typing', text: 'Cardiovascular system normal, no murmurs.' } });
+    await sendTestCmd(page, { action: 'micEvent', event: { kind: 'stream_utterance_polish', utteranceId: 812, mode: 'voice-typing', text: 'Diagnosis: mild acute exacerbation of bronchial asthma.' } });
+    const ceMultiText = await page.evaluate((sel) => document.querySelector(sel).textContent.replace(/\u00a0/g, ' ').trim(), ceSel);
+    assert.equal(
+      ceMultiText,
+      'Cardiovascular system normal, no murmurs. Diagnosis: mild acute exacerbation of bronchial asthma.',
+      'contenteditable rich-text editor must retroactively polish every utterance in sequence'
+    );
 
     // Case 9: Dictation Panel Clear cancels stale active utterance & late Whisper polish!
     await page.evaluate(() => {

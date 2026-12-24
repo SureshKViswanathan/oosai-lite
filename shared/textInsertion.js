@@ -762,3 +762,263 @@ export function deleteLastInsertedFromEditable(
 
   return { ok: false, reason: 'TEXT_MISMATCH', deletedChars: 0 };
 }
+
+function collectContentEditableTextMap(el) {
+  const segments = [];
+  let cursor = 0;
+
+  const walk = (node) => {
+    if (!node) return;
+    if (node.nodeType === 3 /* TEXT_NODE */) {
+      const raw = String(node.nodeValue || '');
+      const start = cursor;
+      cursor += raw.length;
+      segments.push({ node, start, end: cursor, raw });
+      return;
+    }
+    const children = node.childNodes;
+    if (!children) return;
+    for (let i = 0; i < children.length; i++) {
+      walk(children[i]);
+    }
+  };
+  walk(el);
+
+  const rawText = segments.map((s) => s.raw).join('');
+  const text = normalizeNbsp(rawText);
+  return { segments, rawText, text, length: cursor };
+}
+
+function resolveDomPointToLinearOffset(el, segments, targetContainer, targetOffset) {
+  if (!targetContainer) return null;
+  if (targetContainer.nodeType === 3 /* TEXT_NODE */) {
+    for (const seg of segments) {
+      if (seg.node === targetContainer) {
+        const clamped = Math.max(0, Math.min(seg.raw.length, Number(targetOffset || 0)));
+        return seg.start + clamped;
+      }
+    }
+    return null;
+  }
+
+  // Element container: walk document order until reaching (targetContainer, targetOffset)
+  let foundOffset = null;
+  let cursor = 0;
+  const walk = (node) => {
+    if (foundOffset !== null || !node) return;
+    if (node.nodeType === 3 /* TEXT_NODE */) {
+      cursor += String(node.nodeValue || '').length;
+      return;
+    }
+    const children = node.childNodes || [];
+    if (node === targetContainer) {
+      const clampedIdx = Math.max(0, Math.min(children.length, Number(targetOffset || 0)));
+      for (let i = 0; i < clampedIdx; i++) {
+        walk(children[i]);
+        if (foundOffset !== null) return;
+      }
+      foundOffset = cursor;
+      return;
+    }
+    for (let i = 0; i < children.length; i++) {
+      walk(children[i]);
+      if (foundOffset !== null) return;
+    }
+  };
+  walk(el);
+  return foundOffset;
+}
+
+function resolveLinearOffsetToDomPoint(segments, offset, { preferNextOnBoundary = false } = {}) {
+  if (!segments || segments.length === 0) return null;
+  const total = segments[segments.length - 1].end;
+  const clamped = Math.max(0, Math.min(total, Number(offset || 0)));
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    if (clamped < seg.end) {
+      return { node: seg.node, offset: Math.max(0, clamped - seg.start) };
+    }
+    if (clamped === seg.end) {
+      if (preferNextOnBoundary && i + 1 < segments.length && segments[i + 1].raw.length > 0) {
+        return { node: segments[i + 1].node, offset: 0 };
+      }
+      return { node: seg.node, offset: seg.raw.length };
+    }
+  }
+  const last = segments[segments.length - 1];
+  return { node: last.node, offset: last.raw.length };
+}
+
+/**
+ * Returns a linear NBSP-normalized text view and selection offsets `[selStart, selEnd]`
+ * for any `contenteditable` rich-text editor (Quill, CKEditor, TinyMCE, ProseMirror, plain DOM).
+ */
+export function getContentEditableLinearState(el, savedSelection = null) {
+  if (!el || !el.isContentEditable) {
+    return { text: '', selStart: 0, selEnd: 0, length: 0, segments: [] };
+  }
+  const map = collectContentEditableTextMap(el);
+  const doc = el.ownerDocument;
+  const win = doc?.defaultView;
+  const sel = win?.getSelection?.();
+  let range = null;
+
+  if (sel && sel.rangeCount > 0) {
+    const r = sel.getRangeAt(0);
+    if (el.contains(r.startContainer) && el.contains(r.endContainer)) {
+      range = r;
+    }
+  }
+  if (
+    !range &&
+    savedSelection?.type === 'range' &&
+    savedSelection.range &&
+    (!savedSelection.target || savedSelection.target === el) &&
+    el.contains(savedSelection.range.startContainer) &&
+    el.contains(savedSelection.range.endContainer)
+  ) {
+    range = savedSelection.range;
+  }
+
+  let selStart = map.length;
+  let selEnd = map.length;
+  if (range) {
+    const s = resolveDomPointToLinearOffset(el, map.segments, range.startContainer, range.startOffset);
+    const e = resolveDomPointToLinearOffset(el, map.segments, range.endContainer, range.endOffset);
+    if (typeof s === 'number' && typeof e === 'number') {
+      selStart = Math.min(s, e);
+      selEnd = Math.max(s, e);
+    }
+  }
+
+  return {
+    text: map.text,
+    selStart,
+    selEnd,
+    length: map.length,
+    segments: map.segments,
+  };
+}
+
+/**
+ * Retroactively replaces an exact character span `[absStart, absEnd)` inside any `contenteditable`
+ * rich-text editor while preserving the doctor's live caret/selection (even while a newer utterance
+ * is streaming after `absEnd`!) and firing framework-safe input events.
+ */
+export function replaceSpanInContentEditable(
+  el,
+  {
+    absStart,
+    absEnd,
+    polishedText,
+    nextSelStart,
+    nextSelEnd,
+    wasAtCaret = false,
+    savedSelection = null,
+    topDoc = typeof document !== 'undefined' ? document : null,
+  } = {}
+) {
+  if (!el || !el.isContentEditable) {
+    return { ok: false, error: 'Target element is not contenteditable' };
+  }
+  const doc = el.ownerDocument;
+  const win = doc?.defaultView;
+  if (!doc || !win) {
+    return { ok: false, error: 'Missing document/window for contenteditable' };
+  }
+
+  const map = collectContentEditableTextMap(el);
+  const startIdx = Math.max(0, Math.min(map.length, Number(absStart || 0)));
+  const endIdx = Math.max(startIdx, Math.min(map.length, Number(absEnd || 0)));
+  const str = String(polishedText ?? '');
+  if (endIdx <= startIdx && !str) {
+    return { ok: false, error: 'Empty contenteditable replacement range' };
+  }
+
+  const startPt = resolveLinearOffsetToDomPoint(map.segments, startIdx, { preferNextOnBoundary: true });
+  const endPt = resolveLinearOffsetToDomPoint(map.segments, endIdx, { preferNextOnBoundary: false });
+  if (!startPt || !endPt) {
+    return { ok: false, error: 'Unable to map contenteditable offsets to DOM text nodes' };
+  }
+
+  const sel = ensureContentEditableSelection(el, savedSelection);
+  if (!sel) {
+    return { ok: false, error: 'Unable to acquire selection in contenteditable' };
+  }
+
+  const expectedNormText = map.text.slice(0, startIdx) + normalizeNbsp(str) + map.text.slice(endIdx);
+  const replaceRange = doc.createRange();
+  replaceRange.setStart(startPt.node, startPt.offset);
+  replaceRange.setEnd(endPt.node, endPt.offset);
+  sel.removeAllRanges();
+  sel.addRange(replaceRange);
+
+  let execWorked = false;
+  if (typeof doc.execCommand === 'function') {
+    try {
+      const cmdOk = doc.execCommand('insertText', false, str);
+      const afterMap = collectContentEditableTextMap(el);
+      if (cmdOk && afterMap.text === expectedNormText) {
+        execWorked = true;
+      }
+    } catch {
+      execWorked = false;
+    }
+  }
+
+  if (!execWorked) {
+    try {
+      // Re-resolve cleanly in case execCommand partially altered selection
+      const retryMap = collectContentEditableTextMap(el);
+      if (retryMap.text !== expectedNormText) {
+        const retryStart = resolveLinearOffsetToDomPoint(retryMap.segments, startIdx, { preferNextOnBoundary: true });
+        const retryEnd = resolveLinearOffsetToDomPoint(retryMap.segments, endIdx, { preferNextOnBoundary: false });
+        if (!retryStart || !retryEnd) {
+          return { ok: false, error: 'Unable to re-resolve contenteditable DOM range' };
+        }
+        const r = doc.createRange();
+        r.setStart(retryStart.node, retryStart.offset);
+        r.setEnd(retryEnd.node, retryEnd.offset);
+        dispatchBeforeInput(el, { inputType: 'insertText', data: str });
+        r.deleteContents();
+        const frag = createContentEditableFragment(doc, str);
+        r.insertNode(frag);
+        dispatchInputEvents(el, { inputType: 'insertText', data: str, emitChange: false });
+      }
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Contenteditable range replacement failed' };
+    }
+  }
+
+  // Restore caret or non-overlapping user selection accurately inside the updated DOM
+  const finalMap = collectContentEditableTextMap(el);
+  const restoreStartIdx = wasAtCaret
+    ? Math.min(finalMap.length, startIdx + str.length)
+    : Number.isFinite(Number(nextSelStart))
+      ? Math.max(0, Math.min(finalMap.length, Number(nextSelStart)))
+      : finalMap.length;
+  const restoreEndIdx = wasAtCaret
+    ? restoreStartIdx
+    : Number.isFinite(Number(nextSelEnd))
+      ? Math.max(restoreStartIdx, Math.min(finalMap.length, Number(nextSelEnd)))
+      : restoreStartIdx;
+
+  const rStartPt = resolveLinearOffsetToDomPoint(finalMap.segments, restoreStartIdx, { preferNextOnBoundary: false });
+  const rEndPt = resolveLinearOffsetToDomPoint(finalMap.segments, restoreEndIdx, { preferNextOnBoundary: false });
+  if (rStartPt && rEndPt) {
+    try {
+      const caretRange = doc.createRange();
+      caretRange.setStart(rStartPt.node, rStartPt.offset);
+      caretRange.setEnd(rEndPt.node, rEndPt.offset);
+      sel.removeAllRanges();
+      sel.addRange(caretRange);
+    } catch {}
+  }
+
+  return {
+    ok: true,
+    method: execWorked ? 'execCommand' : 'range',
+    kind: getEditableKind(el, topDoc),
+    selection: captureEditableSelection(el),
+  };
+}

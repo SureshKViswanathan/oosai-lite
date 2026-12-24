@@ -48,12 +48,14 @@ import {
   captureEditableSelection,
   deleteLastInsertedFromEditable,
   findDeepActiveEditable,
+  getContentEditableLinearState,
   getEditableHost,
   getEditableKind,
   getTextBeforeCursor,
   insertTextIntoEditable,
   isEditableElement,
   isSingleLineInput,
+  replaceSpanInContentEditable,
 } from '../../../shared/textInsertion.js';
 import { isLoopbackHost } from '../../../shared/networkGuard.js';
 import { applyTermCorrections, mergeTermCorrections } from '../../../shared/termCorrections.js';
@@ -2282,8 +2284,8 @@ class OosaiUniversalContentApp {
         savedRange: savedSelection?.range,
         savedSelection,
         maxChars: Math.max(64, active.insertedText.length + 16),
-      });
-      if (!curBefore.endsWith(active.insertedText)) {
+      }).replace(/\u00a0/g, ' ');
+      if (!curBefore.endsWith(active.insertedText.replace(/\u00a0/g, ' '))) {
         active.userEdited = true;
         return { insertedChars: 0 };
       }
@@ -2405,8 +2407,8 @@ class OosaiUniversalContentApp {
           savedRange: savedSelection?.range,
           savedSelection,
           maxChars: Math.max(64, active.insertedText.length + 16),
-        });
-        curMatches = curBefore.endsWith(active.insertedText);
+        }).replace(/\u00a0/g, ' ');
+        curMatches = curBefore.endsWith(active.insertedText.replace(/\u00a0/g, ' '));
       }
       if (curMatches) {
         let deleteBeforeCount = 0;
@@ -2456,6 +2458,13 @@ class OosaiUniversalContentApp {
               : val.length;
           const candidateStart = endPos - finalInserted.length;
           if (candidateStart >= 0 && val.slice(candidateStart, endPos) === finalInserted) {
+            startOffset = candidateStart;
+          }
+        } else if (target.isContentEditable) {
+          const ceState = getContentEditableLinearState(target, this.lastEditableSelection);
+          const normInserted = finalInserted.replace(/\u00a0/g, ' ');
+          const candidateStart = ceState.selEnd - normInserted.length;
+          if (candidateStart >= 0 && ceState.text.slice(candidateStart, ceState.selEnd) === normInserted) {
             startOffset = candidateStart;
           }
         }
@@ -2569,9 +2578,14 @@ class OosaiUniversalContentApp {
     if (!isPanel) {
       const targetDoc = target.ownerDocument || document;
       const activeEl = targetDoc?.activeElement;
+      const focusInsideTarget =
+        Boolean(activeEl) &&
+        (activeEl === target ||
+          (typeof target.contains === 'function' && target.contains(activeEl)) ||
+          activeEl.contentDocument === targetDoc);
       const focusMovedElsewhere =
         activeEl &&
-        activeEl !== target &&
+        !focusInsideTarget &&
         activeEl !== targetDoc.body &&
         activeEl !== targetDoc.documentElement &&
         activeEl.id !== 'oosai-lite-overlay-root';
@@ -2684,21 +2698,75 @@ class OosaiUniversalContentApp {
         }
       }
     } else if (target.isContentEditable) {
-      // For contenteditable, only patch cleanly if oldText is still right before the caret
-      const curBefore = getTextBeforeCursor(target, {
-        savedRange: this.lastEditableSelection?.range,
-        savedSelection: this.lastEditableSelection,
-        maxChars: Math.max(64, oldText.length + 16),
+      // Full retroactive span-safe polish for contenteditable rich-text editors (Quill, CKEditor,
+      // TinyMCE, ProseMirror, Angular/iframe editors) with NBSP normalization & protected spans!
+      const ceState = getContentEditableLinearState(target, this.lastEditableSelection);
+      const val = ceState.text;
+      const curSelStart = ceState.selStart;
+      const curSelEnd = ceState.selEnd;
+      const normOldText = oldText.replace(/\u00a0/g, ' ');
+
+      const protectedSpans = [];
+      for (const [otherId, other] of this.recentStreamUtterances.entries()) {
+        if (otherId === uttId || !other || other.target !== target || other.scratched) continue;
+        const normOther = String(other.insertedText || '').replace(/\u00a0/g, ' ');
+        if (
+          typeof other.startOffset === 'number' &&
+          normOther &&
+          val.slice(other.startOffset, other.startOffset + normOther.length) === normOther
+        ) {
+          protectedSpans.push([other.startOffset, other.startOffset + normOther.length]);
+        }
+      }
+      if (
+        this.activeStreamUtterance &&
+        this.activeStreamUtterance.target === target &&
+        this.activeStreamUtterance.utteranceId !== uttId &&
+        this.activeStreamUtterance.insertedText.length > 0
+      ) {
+        const normActive = this.activeStreamUtterance.insertedText.replace(/\u00a0/g, ' ');
+        const activeLen = normActive.length;
+        if (curSelEnd >= activeLen && val.slice(curSelEnd - activeLen, curSelEnd) === normActive) {
+          protectedSpans.push([curSelEnd - activeLen, curSelEnd]);
+        }
+      }
+
+      const span = resolvePolishReplacementSpan({
+        val,
+        oldText: normOldText,
+        polishedText,
+        expectedStart: rec.startOffset,
+        selStart: curSelStart,
+        selEnd: curSelEnd,
+        protectedSpans,
+        extraBaseDelete: Math.max(0, Number(render.baseDeletedCount || 0) - Number(rec.baseDeletedCount || 0)),
       });
-      if (curBefore.endsWith(oldText)) {
-        const ins = this._patchEditableForStream({
-          target,
-          isPanel: false,
+
+      if (span.found) {
+        polishedText = span.polishedText;
+        const ceRes = replaceSpanInContentEditable(target, {
+          absStart: span.absStart,
+          absEnd: span.absEnd,
+          polishedText,
+          nextSelStart: span.nextSelStart,
+          nextSelEnd: span.nextSelEnd,
+          wasAtCaret: span.wasAtCaret,
           savedSelection: this.lastEditableSelection,
-          deleteBeforeCount: oldText.length,
-          insertText: polishedText,
+          topDoc: document,
         });
-        replaced = Boolean(ins.ok);
+        if (ceRes.ok) {
+          replaced = true;
+          rec.startOffset = span.absStart;
+          if (span.deltaLen !== 0) {
+            for (const [otherId, other] of this.recentStreamUtterances.entries()) {
+              if (otherId === uttId || !other || other.target !== target) continue;
+              if (typeof other.startOffset === 'number' && other.startOffset >= span.absEnd) {
+                other.startOffset = Math.max(0, other.startOffset + span.deltaLen);
+              }
+            }
+          }
+          this.lastEditableSelection = ceRes.selection || captureEditableSelection(target);
+        }
       }
     }
 
