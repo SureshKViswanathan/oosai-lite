@@ -41,6 +41,10 @@ import {
   splitCommandHoldback,
 } from '../../../shared/streamingFormatter.js';
 import {
+  filterWhisperSilenceArtifacts,
+  validateWhisperPolishCandidate,
+} from '../../../shared/sttQualityGuard.js';
+import {
   captureEditableSelection,
   deleteLastInsertedFromEditable,
   findDeepActiveEditable,
@@ -2100,12 +2104,21 @@ class OosaiUniversalContentApp {
       const textarea = this.overlay.els.panelTextarea;
       const panelFocused = this.overlay.shadow?.activeElement === textarea;
       const curVal = String(textarea.value || '');
+      const hasActiveSelection =
+        panelFocused &&
+        typeof textarea.selectionStart === 'number' &&
+        typeof textarea.selectionEnd === 'number' &&
+        textarea.selectionStart !== textarea.selectionEnd;
+      const useCaretPos = panelFocused && !hasActiveSelection;
+      if (hasActiveSelection && typeof textarea.setSelectionRange === 'function') {
+        textarea.setSelectionRange(curVal.length, curVal.length);
+      }
       const endSel = { type: 'form', target: textarea, start: curVal.length, end: curVal.length };
       return {
         target: textarea,
         isPanel: true,
-        savedSelection: panelFocused ? null : endSel,
-        panelFocused,
+        savedSelection: useCaretPos ? null : endSel,
+        panelFocused: useCaretPos,
       };
     }
     const target = this._resolveTargetEditable();
@@ -2528,7 +2541,7 @@ class OosaiUniversalContentApp {
 
   async _applyStreamUtterancePolish(evt, mode) {
     const uttId = Number(evt.utteranceId || 0);
-    const rawPolished = String(evt.text || '').trim();
+    const rawPolished = filterWhisperSilenceArtifacts(String(evt.text || '').trim());
     if (!uttId || !rawPolished) return { polished: false };
     if (this.scratchedStreamUtteranceIds.has(uttId)) return { polished: false };
 
@@ -2541,6 +2554,12 @@ class OosaiUniversalContentApp {
     }
     if (rec.isPanel && !this.overlay.panelOpen) {
       return { polished: false };
+    }
+
+    const preGuard = validateWhisperPolishCandidate(rec.insertedText, rawPolished);
+    if (!preGuard.accepted) {
+      rec.polished = true;
+      return { polished: false, skippedReason: preGuard.reason };
     }
 
     const target = rec.target;
@@ -2575,6 +2594,12 @@ class OosaiUniversalContentApp {
     if (!polishedText || polishedText === rec.insertedText) {
       rec.polished = true;
       return { polished: false };
+    }
+
+    const postGuard = validateWhisperPolishCandidate(rec.insertedText, polishedText);
+    if (!postGuard.accepted) {
+      rec.polished = true;
+      return { polished: false, skippedReason: postGuard.reason };
     }
 
     const oldText = rec.insertedText;
@@ -2703,7 +2728,9 @@ class OosaiUniversalContentApp {
    * with LASA guard & offline fallback) and inserts directly into the active editable field or Dictation Panel.
    */
   async applyTranscribedChunk(rawText, mode, meta = {}, { suppressAutoStop = false } = {}) {
-    const parsed = parseDictationCommands(rawText, {
+    const cleanedRawText = filterWhisperSilenceArtifacts(String(rawText ?? ''));
+    if (!cleanedRawText) return { insertedChars: 0, stopped: false };
+    const parsed = parseDictationCommands(cleanedRawText, {
       termCorrections: [],
     });
     if (parsed.actions.length === 0) return { insertedChars: 0, stopped: false };
@@ -2748,20 +2775,29 @@ class OosaiUniversalContentApp {
       const textarea = this.overlay.els.panelTextarea;
       if (textarea) {
         const panelFocused = this.overlay.shadow?.activeElement === textarea;
+        const hasActiveSelection =
+          panelFocused &&
+          typeof textarea.selectionStart === 'number' &&
+          typeof textarea.selectionEnd === 'number' &&
+          textarea.selectionStart !== textarea.selectionEnd;
+        const useCaretPos = panelFocused && !hasActiveSelection;
         this.suppressPanelEditEvent = true;
         try {
           for (const action of parsed.actions) {
             if (action.type === DictationActionType.STOP) break;
             const curVal = String(textarea.value || '');
             const endSel = { type: 'form', target: textarea, start: curVal.length, end: curVal.length };
-            const beforeText = panelFocused
+            const beforeText = useCaretPos
               ? getTextBeforeCursor(textarea)
               : getTextBeforeCursor(textarea, { savedSelection: endSel });
             const plan = computeTextEditPlan(beforeText, action, this.panelHistory);
             if (plan.op === 'insert') {
+              if (!useCaretPos && typeof textarea.setSelectionRange === 'function') {
+                textarea.setSelectionRange(curVal.length, curVal.length);
+              }
               const ins = insertTextIntoEditable(textarea, plan.text, {
                 deleteBeforeCount: plan.deleteBeforeCount,
-                savedSelection: panelFocused ? null : endSel,
+                savedSelection: useCaretPos ? null : endSel,
                 topDoc: document,
                 allowOverlay: true,
               });

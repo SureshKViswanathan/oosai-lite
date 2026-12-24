@@ -23,7 +23,12 @@ import {
   trimSilence,
 } from '../common/audioDsp.js';
 import { SileroVadProcessor } from '../wasm/sileroVad.js';
-import { deduplicateSplitOverlap } from '../../../shared/sttQualityGuard.js';
+import {
+  deduplicateSplitOverlap,
+  filterWhisperSilenceArtifacts,
+  validateWhisperPolishCandidate,
+} from '../../../shared/sttQualityGuard.js';
+import { formatStreamingClinicalText } from '../../../shared/streamingFormatter.js';
 import {
   RecordingState,
   VoiceCommand,
@@ -153,6 +158,7 @@ export class ExtensionMicEngine {
     this._emittedSttReadyForSession = false;
     this._lastSttError = null;
     this._hadSuccessfulChunk = false;
+    this._needsWhisperContextReset = true;
 
     this.sessionId = null;
     this.mode = null; // 'voice-typing' | 'dictation-panel' | 'smart-fill'
@@ -496,6 +502,11 @@ export class ExtensionMicEngine {
   }
 
   _buildSttTranscribeOpts(extra = {}) {
+    let resetContext = extra.resetContext;
+    if (resetContext === undefined && this._needsWhisperContextReset) {
+      resetContext = true;
+      this._needsWhisperContextReset = false;
+    }
     return {
       modelId: this.modelId,
       variantKey: this.variantKey,
@@ -504,6 +515,7 @@ export class ExtensionMicEngine {
         ? { pinnedModelIds: this.pinnedModelIds }
         : {}),
       ...extra,
+      ...(resetContext ? { resetContext: true } : {}),
     };
   }
 
@@ -740,6 +752,7 @@ export class ExtensionMicEngine {
     this._emittedSttReadyForSession = false;
     this._lastSttError = null;
     this._hadSuccessfulChunk = false;
+    this._needsWhisperContextReset = true;
     if (this.hpf) this.hpf.reset();
     this.commandSegmenter.reset();
     this._configureTrackerForMode(mode);
@@ -835,6 +848,7 @@ export class ExtensionMicEngine {
     this._emittedSttReadyForSession = false;
     this._lastSttError = null;
     this._hadSuccessfulChunk = false;
+    this._needsWhisperContextReset = true;
     if (this.hpf) this.hpf.reset();
     this.commandSegmenter.reset();
     this.sileroVad.reset();
@@ -884,6 +898,7 @@ export class ExtensionMicEngine {
     this._emittedSttReadyForSession = false;
     this._lastSttError = null;
     this._hadSuccessfulChunk = false;
+    this._needsWhisperContextReset = true;
     this.handsFreeEnabled = false;
     this.commandSegmenter.reset();
     this.sileroVad.reset();
@@ -1694,14 +1709,28 @@ export class ExtensionMicEngine {
               { sessionId: job.sessionId, emitIndicator: false }
             );
             if (job.epoch !== this.workerEpoch) return;
-            const polishedText = String(sttRes?.text || '').trim();
-            if (!polishedText) return;
+            const rawPolished = filterWhisperSilenceArtifacts(String(sttRes?.text || '').trim());
+            if (!rawPolished) {
+              if (String(sttRes?.text || '').trim()) {
+                this._needsWhisperContextReset = true;
+              }
+              return;
+            }
+            const formattedDraft = formatStreamingClinicalText(job.rawText || '');
+            const guard = validateWhisperPolishCandidate(formattedDraft || job.rawText || '', rawPolished);
+            if (!guard.accepted) {
+              if (guard.reason === 'EMPTY_OR_ARTIFACT' || guard.reason === 'REPETITION_LOOP') {
+                this._needsWhisperContextReset = true;
+              }
+              return;
+            }
             this.emitEvent({
               kind: 'stream_utterance_polish',
               sessionId: job.sessionId,
               mode: this._resolveCurrentEmitMode(job.mode, job.sessionId),
               utteranceId: job.utteranceId,
-              text: polishedText,
+              text: guard.text,
+              draftText: job.rawText || '',
               latencyMs: Number(sttRes?.latencyMs || 0),
               modelId: sttRes?.modelId || this.modelId,
               engine: sttRes?.engine || '',

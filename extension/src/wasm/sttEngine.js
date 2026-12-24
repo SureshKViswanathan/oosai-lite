@@ -24,6 +24,7 @@ import {
   GeneratedOnlyRepetitionGuardProcessor,
   computeTextCompressionRatio,
   filterWhisperSilenceArtifacts,
+  hasRepetitiveHallucinationLoop,
   deduplicateSplitOverlap,
   buildRollingContextPrompt,
 } from '../../../shared/sttQualityGuard.js';
@@ -958,10 +959,13 @@ const RESIDUAL_COMMAND_LINE_RE =
   /^(?:actually\s+|sorry\s+|wait\s+|please\s+|okay\s+|ok\s+)?(?:remove|delete|cancel|clear|omit|drop)\s+\S+(?:\s+\S+){0,5}[.!?,;\s]*$/i;
 
 function appendRollingTail(text) {
-  const raw = String(text || '').trim();
-  if (!raw) return;
+  const filtered = filterWhisperSilenceArtifacts(String(text || '').trim());
+  if (!filtered) return;
+  // Never poison rolling Whisper prompt with bracketed meta tags or repetition loops
+  if (/[\[\]<>]/.test(filtered)) return;
+  if (hasRepetitiveHallucinationLoop(filtered) || computeTextCompressionRatio(filtered) > 2.2) return;
 
-  const { cleanedText } = preprocessTranscriptCommands(raw);
+  const { cleanedText } = preprocessTranscriptCommands(filtered);
   const filteredLines = String(cleanedText || '')
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -975,7 +979,7 @@ function appendRollingTail(text) {
 
   const combined = rollingTailText ? `${rollingTailText} ${clean}` : clean;
   const words = combined.split(/\s+/);
-  rollingTailText = words.length > 80 ? words.slice(words.length - 80).join(' ') : combined;
+  rollingTailText = words.length > 45 ? words.slice(words.length - 45).join(' ') : combined;
 }
 
 /**
@@ -1150,7 +1154,33 @@ export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrPro
 
       if (decoded.usedPromptBias) usedPromptBias = true;
 
-      let chunkText = filterWhisperSilenceArtifacts(String(decoded.text || ''));
+      let rawDecodedText = String(decoded.text || '');
+      let chunkText = filterWhisperSilenceArtifacts(rawDecodedText);
+      const isPoisonedPromptOutput =
+        decoded.usedPromptBias &&
+        ((rawDecodedText.trim().length > 0 && !chunkText) ||
+          (chunkText &&
+            (hasRepetitiveHallucinationLoop(chunkText) ||
+              computeTextCompressionRatio(chunkText) > 2.2)));
+
+      if (isPoisonedPromptOutput) {
+        // Prompt conditioning produced an artifact/loop (e.g. "[end of transcript]"):
+        // immediately clear rolling context to cure poisoning and retry this segment once unprompted!
+        resetSessionContext();
+        try {
+          const retryDecoded = await decodeSegment(pipe, seg, '', { ...opts, skipPrompt: true });
+          rawDecodedText = String(retryDecoded.text || '');
+          chunkText = filterWhisperSilenceArtifacts(rawDecodedText);
+        } catch {
+          chunkText = '';
+        }
+      }
+
+      if (chunkText && (hasRepetitiveHallucinationLoop(chunkText) || computeTextCompressionRatio(chunkText) > 2.4)) {
+        resetSessionContext();
+        chunkText = '';
+      }
+
       if (chunkText) {
         if (parts.length > 0) {
           chunkText = deduplicateSplitOverlap(parts[parts.length - 1], chunkText);
@@ -1161,7 +1191,7 @@ export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrPro
 
       if (chunkText) {
         parts.push(chunkText);
-        if (!opts.skipPrompt) {
+        if (!opts.skipPrompt && !isPoisonedPromptOutput) {
           appendRollingTail(chunkText);
         }
       }

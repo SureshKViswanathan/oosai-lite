@@ -6,6 +6,8 @@ import {
   GeneratedOnlyRepetitionGuardProcessor,
   computeTextCompressionRatio,
   filterWhisperSilenceArtifacts,
+  hasRepetitiveHallucinationLoop,
+  validateWhisperPolishCandidate,
   deduplicateSplitOverlap,
   buildRollingContextPrompt,
 } from '../../shared/sttQualityGuard.js';
@@ -581,5 +583,107 @@ describe('STT Quality Guard, Audio DSP, Silero VAD & Voice Spotter', () => {
     assert.equal(maxPos, 448);
     assert.ok(maxPos - 4 <= 444);
     assert.equal(Math.max(16, maxPos - 4 - ids.length), 436);
+  });
+
+  it('strips [end of transcript] hallucinations and blocks destructive Whisper polish from wiping clinical notes', async () => {
+    // 1. Artifact filtering strips [end of transcript] loops, parentheticals, and Whisper special tokens
+    assert.equal(filterWhisperSilenceArtifacts('[end of transcript]'), '');
+    assert.equal(
+      filterWhisperSilenceArtifacts('[end of transcript] [end of transcript] [end of transcript] [end of transcript]'),
+      ''
+    );
+    assert.equal(filterWhisperSilenceArtifacts('(end of transcript) [end of audio] <|endoftext|>'), '');
+    assert.equal(filterWhisperSilenceArtifacts('End of transcript.'), '');
+    assert.equal(
+      filterWhisperSilenceArtifacts('Continue tablet Glycomet GP1, one tablet in the morning. [end of transcript]'),
+      'Continue tablet Glycomet GP1, one tablet in the morning.'
+    );
+    // Legitimate clinical parentheticals must remain untouched
+    assert.equal(
+      filterWhisperSilenceArtifacts('Pleural effusion (right) managed with Lasix (20 mg).'),
+      'Pleural effusion (right) managed with Lasix (20 mg).'
+    );
+
+    // 2. Repetition loop detector catches phrase loops without penalizing normal notes
+    assert.equal(hasRepetitiveHallucinationLoop('thank you thank you thank you'), true);
+    assert.equal(hasRepetitiveHallucinationLoop('Continue tablet Glycomet GP1 one tablet in the morning'), false);
+
+    // 3. Polish safety guard blocks hallucinations, truncations, bloat, and unrelated replacements
+    const realDraft = 'Continue tablet glycomet GP1, one tablet in the morning.';
+    assert.equal(validateWhisperPolishCandidate(realDraft, '[end of transcript]').accepted, false);
+    assert.equal(validateWhisperPolishCandidate(realDraft, 'Thank you.').accepted, false);
+    assert.equal(validateWhisperPolishCandidate(realDraft, 'See you next week goodbye').accepted, false);
+    assert.equal(
+      validateWhisperPolishCandidate(realDraft, 'Okay okay okay okay okay okay okay okay okay').accepted,
+      false
+    );
+
+    // Legitimate clinical Whisper polishes pass cleanly
+    const goodPolish1 = validateWhisperPolishCandidate(
+      realDraft,
+      'Continue tablet Glycomet GP1, one tablet in the morning. [end of transcript]'
+    );
+    assert.equal(goodPolish1.accepted, true);
+    assert.equal(goodPolish1.text, 'Continue tablet Glycomet GP1, one tablet in the morning.');
+
+    const goodPolish2 = validateWhisperPolishCandidate('Tab dollar 650 mg bd', 'Tab Dolo 650 mg BD.');
+    assert.equal(goodPolish2.accepted, true);
+
+    const goodPolish3 = validateWhisperPolishCandidate('Acresprin 75 mg', 'Ecosprin 75 mg.');
+    assert.equal(goodPolish3.accepted, true);
+
+    const goodPolish4 = validateWhisperPolishCandidate(
+      'Patient has plural effusion on right side',
+      'Patient has pleural effusion on right side.'
+    );
+    assert.equal(goodPolish4.accepted, true);
+
+    // 4. MicEngine background polish never emits [end of transcript] and resets Whisper context after artifact
+    const emitted = [];
+    const seenResetFlags = [];
+    const eng = new ExtensionMicEngine(
+      (evt) => emitted.push(evt),
+      {
+        transcribePcm: async (_pcm, _url, opts) => {
+          seenResetFlags.push(Boolean(opts?.resetContext));
+          return { text: '[end of transcript]', latencyMs: 42, modelId: 'Xenova/whisper-base.en' };
+        },
+        getRuntimeInfo: () => ({ sttReady: true, modelId: 'Xenova/whisper-base.en', runtimeBackend: 'wasm' }),
+      }
+    );
+    eng.sessionId = 'sess-guard-1';
+    eng.mode = 'dictation-panel';
+    eng.workerEpoch = 1;
+    eng._needsWhisperContextReset = true;
+
+    const tone = new Float32Array(24000);
+    for (let i = 0; i < tone.length; i++) tone[i] = Math.sin(i * 0.08) * 0.25;
+
+    eng._enqueuePolishJob({
+      utteranceId: 1,
+      pcm: tone,
+      rawText: 'continue tablet glycomet gp1 one tablet in the morning',
+      epoch: 1,
+      sessionId: 'sess-guard-1',
+      mode: 'dictation-panel',
+    });
+    eng._enqueuePolishJob({
+      utteranceId: 2,
+      pcm: tone,
+      rawText: 'bilateral lung fields are clear no pleural effusion',
+      epoch: 1,
+      sessionId: 'sess-guard-1',
+      mode: 'dictation-panel',
+    });
+
+    // Wait for background polish queue to drain
+    await new Promise((r) => setTimeout(r, 40));
+    const polishEvents = emitted.filter((e) => e.kind === 'stream_utterance_polish');
+    assert.equal(polishEvents.length, 0, 'Hallucinated [end of transcript] polish must NEVER be emitted');
+    assert.deepEqual(
+      seenResetFlags,
+      [true, true],
+      'Whisper rolling context must reset at session start AND after any filtered artifact hallucination'
+    );
   });
 });

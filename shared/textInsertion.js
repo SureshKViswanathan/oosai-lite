@@ -481,7 +481,8 @@ export function insertTextIntoEditable(
 
   if (isFormTextControl(el)) {
     const prevValue = String(el.value ?? '');
-    const wasFocused = doc?.activeElement === el;
+    const rootActive = typeof el.getRootNode === 'function' ? el.getRootNode()?.activeElement : null;
+    const wasFocused = doc?.activeElement === el || rootActive === el;
     let { start, end } = readSelectionBounds(el);
     if (
       savedSelection?.type === 'form' &&
@@ -633,7 +634,8 @@ export function deleteLastInsertedFromEditable(
 
   if (isFormTextControl(el)) {
     const prevValue = String(el.value ?? '');
-    const wasFocused = doc?.activeElement === el;
+    const rootActive = typeof el.getRootNode === 'function' ? el.getRootNode()?.activeElement : null;
+    const wasFocused = doc?.activeElement === el || rootActive === el;
     let { start } = readSelectionBounds(el);
     if (
       savedSelection?.type === 'form' &&

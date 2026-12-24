@@ -258,13 +258,16 @@ export function computeTextCompressionRatio(text) {
 }
 
 const BRACKETED_ARTIFACT_RE =
-  /\[(?:music|blank_audio|blank audio|applause|laughter|silence|inaudible|crosstalk|noise|cough|sigh|bell|beep|cheering|clapping|footsteps|snoring|whispering|foreign|sound|audio)\]/gi;
+  /\[(?:music|blank_audio|blank\s+audio|applause|laughter|laughing|silence|inaudible|crosstalk|noise|background(?:\s+\w+){0,3}|cough|coughing|sigh|sighing|bell|beep|cheering|clapping|footsteps|snoring|snort|snorting|whispering|foreign(?:\s+\w+){0,2}|sound(?:\s+\w+){0,2}|audio(?:\s+\w+){0,2}|end(?:\s+of\s+(?:transcript|transcription|audio|recording|speech|text|file|clip|session|message|dictation))?|transcript|transcription|no\s+(?:speech|audio|sound)|speaking(?:\s+\w+){0,3}|throat\s+clearing|clearing\s+throat|breathing|yawning|chuckle|chuckling|gasp|gasping|panting|groaning|typing|clicking|static|pause|unclear|unintelligible|indistinct|muffled|buzzing|humming|ringing)\]/gi;
 
 const PAREN_ARTIFACT_RE =
-  /\((?:music|blank_audio|blank audio|applause|laughter|silence|inaudible|cheering|clapping|snoring)\)/gi;
+  /\((?:music|blank_audio|blank\s+audio|applause|laughter|laughing|silence|inaudible|crosstalk|background\s+noise|cheering|clapping|snoring|end\s+of\s+(?:transcript|transcription|audio|recording|speech)|no\s+(?:speech|audio)|throat\s+clearing|breathing|coughing|sighing|yawning|static|unintelligible|indistinct)\)/gi;
+
+const WHISPER_SPECIAL_TOKEN_RE = /<\|[^|\n]{1,40}\|>/g;
 
 const WHISPER_HALLUCINATION_PHRASES_RE = [
-  /(^|[.!?\n]\s*|\s+)(?:thank you(?:\s+so\s+much)?|thanks)\s+for\s+watching[.!]*(?=\s|$|[.!?])/gi,
+  /(^|[.!?\n]\s*|\s+)(?:end\s+of\s+(?:transcript|transcription|audio|recording))[.!]*(?=\s|$|[.!?])/gi,
+  /(^|[.!?\n]\s*|\s+)(?:thank you(?:\s+so\s+much)?|thanks)\s+for\s+(?:watching|listening)[.!]*(?=\s|$|[.!?])/gi,
   /(^|[.!?\n]\s*|\s+)please\s+subscribe(?:\s+to\s+(?:my|our|the)\s+channel)?[.!]*(?=\s|$|[.!?])/gi,
   /(^|[.!?\n]\s*|\s+)(?:like\s+and\s+)?subscribe\s+to\s+(?:my|our|the)\s+channel[.!]*(?=\s|$|[.!?])/gi,
   /(^|[.!?\n]\s*|\s+)don['’]?t\s+forget\s+to\s+subscribe[.!]*(?=\s|$|[.!?])/gi,
@@ -286,6 +289,7 @@ export function filterWhisperSilenceArtifacts(text) {
   }
 
   let cleaned = text
+    .replace(WHISPER_SPECIAL_TOKEN_RE, ' ')
     .replace(BRACKETED_ARTIFACT_RE, ' ')
     .replace(PAREN_ARTIFACT_RE, ' ')
     .replace(/♪[^♪\n]*♪/g, ' ')
@@ -311,6 +315,131 @@ export function filterWhisperSilenceArtifacts(text) {
   }
 
   return cleaned;
+}
+
+/**
+ * Detects Whisper repetition/hallucination loops such as the same 1..6-word phrase
+ * repeating >= 3 consecutive times (e.g. "end of transcript end of transcript end of transcript").
+ * @param {string} text
+ * @returns {boolean}
+ */
+export function hasRepetitiveHallucinationLoop(text) {
+  const clean = String(text || '').toLowerCase().replace(/[^a-z0-9\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!clean) return false;
+  const words = clean.split(' ');
+  if (words.length < 3) return false;
+
+  for (let n = 1; n <= Math.min(6, Math.floor(words.length / 3)); n++) {
+    for (let i = 0; i <= words.length - n * 3; i++) {
+      let repeats = 1;
+      while (i + (repeats + 1) * n <= words.length) {
+        let same = true;
+        for (let k = 0; k < n; k++) {
+          if (words[i + k] !== words[i + repeats * n + k]) {
+            same = false;
+            break;
+          }
+        }
+        if (!same) break;
+        repeats++;
+      }
+      if (repeats >= 3) {
+        // Ignore legitimate short clinical repetitions like "1 1 1" unless 4+ repeats or multi-word phrase
+        if (n >= 2 || repeats >= 4) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function buildCharTrigrams(str) {
+  const norm = String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const grams = new Set();
+  if (!norm) return grams;
+  if (norm.length < 3) {
+    grams.add(norm);
+    return grams;
+  }
+  for (let i = 0; i <= norm.length - 3; i++) {
+    grams.add(norm.slice(i, i + 3));
+  }
+  return grams;
+}
+
+function computeTrigramDice(a, b) {
+  const ga = buildCharTrigrams(a);
+  const gb = buildCharTrigrams(b);
+  if (ga.size === 0 || gb.size === 0) return 0;
+  let overlap = 0;
+  for (const g of ga) {
+    if (gb.has(g)) overlap++;
+  }
+  return (2 * overlap) / (ga.size + gb.size);
+}
+
+/**
+ * Safety gate ensuring background Whisper polish NEVER destroys or overwrites a doctor's
+ * real live Zipformer clinical utterance with a Whisper hallucination, truncation, or unrelated phrase.
+ *
+ * @param {string} draftText
+ * @param {string} polishedText
+ * @returns {{ accepted: boolean, reason: string, text: string }}
+ */
+export function validateWhisperPolishCandidate(draftText, polishedText) {
+  const rawPolished = String(polishedText || '').trim();
+  if (!rawPolished) {
+    return { accepted: false, reason: 'EMPTY_OR_ARTIFACT', text: '' };
+  }
+
+  const cleanPolished = filterWhisperSilenceArtifacts(rawPolished);
+  if (!cleanPolished) {
+    return { accepted: false, reason: 'EMPTY_OR_ARTIFACT', text: '' };
+  }
+
+  // Reject any residual bracketed/special meta tokens that escaped filtering
+  if (/^\s*(?:\[[^\]\n]{2,40}\]|\([^)\n]{2,40}\))\s*$/.test(cleanPolished)) {
+    return { accepted: false, reason: 'EMPTY_OR_ARTIFACT', text: '' };
+  }
+
+  if (hasRepetitiveHallucinationLoop(cleanPolished) || computeTextCompressionRatio(cleanPolished) > 2.2) {
+    return { accepted: false, reason: 'REPETITION_LOOP', text: '' };
+  }
+
+  const cleanDraft = filterWhisperSilenceArtifacts(String(draftText || '').trim());
+  if (!cleanDraft) {
+    return { accepted: true, reason: 'OK', text: cleanPolished };
+  }
+
+  const draftWords = cleanDraft.toLowerCase().match(/[a-z0-9]+/g) || [];
+  const polishWords = cleanPolished.toLowerCase().match(/[a-z0-9]+/g) || [];
+  const polishWordSet = new Set(polishWords);
+  let sharedWords = 0;
+  for (const w of draftWords) {
+    if (polishWordSet.has(w)) sharedWords++;
+  }
+  const trigramDice = computeTrigramDice(cleanDraft, cleanPolished);
+
+  if (draftWords.length >= 3 || cleanDraft.length >= 15) {
+    if (cleanPolished.length < Math.floor(cleanDraft.length * 0.45)) {
+      return { accepted: false, reason: 'POLISH_TRUNCATED', text: '' };
+    }
+    if (cleanPolished.length > Math.max(Math.ceil(cleanDraft.length * 2.4), cleanDraft.length + 60)) {
+      return { accepted: false, reason: 'POLISH_HALLUCINATION_BLOAT', text: '' };
+    }
+    if (sharedWords === 0 && trigramDice < 0.22) {
+      return { accepted: false, reason: 'POLISH_UNRELATED', text: '' };
+    }
+  } else if (cleanDraft.length >= 4) {
+    if (
+      sharedWords === 0 &&
+      trigramDice < 0.12 &&
+      (cleanPolished.length > cleanDraft.length * 2.5 || cleanPolished.length < cleanDraft.length * 0.35)
+    ) {
+      return { accepted: false, reason: 'POLISH_UNRELATED', text: '' };
+    }
+  }
+
+  return { accepted: true, reason: 'OK', text: cleanPolished };
 }
 
 /**
