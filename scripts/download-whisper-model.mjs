@@ -5,7 +5,7 @@
  * backend/data/models/manifest.json atomically via manifest.json.tmp -> rename.
  *
  * Flags:
- *   --profile pro|standard|accent|lite|streaming-hybrid|streaming-cpu|all  Model tier (default: standard)
+ *   --profile v2-standard|v2-pro|v2-accent|v2-lite|pro|standard|accent|lite|streaming-hybrid|streaming-cpu|all  Model tier (default: standard)
  *   --with-sapbert                           Include MaunikG/SapBERT-from-PubMedBERT-fulltext-ONNX
  *   --from-dir <path>                        Air-gapped copy from local/USB directory (zero internet)
  *   --models-dir <path>                      Target models directory (default: backend/data/models)
@@ -107,6 +107,31 @@ export function resolveTargetsForArgs(opts = {}) {
       addSpec('silero-vad');
       addSpec('sherpa-zipformer-en');
       addSpec('biomedical-ner-all');
+    } else if (profile === 'v2-standard' || profile === 'v2-standard-cpu') {
+      addSpec('silero-vad');
+      addSpec('moonshine-streaming-small');
+      addSpec('whisper-small');
+      addSpec('biomedical-ner-all');
+    } else if (profile === 'v2-lite' || profile === 'v2-lite-cpu') {
+      addSpec('silero-vad');
+      addSpec('moonshine-base');
+      addSpec('whisper-small');
+      addSpec('biomedical-ner-all');
+    } else if (profile === 'v2-accent' || profile === 'v2-accent-webgpu') {
+      addSpec('silero-vad');
+      addSpec('moonshine-streaming-small');
+      addSpec('whisper-large-v3-turbo', ['webgpu-fp16-compact']);
+      addSpec('whisper-small');
+      addSpec('qwen2.5-0.5b-instruct');
+      addSpec('biomedical-ner-all');
+    } else if (profile === 'v2-pro' || profile === 'v2-pro-webgpu') {
+      addSpec('silero-vad');
+      addSpec('moonshine-streaming-small');
+      addSpec('parakeet-tdt-0.6b-v2');
+      addSpec('whisper-large-v3-turbo', ['webgpu-fp16-compact']);
+      addSpec('whisper-small');
+      addSpec('qwen2.5-0.5b-instruct');
+      addSpec('biomedical-ner-all');
     } else if (profile === 'all') {
       for (const [key, spec] of Object.entries(MODEL_COMPONENTS)) {
         if (spec.role === 'vectors') continue;
@@ -114,7 +139,7 @@ export function resolveTargetsForArgs(opts = {}) {
       }
     } else {
       throw new Error(
-        `Unknown --profile "${opts.profile}". Expected pro|standard|accent|lite|streaming|streaming-hybrid|streaming-cpu|all.`
+        `Unknown --profile "${opts.profile}". Expected v2-standard|v2-pro|v2-accent|v2-lite|pro|standard|accent|lite|streaming|streaming-hybrid|streaming-cpu|all.`
       );
     }
   }

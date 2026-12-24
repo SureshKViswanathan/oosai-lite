@@ -1,13 +1,14 @@
 /**
- * Dedicated Web Worker — True Word-by-Word Streaming ASR (Sherpa-ONNX Zipformer2 WASM)
- * - Strictly isolated from `sttWorker` (Whisper) so background Whisper polish on pause
- *   NEVER blocks live ~250-350 ms word-by-word streaming chunks!
+ * Dedicated Web Worker — Unified Live Streaming ASR (Moonshine Streaming + Sherpa Zipformer2 WASM)
+ * - Routes `moonshine-*` models to `moonshineStreamEngine.js` (v2.0 sliding-window streaming)
+ *   and legacy `sherpa-zipformer-en` models to `zipformerEngine.js` behind a unified protocol.
+ * - Strictly isolated from `sttWorker` so background commit polish NEVER blocks live streaming!
  * - Strictly zero browserApi.js / extApi.runtime / extApi.storage imports.
  * - Resolves ONNX Runtime Web WASM binaries from same-origin ${location.origin}/vendor/ort/.
- * - Handles transferable Float32Array 16 kHz PCM buffers and emits PROGRESS events during OPFS caching.
  */
 
 import * as zipformerEngine from '../wasm/zipformerEngine.js';
+import * as moonshineStreamEngine from '../wasm/moonshineStreamEngine.js';
 import {
   CLIENT_CACHE_DEFAULT_BUDGET_MB,
   DEFAULT_STREAMING_MODEL_ID,
@@ -15,6 +16,11 @@ import {
 } from '../../../shared/modelCatalog.js';
 
 let activeDownloadAbort = null;
+let activeBackendKind = 'zipformer'; // 'moonshine' | 'zipformer'
+
+export function isMoonshineStreamModel(modelId) {
+  return /moonshine/i.test(String(modelId || ''));
+}
 
 function resolveOrtDir() {
   if (typeof location !== 'undefined' && location.origin && location.origin !== 'null') {
@@ -61,7 +67,8 @@ async function handleInit(requestId, payload = {}) {
   const rawModelId = payload.modelId || DEFAULT_STREAMING_MODEL_ID;
   const spec = getModelSpec(rawModelId);
   const resolvedModelId = spec ? spec.id : rawModelId;
-  const variantKey = payload.variantKey || 'cpu-int8';
+  const useMoonshine = isMoonshineStreamModel(resolvedModelId);
+  const variantKey = payload.variantKey || (useMoonshine ? 'cpu-q8' : 'cpu-int8');
   const budgetMB = payload.budgetMB ?? CLIENT_CACHE_DEFAULT_BUDGET_MB;
   const pinnedModelIds = Array.from(
     new Set([resolvedModelId, ...(Array.isArray(payload.pinnedModelIds) ? payload.pinnedModelIds : [])].filter(Boolean))
@@ -75,6 +82,36 @@ async function handleInit(requestId, payload = {}) {
   const { signal } = activeDownloadAbort;
 
   try {
+    // Never retain two streaming engines simultaneously in WASM RAM when switching backends
+    if (useMoonshine && activeBackendKind !== 'moonshine') {
+      await zipformerEngine.disposeZipformerStream().catch(() => {});
+    } else if (!useMoonshine && activeBackendKind === 'moonshine') {
+      await moonshineStreamEngine.disposeMoonshineStream().catch(() => {});
+    }
+
+    if (useMoonshine) {
+      const info = await moonshineStreamEngine.initMoonshineStream(backendUrl, {
+        modelId: resolvedModelId,
+        variantKey,
+        budgetMB,
+        pinnedModelIds,
+        ortDir: resolveOrtDir(),
+        skipCache: Boolean(payload.skipCache),
+        force: Boolean(payload.force),
+        hotwords: Array.isArray(payload.hotwords) ? payload.hotwords : undefined,
+        pipelineFactory: payload.pipelineFactory,
+        sessionFactory: payload.sessionFactory,
+        signal,
+        onProgress,
+      });
+      activeBackendKind = 'moonshine';
+      return {
+        ...info,
+        streamBackend: 'moonshine',
+        ortDir: resolveOrtDir(),
+      };
+    }
+
     const info = await zipformerEngine.initZipformerStream(backendUrl, {
       modelId: resolvedModelId,
       variantKey,
@@ -89,8 +126,10 @@ async function handleInit(requestId, payload = {}) {
       signal,
       onProgress,
     });
+    activeBackendKind = 'zipformer';
     return {
       ...info,
+      streamBackend: 'zipformer',
       ortDir: resolveOrtDir(),
     };
   } finally {
@@ -111,6 +150,12 @@ async function handleMessage(msg) {
       return handleInit(id, payload);
 
     case 'START_STREAM':
+      if (activeBackendKind === 'moonshine') {
+        return moonshineStreamEngine.startMoonshineUtterance({
+          utteranceId: payload.utteranceId,
+          hotwords: payload.hotwords,
+        });
+      }
       return zipformerEngine.startZipformerUtterance({
         utteranceId: payload.utteranceId,
         hotwords: payload.hotwords,
@@ -120,12 +165,23 @@ async function handleMessage(msg) {
 
     case 'FEED_PCM': {
       const pcm = resolvePcmFloat32(payload);
+      if (activeBackendKind === 'moonshine') {
+        return moonshineStreamEngine.feedMoonshinePcm(pcm, {
+          utteranceId: payload.utteranceId,
+        });
+      }
       return zipformerEngine.feedZipformerPcm(pcm, {
         utteranceId: payload.utteranceId,
       });
     }
 
     case 'FLUSH_UTTERANCE':
+      if (activeBackendKind === 'moonshine') {
+        return moonshineStreamEngine.flushMoonshineUtterance({
+          utteranceId: payload.utteranceId,
+          resetAfter: payload.resetAfter !== false,
+        });
+      }
       return zipformerEngine.flushZipformerUtterance({
         utteranceId: payload.utteranceId,
         tailSilenceSec: payload.tailSilenceSec,
@@ -133,16 +189,35 @@ async function handleMessage(msg) {
       });
 
     case 'UPDATE_HOTWORDS':
+      if (activeBackendKind === 'moonshine') {
+        return moonshineStreamEngine.updateMoonshineHotwords(payload.hotwords || []);
+      }
       return zipformerEngine.updateZipformerHotwords(payload.hotwords || [], {
         beamSize: payload.beamSize,
         contextScore: payload.contextScore,
       });
 
     case 'RESET_STREAM':
+      if (activeBackendKind === 'moonshine') {
+        return moonshineStreamEngine.resetMoonshineUtterance(payload.utteranceId || 0);
+      }
       return zipformerEngine.resetZipformerUtterance(payload.utteranceId || 0);
 
     case 'TRANSCRIBE_PCM': {
       const pcm = resolvePcmFloat32(payload);
+      const useMoonshine = payload.modelId
+        ? isMoonshineStreamModel(payload.modelId)
+        : activeBackendKind === 'moonshine';
+      if (useMoonshine) {
+        return moonshineStreamEngine.transcribeMoonshinePcm(pcm, payload.backendUrl || '', {
+          modelId: payload.modelId,
+          variantKey: payload.variantKey || 'cpu-q8',
+          budgetMB: payload.budgetMB,
+          pinnedModelIds: payload.pinnedModelIds,
+          hotwords: payload.hotwords,
+          ortDir: resolveOrtDir(),
+        });
+      }
       return zipformerEngine.transcribeStreamingPcm(pcm, payload.backendUrl || '', {
         modelId: payload.modelId,
         variantKey: payload.variantKey,
@@ -163,19 +238,29 @@ async function handleMessage(msg) {
       }
       return { cancelled: false };
 
-    case 'DISPOSE':
+    case 'DISPOSE': {
       if (activeDownloadAbort) {
         try { activeDownloadAbort.abort(); } catch {}
         activeDownloadAbort = null;
       }
-      return zipformerEngine.disposeZipformerStream();
+      const zRes = await zipformerEngine.disposeZipformerStream().catch(() => ({ disposed: true }));
+      const mRes = await moonshineStreamEngine.disposeMoonshineStream().catch(() => ({ disposed: true }));
+      activeBackendKind = 'zipformer';
+      return { disposed: Boolean(zRes?.disposed && mRes?.disposed) };
+    }
 
-    case 'STATUS':
+    case 'STATUS': {
+      const rt =
+        activeBackendKind === 'moonshine'
+          ? moonshineStreamEngine.getMoonshineRuntimeInfo()
+          : zipformerEngine.getZipformerRuntimeInfo();
       return {
-        ...zipformerEngine.getZipformerRuntimeInfo(),
+        ...rt,
+        streamBackend: activeBackendKind,
         downloading: Boolean(activeDownloadAbort),
         ortDir: resolveOrtDir(),
       };
+    }
 
     default:
       throw new Error(`Unsupported streamWorker op: ${op}`);

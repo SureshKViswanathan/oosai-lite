@@ -1,13 +1,19 @@
 /**
- * Unified Client-Side Clinical AI Model Registry & <= 1 GB Budget Catalog
+ * Unified Client-Side Clinical AI Model Registry & Hardware-Adaptive Budget Catalog (v2.0)
  * Pure ESM with zero external dependencies (shared by backend, workers, extension UI, CLI & tests).
  */
 
 export const CLIENT_CACHE_DEFAULT_BUDGET_MB = 1000;
-export const CLIENT_CACHE_HARD_CEILING_MB = 1024;
+export const CLIENT_CACHE_CPU_CEILING_MB = 1024;
+export const CLIENT_CACHE_HARD_CEILING_MB = 1536;
 export const CLIENT_CACHE_BYTES_PER_MB = 1024 * 1024;
 export const DEFAULT_MODEL_ID = 'Xenova/whisper-base.en';
 export const DEFAULT_STREAMING_MODEL_ID = 'csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26';
+export const PARAKEET_MODEL_ID = 'istupakov/parakeet-tdt-0.6b-v2-onnx';
+export const MOONSHINE_STREAM_SMALL_ID = 'Workmind/moonshine-streaming-small-ONNX';
+export const MOONSHINE_STREAM_MEDIUM_ID = 'Immortalizer/moonshine-streaming-medium-onnx';
+export const QWEN_CLINICAL_LLM_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
+export const GEMMA_CLINICAL_LLM_ID = 'onnx-community/gemma-3-1b-it-ONNX';
 
 const F = Object.freeze;
 const VAD_ID = 'onnx-community/silero-vad';
@@ -51,6 +57,30 @@ const MEDICAL_NER_ROOT_FILES = F([
 ]);
 
 const BIOMEDICAL_NER_ROOT_FILES = F([...MEDICAL_NER_ROOT_FILES, 'vocab.txt']);
+
+const PARAKEET_FILES = F([
+  'config.json',
+  'vocab.txt',
+  'nemo128.onnx',
+  'encoder-model.int8.onnx',
+  'decoder_joint-model.int8.onnx',
+]);
+
+const QWEN_LLM_ROOT_FILES = F([
+  'config.json',
+  'generation_config.json',
+  'tokenizer.json',
+  'tokenizer_config.json',
+  'vocab.json',
+  'merges.txt',
+]);
+
+const GEMMA_LLM_ROOT_FILES = F([
+  'config.json',
+  'generation_config.json',
+  'tokenizer.json',
+  'tokenizer_config.json',
+]);
 
 const SAPBERT_ROOT_FILES = F([
   'config.json',
@@ -309,6 +339,99 @@ export const MODEL_COMPONENTS = F({
       }),
     }),
   }),
+
+  'parakeet-tdt-0.6b-v2': F({
+    id: PARAKEET_MODEL_ID,
+    hfRepo: PARAKEET_MODEL_ID,
+    role: 'stt',
+    license: 'CC-BY-4.0',
+    supportsPromptBias: false,
+    supportsWordConfidence: true,
+    nativePunctuation: true,
+    multilingual: false,
+    variants: F({
+      'webgpu-int8': F({
+        device: 'webgpu',
+        dtype: 'q8',
+        approxBytes: 662_000_000,
+        files: PARAKEET_FILES,
+      }),
+      'cpu-int8': F({
+        device: 'wasm',
+        dtype: 'q8',
+        approxBytes: 662_000_000,
+        files: PARAKEET_FILES,
+      }),
+    }),
+  }),
+
+  'moonshine-streaming-small': F({
+    id: MOONSHINE_STREAM_SMALL_ID,
+    hfRepo: MOONSHINE_STREAM_SMALL_ID,
+    role: 'stt-stream',
+    license: 'MIT',
+    streaming: true,
+    supportsPromptBias: false,
+    multilingual: false,
+    maxTargetPositions: 194,
+    variants: F({
+      'cpu-q8': F({
+        device: 'wasm',
+        dtype: 'q8',
+        approxBytes: 158_000_000,
+        files: F([...MOONSHINE_ROOT_FILES, Q8_ENC, Q8_DEC]),
+      }),
+    }),
+  }),
+
+  'moonshine-streaming-medium': F({
+    id: MOONSHINE_STREAM_MEDIUM_ID,
+    hfRepo: MOONSHINE_STREAM_MEDIUM_ID,
+    role: 'stt-stream',
+    license: 'MIT',
+    streaming: true,
+    supportsPromptBias: false,
+    multilingual: false,
+    maxTargetPositions: 194,
+    variants: F({
+      'cpu-q8': F({
+        device: 'wasm',
+        dtype: 'q8',
+        approxBytes: 365_000_000,
+        files: F([...MOONSHINE_ROOT_FILES, Q8_ENC, Q8_DEC]),
+      }),
+    }),
+  }),
+
+  'qwen2.5-0.5b-instruct': F({
+    id: QWEN_CLINICAL_LLM_ID,
+    hfRepo: QWEN_CLINICAL_LLM_ID,
+    role: 'llm',
+    license: 'Apache-2.0',
+    variants: F({
+      'webgpu-q4f16': F({
+        device: 'webgpu',
+        dtype: 'q4f16',
+        approxBytes: 395_000_000,
+        files: F([...QWEN_LLM_ROOT_FILES, 'onnx/model_q4f16.onnx']),
+      }),
+    }),
+  }),
+
+  'gemma-3-1b-it': F({
+    id: GEMMA_CLINICAL_LLM_ID,
+    hfRepo: GEMMA_CLINICAL_LLM_ID,
+    role: 'llm',
+    license: 'Gemma',
+    variants: F({
+      'webgpu-q4f16': F({
+        device: 'webgpu',
+        dtype: 'q4f16',
+        approxBytes: 680_000_000,
+        files: F([...GEMMA_LLM_ROOT_FILES, 'onnx/model_q4f16.onnx']),
+      }),
+    }),
+  }),
 });
 
 export const LEGACY_MODEL_ALIASES = F({
@@ -327,6 +450,11 @@ export const LEGACY_MODEL_ALIASES = F({
   [SAPBERT_ID]: 'sapbert',
   [VECTORS_ID]: 'catalog-vectors',
   'catalog-vectors': 'catalog-vectors',
+  [PARAKEET_MODEL_ID]: 'parakeet-tdt-0.6b-v2',
+  [MOONSHINE_STREAM_SMALL_ID]: 'moonshine-streaming-small',
+  [MOONSHINE_STREAM_MEDIUM_ID]: 'moonshine-streaming-medium',
+  [QWEN_CLINICAL_LLM_ID]: 'qwen2.5-0.5b-instruct',
+  [GEMMA_CLINICAL_LLM_ID]: 'gemma-3-1b-it',
 });
 
 const VAD_BYTES = MODEL_COMPONENTS['silero-vad'].variants.fp32.approxBytes;
@@ -335,12 +463,22 @@ const BIO_NER_BYTES = MODEL_COMPONENTS['biomedical-ner-all'].variants['cpu-q8'].
 const SAPBERT_BYTES = MODEL_COMPONENTS.sapbert.variants['cpu-q8'].approxBytes;
 const VECTORS_BYTES = MODEL_COMPONENTS['catalog-vectors'].variants.int8.approxBytes;
 const TURBO_FP16_BYTES = MODEL_COMPONENTS['whisper-large-v3-turbo'].variants['webgpu-fp16'].approxBytes;
+const TURBO_FP16_COMPACT_BYTES =
+  MODEL_COMPONENTS['whisper-large-v3-turbo'].variants['webgpu-fp16-compact'].approxBytes;
 const TURBO_FP32_BYTES = MODEL_COMPONENTS['whisper-large-v3-turbo'].variants['webgpu-fp32'].approxBytes;
 const SMALL_BYTES = MODEL_COMPONENTS['whisper-small'].variants['cpu-q8'].approxBytes;
 const BASE_BYTES = MODEL_COMPONENTS['whisper-base.en'].variants['cpu-q8'].approxBytes;
+const PARAKEET_BYTES = MODEL_COMPONENTS['parakeet-tdt-0.6b-v2'].variants['webgpu-int8'].approxBytes;
+const MOONSHINE_STREAM_SMALL_BYTES =
+  MODEL_COMPONENTS['moonshine-streaming-small'].variants['cpu-q8'].approxBytes;
+const MOONSHINE_BASE_BYTES = MODEL_COMPONENTS['moonshine-base'].variants['cpu-q8'].approxBytes;
+const QWEN_LLM_BYTES = MODEL_COMPONENTS['qwen2.5-0.5b-instruct'].variants['webgpu-q4f16'].approxBytes;
 
 function mkProfile(id, displayName, sttModel, sttVariant, sttBytes, extra = {}) {
   const coreBase = extra.streamingOnly ? STREAM_ZIPFORMER_BYTES : sttBytes + (extra.streamBytes || 0);
+  const coreTotal = coreBase + VAD_BYTES + BIO_NER_BYTES;
+  const withEmbedTotal = coreTotal + SAPBERT_BYTES + VECTORS_BYTES;
+  const llmBytes = Number(extra.llmBytes || 0);
   return F({
     id,
     displayName,
@@ -351,8 +489,14 @@ function mkProfile(id, displayName, sttModel, sttVariant, sttBytes, extra = {}) 
     optionalEmbedModel: SAPBERT_ID,
     optionalVectorsModel: VECTORS_ID,
     ...extra.fields,
-    approxTotalBytesCore: coreBase + VAD_BYTES + BIO_NER_BYTES,
-    approxTotalBytesWithEmbed: coreBase + VAD_BYTES + BIO_NER_BYTES + SAPBERT_BYTES + VECTORS_BYTES,
+    approxTotalBytesCore: coreTotal,
+    approxTotalBytesWithEmbed: withEmbedTotal,
+    ...(llmBytes > 0
+      ? {
+          approxTotalBytesWithLlm: coreTotal + llmBytes,
+          approxTotalBytesWithEmbedAndLlm: withEmbedTotal + llmBytes,
+        }
+      : {}),
   });
 }
 
@@ -425,6 +569,77 @@ export const MODEL_PROFILES = F({
     'cpu-q8',
     SMALL_BYTES,
     { fields: { isAuto: true } }
+  ),
+  'v2-pro-webgpu': mkProfile(
+    'v2-pro-webgpu',
+    'v2 Pro WebGPU (Parakeet-TDT-0.6B + Moonshine Stream)',
+    PARAKEET_MODEL_ID,
+    'webgpu-int8',
+    PARAKEET_BYTES,
+    {
+      streamBytes: MOONSHINE_STREAM_SMALL_BYTES,
+      llmBytes: QWEN_LLM_BYTES,
+      fields: {
+        isV2: true,
+        streamModel: MOONSHINE_STREAM_SMALL_ID,
+        streamVariant: 'cpu-q8',
+        optionalLlmModel: QWEN_CLINICAL_LLM_ID,
+        optionalLlmVariant: 'webgpu-q4f16',
+        polishOnPauseDefault: true,
+      },
+    }
+  ),
+  'v2-accent-webgpu': mkProfile(
+    'v2-accent-webgpu',
+    'v2 Accent WebGPU (Whisper Large-v3-Turbo + Moonshine Stream)',
+    'onnx-community/whisper-large-v3-turbo',
+    'webgpu-fp16-compact',
+    TURBO_FP16_COMPACT_BYTES,
+    {
+      streamBytes: MOONSHINE_STREAM_SMALL_BYTES,
+      llmBytes: QWEN_LLM_BYTES,
+      fields: {
+        isV2: true,
+        streamModel: MOONSHINE_STREAM_SMALL_ID,
+        streamVariant: 'cpu-q8',
+        optionalLlmModel: QWEN_CLINICAL_LLM_ID,
+        optionalLlmVariant: 'webgpu-q4f16',
+        polishOnPauseDefault: true,
+      },
+    }
+  ),
+  'v2-standard-cpu': mkProfile(
+    'v2-standard-cpu',
+    'v2 Standard CPU (Whisper Small + Moonshine Stream)',
+    'onnx-community/whisper-small',
+    'cpu-q8',
+    SMALL_BYTES,
+    {
+      streamBytes: MOONSHINE_STREAM_SMALL_BYTES,
+      fields: {
+        isV2: true,
+        streamModel: MOONSHINE_STREAM_SMALL_ID,
+        streamVariant: 'cpu-q8',
+        polishOnPauseDefault: true,
+      },
+    }
+  ),
+  'v2-lite-cpu': mkProfile(
+    'v2-lite-cpu',
+    'v2 Lite CPU (Whisper Small + Moonshine Base, RAM-Safe)',
+    'onnx-community/whisper-small',
+    'cpu-q8',
+    SMALL_BYTES,
+    {
+      streamBytes: MOONSHINE_BASE_BYTES,
+      fields: {
+        isV2: true,
+        streamModel: 'onnx-community/moonshine-base-ONNX',
+        streamVariant: 'cpu-q8',
+        polishOnPauseDefault: true,
+        ramSafeSingleModel: true,
+      },
+    }
   ),
 });
 
@@ -500,12 +715,6 @@ export function assertCpuSafeDtype(device, dtype) {
 }
 
 export function selectProfileForHardware(probe = {}, policy = {}) {
-  const rawBudget = Number(policy?.maxClientModelBudgetMB ?? CLIENT_CACHE_DEFAULT_BUDGET_MB);
-  const budgetMB = Number.isFinite(rawBudget)
-    ? Math.min(CLIENT_CACHE_HARD_CEILING_MB, Math.max(256, Math.floor(rawBudget)))
-    : CLIENT_CACHE_DEFAULT_BUDGET_MB;
-  const budgetBytes = budgetMB * CLIENT_CACHE_BYTES_PER_MB;
-
   const webgpuAvailable = Boolean(probe?.webgpuAvailable);
   const shaderF16 = Boolean(probe?.shaderF16);
   const deviceMemoryGB =
@@ -516,6 +725,29 @@ export function selectProfileForHardware(probe = {}, policy = {}) {
     probe?.maxBufferSize === null || probe?.maxBufferSize === undefined
       ? null
       : Number(probe.maxBufferSize);
+
+  // Hardware-adaptive budget ceiling: WebGPU workstations (>= 8 GB W3C cap / >= 16 GB RAM)
+  // allow up to 1536 MB, while CPU-only PCs strictly enforce the <= 1024 MB cap.
+  const webgpuEligibleForHighCeiling =
+    webgpuAvailable &&
+    (deviceMemoryGB === null || !Number.isFinite(deviceMemoryGB) || deviceMemoryGB >= 8);
+  const effectiveCeilingMB = webgpuEligibleForHighCeiling
+    ? CLIENT_CACHE_HARD_CEILING_MB
+    : CLIENT_CACHE_CPU_CEILING_MB;
+
+  const defaultBudgetForPolicy =
+    policy?.maxClientModelBudgetMB === undefined &&
+    policy?.clinicalLlmEnabled &&
+    webgpuEligibleForHighCeiling
+      ? CLIENT_CACHE_HARD_CEILING_MB
+      : CLIENT_CACHE_DEFAULT_BUDGET_MB;
+
+  const rawBudget = Number(policy?.maxClientModelBudgetMB ?? defaultBudgetForPolicy);
+  const budgetMB = Number.isFinite(rawBudget)
+    ? Math.min(effectiveCeilingMB, Math.max(256, Math.floor(rawBudget)))
+    : Math.min(effectiveCeilingMB, CLIENT_CACHE_DEFAULT_BUDGET_MB);
+  const budgetBytes = budgetMB * CLIENT_CACHE_BYTES_PER_MB;
+
   const optimalWasmThreads = Number(
     probe?.optimalWasmThreads ??
       (probe?.crossOriginIsolated && probe?.sharedArrayBuffer
@@ -578,7 +810,8 @@ export function selectProfileForHardware(probe = {}, policy = {}) {
   if (requestedProfile && requestedProfile !== 'auto') {
     const reqSpec = getProfileSpec(requestedProfile);
     if (reqSpec && !reqSpec.isAuto && reqSpec.approxTotalBytesCore <= budgetBytes) {
-      const isWebGpuReq = requestedProfile.startsWith('pro-webgpu-');
+      const isWebGpuReq =
+        requestedProfile.startsWith('pro-webgpu-') || requestedProfile.endsWith('-webgpu');
       if (!isWebGpuReq || probe?.webgpuAvailable !== false) {
         selectedId = reqSpec.id;
       }
@@ -586,6 +819,12 @@ export function selectProfileForHardware(probe = {}, policy = {}) {
   }
 
   const profile = MODEL_PROFILES[selectedId] || MODEL_PROFILES['standard-cpu'];
+  const profileStreamModel = profile.streamModel || DEFAULT_STREAMING_MODEL_ID;
+  const profileStreamVariant = profile.streamVariant || 'cpu-int8';
+  const profileStreamBytes =
+    getFilesForVariant(profileStreamModel, profileStreamVariant)?.approxBytes ||
+    STREAM_ZIPFORMER_BYTES;
+
   let nerModel = profile.defaultNerModel;
   const requestedNer = String(policy?.nerModel || '').trim();
   if (requestedNer && requestedNer !== 'auto') {
@@ -593,9 +832,9 @@ export function selectProfileForHardware(probe = {}, policy = {}) {
     if (nerSpec && nerSpec.role === 'ner') {
       const nerBytes = getFilesForVariant(nerSpec.id)?.approxBytes || 0;
       const baseSttBytes = profile.streamingOnly
-        ? STREAM_ZIPFORMER_BYTES
+        ? profileStreamBytes
         : (getFilesForVariant(profile.sttModel, profile.sttVariant)?.approxBytes || 0) +
-          (profile.id === 'streaming-hybrid' ? STREAM_ZIPFORMER_BYTES : 0);
+          (profile.streamModel ? profileStreamBytes : 0);
       if (baseSttBytes + VAD_BYTES + nerBytes <= budgetBytes) {
         nerModel = nerSpec.id;
       }
@@ -608,19 +847,42 @@ export function selectProfileForHardware(probe = {}, policy = {}) {
     : getFilesForVariant(profile.sttModel, profile.sttVariant)?.approxBytes || 0;
   const nerBytes = getFilesForVariant(nerModel)?.approxBytes || BIO_NER_BYTES;
   const wantLiveStreaming =
-    profile.id === 'streaming-cpu' || profile.id === 'streaming-hybrid'
-      ? true
+    profile.id === 'streaming-cpu' || profile.id === 'streaming-hybrid' || Boolean(profile.streamModel)
+      ? policy?.enableLiveStreaming !== false
       : policy?.enableLiveStreaming !== false;
+  const forceLiveStreaming = profile.id === 'streaming-cpu' || profile.id === 'streaming-hybrid';
+  const effectiveWantLiveStreaming = forceLiveStreaming ? true : wantLiveStreaming;
   const coreBaseBytes = sttBytes + VAD_BYTES + nerBytes;
   const fitsStream =
-    wantLiveStreaming &&
+    effectiveWantLiveStreaming &&
     (profile.streamingOnly
-      ? STREAM_ZIPFORMER_BYTES + VAD_BYTES + nerBytes <= budgetBytes
-      : coreBaseBytes + STREAM_ZIPFORMER_BYTES <= budgetBytes);
-  const streamBytes = fitsStream ? STREAM_ZIPFORMER_BYTES : 0;
+      ? profileStreamBytes + VAD_BYTES + nerBytes <= budgetBytes
+      : coreBaseBytes + profileStreamBytes <= budgetBytes);
+  const streamBytes = fitsStream ? profileStreamBytes : 0;
   const coreBytes = coreBaseBytes + streamBytes;
   const embedBytes = SAPBERT_BYTES + VECTORS_BYTES;
   const fitsEmbed = includeEmbed && coreBytes + embedBytes <= budgetBytes;
+
+  const requestedLlm = Boolean(policy?.clinicalLlmEnabled);
+  const llmCandidateModel =
+    (typeof policy?.clinicalLlmModelId === 'string' && getModelSpec(policy.clinicalLlmModelId)?.role === 'llm'
+      ? getModelSpec(policy.clinicalLlmModelId).id
+      : null) || profile.optionalLlmModel || null;
+  const llmCandidateVariant =
+    (llmCandidateModel ? getFilesForVariant(llmCandidateModel, profile.optionalLlmVariant || null)?.variantKey : null) ||
+    profile.optionalLlmVariant ||
+    null;
+  const llmCandidateBytes = llmCandidateModel
+    ? getFilesForVariant(llmCandidateModel, llmCandidateVariant)?.approxBytes || 0
+    : 0;
+  const basePlusEmbedBytes = fitsEmbed ? coreBytes + embedBytes : coreBytes;
+  const fitsLlm =
+    requestedLlm &&
+    webgpuAvailable &&
+    Boolean(llmCandidateModel) &&
+    llmCandidateBytes > 0 &&
+    basePlusEmbedBytes + llmCandidateBytes <= budgetBytes;
+
   const enableWhisperPolishOnPause =
     profile.streamingOnly
       ? false
@@ -633,8 +895,8 @@ export function selectProfileForHardware(probe = {}, policy = {}) {
     profile,
     sttModel: profile.sttModel,
     sttVariant: profile.sttVariant,
-    streamModel: fitsStream ? profile.streamModel || DEFAULT_STREAMING_MODEL_ID : null,
-    streamVariant: fitsStream ? profile.streamVariant || 'cpu-int8' : null,
+    streamModel: fitsStream ? profileStreamModel : null,
+    streamVariant: fitsStream ? profileStreamVariant : null,
     enableLiveStreaming: fitsStream,
     enableWhisperPolishOnPause: fitsStream ? enableWhisperPolishOnPause : false,
     streamingOnly: Boolean(profile.streamingOnly),
@@ -643,7 +905,11 @@ export function selectProfileForHardware(probe = {}, policy = {}) {
     embedModel: fitsEmbed ? profile.optionalEmbedModel : null,
     vectorsModel: fitsEmbed ? profile.optionalVectorsModel : null,
     includeEmbed: fitsEmbed,
+    llmModel: fitsLlm ? llmCandidateModel : null,
+    llmVariant: fitsLlm ? llmCandidateVariant : null,
+    includeLlm: fitsLlm,
+    effectiveCeilingMB,
     budgetMB,
-    approxTotalBytes: fitsEmbed ? coreBytes + embedBytes : coreBytes,
+    approxTotalBytes: basePlusEmbedBytes + (fitsLlm ? llmCandidateBytes : 0),
   };
 }

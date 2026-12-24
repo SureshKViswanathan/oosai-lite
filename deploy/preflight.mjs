@@ -518,6 +518,10 @@ export function runPreflight(options = {}) {
     // (checking richer tiers before lighter subsets so e.g. streaming-hybrid is reported over lite),
     // then fall back to legacy Whisper Base EN / Tiny EN mirrors for v1.0 backwards compatibility.
     const autoCandidateIds = [
+      'v2-pro-webgpu',
+      'v2-accent-webgpu',
+      'v2-standard-cpu',
+      'v2-lite-cpu',
       'standard-cpu',
       'pro-webgpu-fp16',
       'pro-webgpu-fp32',

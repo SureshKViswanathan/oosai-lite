@@ -22,12 +22,14 @@ import {
   resampleTo16kAntiAliased,
   trimSilence,
 } from '../common/audioDsp.js';
+import { AudioConditioner } from '../common/audioConditioner.js';
 import { SileroVadProcessor } from '../wasm/sileroVad.js';
 import {
   deduplicateSplitOverlap,
   filterWhisperSilenceArtifacts,
   validateWhisperPolishCandidate,
 } from '../../../shared/sttQualityGuard.js';
+import { validateClinicalLlmRewrite } from '../../../shared/clinicalLlmGuard.js';
 import { formatStreamingClinicalText } from '../../../shared/streamingFormatter.js';
 import {
   RecordingState,
@@ -53,6 +55,12 @@ const STREAM_MIN_SPEECH_SAMPLES = 2400; // 150 ms minimum speech for utterance f
 const STREAM_MAX_CLAUSE_SAMPLES = 14 * 16000; // 14 s max continuous speech before clean clause split
 const STREAM_POLISH_MIN_SPEECH_SAMPLES = 6400; // 400 ms min speech for background Whisper polish
 const STREAM_POLISH_MAX_SAMPLES = 16 * 16000; // 16 s max utterance for background Whisper polish
+const MIC_HEALTH_THROTTLE_MS = 600;
+const SEAM_OVERLAP_MS = 150;
+const SEAM_OVERLAP_MAX_GAP_MS = 2500;
+const MEMORY_GOVERNOR_SLOW_RTF_THRESHOLD = 2.5;
+const MEMORY_GOVERNOR_SLOW_STREAK_LIMIT = 2;
+const CLINICAL_LLM_TIMEOUT_MS = 1500;
 
 export const DEFAULT_CHUNK_TIMEOUT_WASM_MS = 25_000;
 export const DEFAULT_CHUNK_TIMEOUT_WEBGPU_MS = 15_000;
@@ -147,6 +155,10 @@ export class ExtensionMicEngine {
       typeof sttBridge?.getStreamRuntimeInfo === 'function'
         ? sttBridge.getStreamRuntimeInfo
         : () => ({ streamReady: false, modelId: DEFAULT_STREAMING_MODEL_ID, engine: '' });
+    this._polishWithLlmFn =
+      typeof sttBridge?.polishWithLlm === 'function' ? sttBridge.polishWithLlm : null;
+    this._deviceMemoryOverrideGB =
+      sttBridge?.deviceMemoryGB !== undefined ? Number(sttBridge.deviceMemoryGB) : null;
     this._chunkTimeoutWasmMs =
       Number(sttBridge?.chunkTimeoutWasmMs) > 0
         ? Number(sttBridge.chunkTimeoutWasmMs)
@@ -168,10 +180,15 @@ export class ExtensionMicEngine {
     this.budgetMB = undefined;
     this.pinnedModelIds = [];
     this.initialPrompt = '';
+    this.formularyPromptTerms = [];
     this.micProfile = 'standard';
+    this.noiseSuppression = true;
+    this.clinicalLlmEnabled = false;
+    this.clinicalLlmModelId = null;
+    this.liveTypingStyle = 'glass-preview';
     this.startedAt = 0;
 
-    // True word-by-word streaming state (Sherpa-ONNX Zipformer2 + optional background Whisper polish)
+    // True word-by-word streaming state (Moonshine Streaming / Sherpa-ONNX Zipformer2 + optional background polish)
     this.streamingEnabled = false;
     this.polishOnPause = false;
     this.streamModelId = DEFAULT_STREAMING_MODEL_ID;
@@ -192,6 +209,23 @@ export class ExtensionMicEngine {
     this._polishBusy = false;
     this._polishInFlightPromise = null;
 
+    // 150 ms acoustic seam overlap & deterministic word-boundary deduplication state
+    this._lastStreamOverlapTail = null;
+    this._lastStreamFlushAt = 0;
+    this._lastCommittedStreamText = '';
+    this._lastPolishedStreamText = '';
+    this._utteranceHasSeamOverlap = new Map();
+
+    // Worker Memory Governor (low-RAM <= 4 GB & slow commit > 2.5x real-time protection)
+    this._memoryGovernor = {
+      lowRam: false,
+      degraded: false,
+      reason: null,
+      slowCommitStreak: 0,
+      lastRtf: 0,
+      deviceMemoryGB: null,
+    };
+
     this.mediaStream = null;
     this.audioContext = null;
     this.sourceNode = null;
@@ -201,15 +235,23 @@ export class ExtensionMicEngine {
     this.captureMode = null;
     this.micGeneration = 0;
     this.lastLevelSentAt = 0;
+    this.lastHealthSentAt = 0;
 
     this.hpf = null;
     this.hpfSampleRate = 0;
+    this.audioConditioner =
+      sttBridge?.audioConditioner ||
+      new AudioConditioner({
+        sampleRate: 16000,
+        noiseSuppression: this.noiseSuppression,
+      });
     this.sileroVad =
       sttBridge?.vadProcessor ||
       new SileroVadProcessor({
-        startThreshold: MIC_PROFILES.standard.vadStartProb,
-        endThreshold: MIC_PROFILES.standard.vadEndProb,
-        preRollMs: 320,
+        startThreshold: 0.42,
+        endThreshold: 0.28,
+        preRollMs: 500,
+        overlapMs: SEAM_OVERLAP_MS,
         hangoverMs: 900,
         sampleRate: 16000,
       });
@@ -236,6 +278,12 @@ export class ExtensionMicEngine {
       tailWindowMs: 2600,
     });
 
+    this._lastStreamOverlapTail = null;
+    this._lastStreamFlushAt = 0;
+    this._lastCommittedStreamText = '';
+    this._lastPolishedStreamText = '';
+    this._utteranceHasSeamOverlap.clear();
+    if (this.audioConditioner) this.audioConditioner.reset();
     this.handsFreeEnabled = false;
     this.vadChain = Promise.resolve();
     this.spotterQueue = [];
@@ -287,6 +335,167 @@ export class ExtensionMicEngine {
 
   updateStreamHotwords(hotwords = []) {
     this.streamHotwords = Array.isArray(hotwords) ? [...hotwords] : [];
+  }
+
+  setConfig({
+    noiseSuppression,
+    clinicalLlmEnabled,
+    clinicalLlmModelId,
+    liveTypingStyle,
+    formularyPromptTerms,
+  } = {}) {
+    if (noiseSuppression !== undefined) {
+      this.noiseSuppression = Boolean(noiseSuppression);
+      if (this.audioConditioner && typeof this.audioConditioner.setNoiseSuppression === 'function') {
+        this.audioConditioner.setNoiseSuppression(this.noiseSuppression);
+      }
+    }
+    if (clinicalLlmEnabled !== undefined) {
+      this.clinicalLlmEnabled = Boolean(clinicalLlmEnabled) && !this._memoryGovernor.degraded;
+    }
+    if (clinicalLlmModelId !== undefined) {
+      this.clinicalLlmModelId = clinicalLlmModelId ? String(clinicalLlmModelId) : null;
+    }
+    if (liveTypingStyle !== undefined) {
+      this.liveTypingStyle = liveTypingStyle === 'direct-in-field' ? 'direct-in-field' : 'glass-preview';
+    }
+    if (Array.isArray(formularyPromptTerms)) {
+      this.formularyPromptTerms = formularyPromptTerms
+        .map((t) => String(t || '').trim())
+        .filter(Boolean)
+        .slice(0, 40);
+    }
+    return {
+      ok: true,
+      noiseSuppression: this.noiseSuppression,
+      clinicalLlmEnabled: this.clinicalLlmEnabled,
+      clinicalLlmModelId: this.clinicalLlmModelId,
+      liveTypingStyle: this.liveTypingStyle,
+      formularyPromptTermsCount: this.formularyPromptTerms.length,
+    };
+  }
+
+  _evaluateMemoryGovernorOnStart() {
+    const rawMem =
+      this._deviceMemoryOverrideGB !== null && Number.isFinite(this._deviceMemoryOverrideGB)
+        ? this._deviceMemoryOverrideGB
+        : Number(globalThis.navigator?.deviceMemory);
+    const deviceMemoryGB = Number.isFinite(rawMem) && rawMem > 0 ? rawMem : null;
+    const runtimeBackend = this._getRuntimeBackend();
+    const isLowRamCpu = deviceMemoryGB !== null && deviceMemoryGB <= 4 && runtimeBackend !== 'webgpu';
+
+    this._memoryGovernor = {
+      lowRam: isLowRamCpu,
+      degraded: isLowRamCpu,
+      reason: isLowRamCpu ? 'low-ram-single-model' : null,
+      slowCommitStreak: 0,
+      lastRtf: 0,
+      deviceMemoryGB,
+    };
+
+    if (isLowRamCpu) {
+      // Avoid dual-model OOM on <= 4 GB OPD PCs by keeping single-model execution only
+      this.polishOnPause = false;
+      this.clinicalLlmEnabled = false;
+    }
+  }
+
+  _observeCommitRtf(latencyMs, durationSec) {
+    const durMs = Number(durationSec) * 1000;
+    const lat = Number(latencyMs);
+    if (!Number.isFinite(durMs) || durMs < 800 || !Number.isFinite(lat) || lat <= 0) return;
+    const rtf = lat / durMs;
+    this._memoryGovernor.lastRtf = +rtf.toFixed(2);
+    if (rtf > MEMORY_GOVERNOR_SLOW_RTF_THRESHOLD) {
+      this._memoryGovernor.slowCommitStreak += 1;
+      if (this._memoryGovernor.slowCommitStreak >= MEMORY_GOVERNOR_SLOW_STREAK_LIMIT) {
+        this._memoryGovernor.degraded = true;
+        this._memoryGovernor.reason = 'slow-commit-rtf';
+        this.polishOnPause = false;
+        this.clinicalLlmEnabled = false;
+        this._polishQueue = [];
+      }
+    } else {
+      this._memoryGovernor.slowCommitStreak = 0;
+    }
+  }
+
+  async _maybeRunClinicalLlmPolish(text) {
+    const clean = String(text || '').trim();
+    if (
+      !clean ||
+      !this.clinicalLlmEnabled ||
+      this._memoryGovernor.degraded ||
+      !this._polishWithLlmFn ||
+      this._getRuntimeBackend() !== 'webgpu'
+    ) {
+      return { text: clean, llmPolished: false, llmRejectedReason: null, attempted: false };
+    }
+
+    let timer = null;
+    let timedOut = false;
+    const rawPromise = Promise.resolve().then(() =>
+      this._polishWithLlmFn({
+        text: clean,
+        backendUrl: this.backendUrl,
+        modelId: this.clinicalLlmModelId,
+        budgetMB: this.budgetMB,
+        pinnedModelIds: this.pinnedModelIds,
+        formularyHints: this.formularyPromptTerms,
+        timeoutMs: CLINICAL_LLM_TIMEOUT_MS,
+      })
+    );
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        const err = new Error('Clinical Mini-LLM timed out');
+        err.code = 'LLM_TIMEOUT';
+        reject(err);
+      }, CLINICAL_LLM_TIMEOUT_MS);
+      if (typeof timer.unref === 'function') timer.unref();
+    });
+
+    try {
+      const res = await Promise.race([rawPromise, timeoutPromise]);
+      const candidate = String(res?.text || '').trim();
+      if (!candidate || res?.llmPolished === false) {
+        return {
+          text: clean,
+          llmPolished: false,
+          llmRejectedReason: res?.llmRejectedReason ?? null,
+          attempted: true,
+        };
+      }
+      // Defense-in-depth deterministic clinical safety guard before emitting to EMR
+      const guard = validateClinicalLlmRewrite(clean, candidate);
+      if (!guard.accepted) {
+        return {
+          text: clean,
+          llmPolished: false,
+          llmRejectedReason: guard.reason || 'GUARD_REJECTED',
+          attempted: true,
+        };
+      }
+      return {
+        text: guard.text,
+        llmPolished: guard.text !== clean,
+        llmRejectedReason: null,
+        attempted: true,
+      };
+    } catch (err) {
+      if (timedOut) rawPromise.catch(() => {});
+      return {
+        text: clean,
+        llmPolished: false,
+        llmRejectedReason: timedOut ? 'LLM_TIMEOUT' : err?.code || 'LLM_FAILED',
+        attempted: true,
+      };
+    } finally {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
   }
 
   notifyStreamFallback() {
@@ -514,6 +723,9 @@ export class ExtensionMicEngine {
       ...(Array.isArray(this.pinnedModelIds) && this.pinnedModelIds.length > 0
         ? { pinnedModelIds: this.pinnedModelIds }
         : {}),
+      ...(Array.isArray(this.formularyPromptTerms) && this.formularyPromptTerms.length > 0
+        ? { formularyPromptTerms: this.formularyPromptTerms }
+        : {}),
       ...extra,
       ...(resetContext ? { resetContext: true } : {}),
     };
@@ -698,8 +910,13 @@ export class ExtensionMicEngine {
     budgetMB,
     pinnedModelIds = [],
     initialPrompt = '',
+    formularyPromptTerms = [],
     handsFree = false,
     micProfile = 'standard',
+    noiseSuppression = true,
+    clinicalLlmEnabled = false,
+    clinicalLlmModelId = null,
+    liveTypingStyle = 'glass-preview',
     streamingEnabled = false,
     polishOnPause = false,
     streamModelId = DEFAULT_STREAMING_MODEL_ID,
@@ -725,10 +942,26 @@ export class ExtensionMicEngine {
     this.polishOnPause = Boolean(this.streamingEnabled && polishOnPause);
     this.streamModelId = streamModelId || DEFAULT_STREAMING_MODEL_ID;
     this.streamHotwords = Array.isArray(hotwords) ? [...hotwords] : [];
+    this.noiseSuppression = noiseSuppression !== false;
+    this.clinicalLlmEnabled = Boolean(clinicalLlmEnabled);
+    this.clinicalLlmModelId = clinicalLlmModelId ? String(clinicalLlmModelId) : null;
+    this.liveTypingStyle = liveTypingStyle === 'direct-in-field' ? 'direct-in-field' : 'glass-preview';
+    this.formularyPromptTerms = Array.isArray(formularyPromptTerms)
+      ? formularyPromptTerms.map((t) => String(t || '').trim()).filter(Boolean).slice(0, 40)
+      : [];
     this._streamFallbackActive = false;
     this._streamReady = Boolean(this._getStreamRuntimeInfoFn()?.streamReady);
     this._resetActiveStreamUtterance();
     this._polishQueue = [];
+    this._lastStreamOverlapTail = null;
+    this._lastStreamFlushAt = 0;
+    this._lastCommittedStreamText = '';
+    this._lastPolishedStreamText = '';
+    this._utteranceHasSeamOverlap.clear();
+    this.lastHealthSentAt = 0;
+
+    // Evaluate Worker Memory Governor (low-RAM <= 4 GB protection)
+    this._evaluateMemoryGovernorOnStart();
 
     this.pinnedModelIds = Array.from(
       new Set(
@@ -754,12 +987,17 @@ export class ExtensionMicEngine {
     this._hadSuccessfulChunk = false;
     this._needsWhisperContextReset = true;
     if (this.hpf) this.hpf.reset();
+    if (this.audioConditioner) {
+      this.audioConditioner.setNoiseSuppression(this.noiseSuppression);
+      this.audioConditioner.reset();
+    }
     this.commandSegmenter.reset();
     this._configureTrackerForMode(mode);
     this.session.reset();
 
-    const profileCfg = MIC_PROFILES[this.micProfile] || MIC_PROFILES.standard;
-    this.sileroVad.setThresholds(profileCfg.vadStartProb, profileCfg.vadEndProb);
+    const vadStart = this.micProfile === 'headset' ? 0.38 : 0.42;
+    const vadEnd = this.micProfile === 'headset' ? 0.25 : 0.28;
+    this.sileroVad.setThresholds(vadStart, vadEnd);
     this._syncVadHangover();
     this.sileroVad.reset();
 
@@ -783,7 +1021,13 @@ export class ExtensionMicEngine {
     if (!micRes.ok) {
       this.sessionId = null;
       this.mode = null;
-      this.handsFreeEnabled = false;
+      this._lastStreamOverlapTail = null;
+    this._lastStreamFlushAt = 0;
+    this._lastCommittedStreamText = '';
+    this._lastPolishedStreamText = '';
+    this._utteranceHasSeamOverlap.clear();
+    if (this.audioConditioner) this.audioConditioner.reset();
+    this.handsFreeEnabled = false;
       return micRes;
     }
 
@@ -849,7 +1093,13 @@ export class ExtensionMicEngine {
     this._lastSttError = null;
     this._hadSuccessfulChunk = false;
     this._needsWhisperContextReset = true;
+    this._lastStreamOverlapTail = null;
+    this._lastStreamFlushAt = 0;
+    this._lastCommittedStreamText = '';
+    this._lastPolishedStreamText = '';
+    this._utteranceHasSeamOverlap.clear();
     if (this.hpf) this.hpf.reset();
+    if (this.audioConditioner) this.audioConditioner.reset();
     this.commandSegmenter.reset();
     this.sileroVad.reset();
     this._configureTrackerForMode(this.mode);
@@ -899,6 +1149,12 @@ export class ExtensionMicEngine {
     this._lastSttError = null;
     this._hadSuccessfulChunk = false;
     this._needsWhisperContextReset = true;
+    this._lastStreamOverlapTail = null;
+    this._lastStreamFlushAt = 0;
+    this._lastCommittedStreamText = '';
+    this._lastPolishedStreamText = '';
+    this._utteranceHasSeamOverlap.clear();
+    if (this.audioConditioner) this.audioConditioner.reset();
     this.handsFreeEnabled = false;
     this.commandSegmenter.reset();
     this.sileroVad.reset();
@@ -930,7 +1186,13 @@ export class ExtensionMicEngine {
       }
 
       if (!keepHandsFree) {
-        this.handsFreeEnabled = false;
+        this._lastStreamOverlapTail = null;
+    this._lastStreamFlushAt = 0;
+    this._lastCommittedStreamText = '';
+    this._lastPolishedStreamText = '';
+    this._utteranceHasSeamOverlap.clear();
+    if (this.audioConditioner) this.audioConditioner.reset();
+    this.handsFreeEnabled = false;
         this._closeMicStream();
       } else {
         this.commandSegmenter.reset();
@@ -1109,17 +1371,26 @@ export class ExtensionMicEngine {
             chunk = deduplicateSplitOverlap(step.previousText, chunk);
           }
           if (chunk) {
-            tailText = tailText ? `${tailText} ${chunk}` : chunk;
+            const llmRes = await this._maybeRunClinicalLlmPolish(chunk);
+            const finalTailChunk = llmRes.text || chunk;
+            tailText = tailText ? `${tailText} ${finalTailChunk}` : finalTailChunk;
             const chunkEvent = {
               kind: 'transcript_chunk',
               sessionId: activeSessionId,
               mode: activeMode,
-              text: chunk,
+              text: finalTailChunk,
               latencyMs: sttRes.latencyMs || 0,
               durationSec: sttRes.durationSec || 0,
               modelId: sttRes.modelId || this.modelId,
               engine: sttRes.engine || sttMeta.engine,
               usedPromptBias: Boolean(sttRes.usedPromptBias),
+              ...(Array.isArray(sttRes.words) && sttRes.words.length > 0 ? { words: sttRes.words } : {}),
+              ...(Array.isArray(sttRes.lowConfidenceWords) && sttRes.lowConfidenceWords.length > 0
+                ? { lowConfidenceWords: sttRes.lowConfidenceWords }
+                : {}),
+              ...(llmRes.attempted
+                ? { llmPolished: llmRes.llmPolished, llmRejectedReason: llmRes.llmRejectedReason }
+                : {}),
               isFinal: true,
             };
             tailChunks.push(chunkEvent);
@@ -1334,8 +1605,13 @@ export class ExtensionMicEngine {
     }
 
     const filtered = this.hpf.process(samples);
-    const resampled = resampleTo16kAntiAliased(filtered, sr);
-    if (resampled.length === 0) return;
+    const resampledRaw = resampleTo16kAntiAliased(filtered, sr);
+    if (resampledRaw.length === 0) return;
+
+    // Condition 16 kHz PCM (80 Hz HPF, toggleable clinic denoiser, smooth AGC, soft-tanh limiter) BEFORE Silero VAD
+    const resampled = this.audioConditioner
+      ? this.audioConditioner.processFrame(resampledRaw)
+      : resampledRaw;
 
     let frameRef = null;
     if (state === RecordingState.RECORDING) {
@@ -1373,6 +1649,24 @@ export class ExtensionMicEngine {
             kind: 'level',
             sessionId: activeSessionId,
             rms: curState === RecordingState.PAUSED ? +(rms * 0.35).toFixed(4) : +rms.toFixed(4),
+          });
+        }
+
+        if (
+          curState === RecordingState.RECORDING &&
+          this.audioConditioner &&
+          now - this.lastHealthSentAt >= MIC_HEALTH_THROTTLE_MS
+        ) {
+          this.lastHealthSentAt = now;
+          const health = this.audioConditioner.getHealthSnapshot();
+          this.emitEvent({
+            kind: 'mic_health',
+            type: 'OFFSCREEN_MIC_HEALTH',
+            sessionId: activeSessionId,
+            status: health.status,
+            rms: health.rms,
+            snrDb: health.snrDb,
+            clippedRatio: health.clippedRatio,
           });
         }
 
@@ -1460,7 +1754,26 @@ export class ExtensionMicEngine {
         this._activeStreamTotalSamples += preCopy.length;
         this._activeStreamPendingSend.push(preCopy);
         this._activeStreamPendingSamples += preCopy.length;
+        if (
+          this._lastStreamFlushAt > 0 &&
+          Date.now() - this._lastStreamFlushAt <= SEAM_OVERLAP_MAX_GAP_MS
+        ) {
+          this._utteranceHasSeamOverlap.set(uttId, true);
+        }
+      } else if (
+        this._lastStreamOverlapTail &&
+        this._lastStreamOverlapTail.length > 0 &&
+        Date.now() - this._lastStreamFlushAt <= SEAM_OVERLAP_MAX_GAP_MS
+      ) {
+        // Prepend 150 ms acoustic seam overlap so consecutive pause-split clause openings are never clipped
+        const overlapCopy = new Float32Array(this._lastStreamOverlapTail);
+        this._activeStreamPcmChunks.push(overlapCopy);
+        this._activeStreamTotalSamples += overlapCopy.length;
+        this._activeStreamPendingSend.push(overlapCopy);
+        this._activeStreamPendingSamples += overlapCopy.length;
+        this._utteranceHasSeamOverlap.set(uttId, true);
       }
+      this._lastStreamOverlapTail = null;
       this._activeStreamPcmChunks.push(resampled);
       this._activeStreamTotalSamples += resampled.length;
       this._activeStreamSpeechSamples += resampled.length;
@@ -1608,6 +1921,19 @@ export class ExtensionMicEngine {
         ? concatFloat32Arrays(this._activeStreamPcmChunks)
         : new Float32Array(0);
     const speechSamples = this._activeStreamSpeechSamples;
+    // Capture 150 ms acoustic boundary overlap tail for the next consecutive pause-split utterance
+    const vadTail =
+      typeof this.sileroVad?.getOverlapTailSamples === 'function'
+        ? this.sileroVad.getOverlapTailSamples(SEAM_OVERLAP_MS)
+        : new Float32Array(0);
+    const overlapSamples = Math.round((SEAM_OVERLAP_MS / 1000) * 16000);
+    this._lastStreamOverlapTail =
+      vadTail.length > 0
+        ? vadTail
+        : uttPcm.length > 0
+          ? uttPcm.slice(Math.max(0, uttPcm.length - overlapSamples))
+          : null;
+    this._lastStreamFlushAt = Date.now();
     this._resetActiveStreamUtterance();
 
     return this._enqueueStreamStep(async () => {
@@ -1631,8 +1957,13 @@ export class ExtensionMicEngine {
 
       if (epoch !== this.workerEpoch && !forceFinal) return null;
 
-      const finalRawText = String(flushRes?.rawText || '').trim();
+      let finalRawText = String(flushRes?.rawText || '').trim();
       if (!finalRawText) return null;
+      if (this._utteranceHasSeamOverlap.get(uttId) && this._lastCommittedStreamText) {
+        const deduped = deduplicateSplitOverlap(this._lastCommittedStreamText, finalRawText);
+        if (deduped) finalRawText = deduped;
+      }
+      this._lastCommittedStreamText = finalRawText;
       this._hadSuccessfulChunk = true;
 
       const emitMode = this._resolveCurrentEmitMode(mode, sessionId);
@@ -1709,6 +2040,7 @@ export class ExtensionMicEngine {
               { sessionId: job.sessionId, emitIndicator: false }
             );
             if (job.epoch !== this.workerEpoch) return;
+            this._observeCommitRtf(sttRes?.latencyMs, sttRes?.durationSec);
             const rawPolished = filterWhisperSilenceArtifacts(String(sttRes?.text || '').trim());
             if (!rawPolished) {
               if (String(sttRes?.text || '').trim()) {
@@ -1724,17 +2056,36 @@ export class ExtensionMicEngine {
               }
               return;
             }
+            let polishedText = guard.text;
+            if (this._utteranceHasSeamOverlap.get(job.utteranceId) && this._lastPolishedStreamText) {
+              const seamDeduped = deduplicateSplitOverlap(this._lastPolishedStreamText, polishedText);
+              if (seamDeduped) polishedText = seamDeduped;
+            }
+            this._utteranceHasSeamOverlap.delete(job.utteranceId);
+
+            // Optional WebGPU Clinical Mini-LLM copy-edit stage (1500 ms timeout + clinicalLlmGuard)
+            const llmRes = await this._maybeRunClinicalLlmPolish(polishedText);
+            const finalPolishedText = llmRes.text || polishedText;
+            this._lastPolishedStreamText = finalPolishedText;
+
             this.emitEvent({
               kind: 'stream_utterance_polish',
               sessionId: job.sessionId,
               mode: this._resolveCurrentEmitMode(job.mode, job.sessionId),
               utteranceId: job.utteranceId,
-              text: guard.text,
+              text: finalPolishedText,
               draftText: job.rawText || '',
               latencyMs: Number(sttRes?.latencyMs || 0),
               modelId: sttRes?.modelId || this.modelId,
               engine: sttRes?.engine || '',
               usedPromptBias: Boolean(sttRes?.usedPromptBias),
+              ...(Array.isArray(sttRes?.words) && sttRes.words.length > 0 ? { words: sttRes.words } : {}),
+              ...(Array.isArray(sttRes?.lowConfidenceWords) && sttRes.lowConfidenceWords.length > 0
+                ? { lowConfidenceWords: sttRes.lowConfidenceWords }
+                : {}),
+              ...(llmRes.attempted
+                ? { llmPolished: llmRes.llmPolished, llmRejectedReason: llmRes.llmRejectedReason }
+                : {}),
             });
           } catch {
             // Silent non-blocking failure: the live Zipformer text is ALREADY in the doctor's field!
@@ -1902,7 +2253,8 @@ export class ExtensionMicEngine {
 
   _prepareProgressiveAudio(job) {
     if (this.sileroVad.engine === 'silero-v5' && typeof job.firstSpeechSample === 'number') {
-      const preRollSamples = Math.round((320 / 1000) * 16000); // 5120 samples
+      const preRollMs = Number(this.sileroVad.preRollMs) || 500;
+      const preRollSamples = Math.round((preRollMs / 1000) * 16000);
       const onsetRel = Math.max(0, job.firstSpeechSample - job.bufStart - preRollSamples);
       if (onsetRel > 0 && job.pcm.length - onsetRel >= 1200) {
         const skippedHasSpeech = trimSilence(job.pcm.subarray(0, onsetRel), 0.008).length > 0;
@@ -2173,27 +2525,39 @@ export class ExtensionMicEngine {
     }
 
     // Voice Typing & Dictation Panel: deduplicate forced-split overlap and emit immediately
+    this._observeCommitRtf(sttRes?.latencyMs, sttRes?.durationSec);
     const chunkText = this._dedupChunkAgainstPrevious(
       job.segmentId,
       rawText,
       job.hasOverlapPrefix
     );
+    const llmRes = chunkText
+      ? await this._maybeRunClinicalLlmPolish(chunkText)
+      : { text: '', llmPolished: false, llmRejectedReason: null, attempted: false };
+    const finalChunkText = llmRes.text || chunkText;
     const accepted = this.progressiveTracker.completeJob(job.segmentId, job.jobId, job.epoch, {
       ...sttRes,
-      text: chunkText,
+      text: finalChunkText,
     });
-    if (accepted && chunkText) {
-      this._lastProgressiveTextBySegment.set(job.segmentId, chunkText);
+    if (accepted && finalChunkText) {
+      this._lastProgressiveTextBySegment.set(job.segmentId, finalChunkText);
       this.emitEvent({
         kind: 'transcript_chunk',
         sessionId: job.sessionId,
         mode: emitMode,
-        text: chunkText,
+        text: finalChunkText,
         latencyMs: sttRes.latencyMs || 0,
         durationSec: sttRes.durationSec || 0,
         modelId: sttRes.modelId || this.modelId,
         engine: sttRes.engine || '',
         usedPromptBias: Boolean(sttRes.usedPromptBias),
+        ...(Array.isArray(sttRes.words) && sttRes.words.length > 0 ? { words: sttRes.words } : {}),
+        ...(Array.isArray(sttRes.lowConfidenceWords) && sttRes.lowConfidenceWords.length > 0
+          ? { lowConfidenceWords: sttRes.lowConfidenceWords }
+          : {}),
+        ...(llmRes.attempted
+          ? { llmPolished: llmRes.llmPolished, llmRejectedReason: llmRes.llmRejectedReason }
+          : {}),
         isFinal: false,
       });
     }
@@ -2228,6 +2592,11 @@ export class ExtensionMicEngine {
       streamingEnabled: this.streamingEnabled,
       streamingActive: this._isStreamingModeActive(),
       polishOnPause: this.polishOnPause,
+      noiseSuppression: this.noiseSuppression,
+      clinicalLlmEnabled: this.clinicalLlmEnabled,
+      liveTypingStyle: this.liveTypingStyle,
+      micHealth: this.audioConditioner ? this.audioConditioner.getHealthSnapshot() : null,
+      memoryGovernor: { ...this._memoryGovernor },
       streamReady: Boolean(this._getStreamRuntimeInfoFn()?.streamReady),
       streamModelId: this.streamingEnabled ? this.streamModelId : null,
       ...this._getSttRuntimeInfoFn(),
