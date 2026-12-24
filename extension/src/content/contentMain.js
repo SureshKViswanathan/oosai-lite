@@ -79,6 +79,187 @@ import { buildBatchFillPlan } from '../../../shared/fieldMapper.js';
 import { scanActiveOpForm } from './formScanner.js';
 import { executeBatchFill, undoBatchFill } from './oneHealthFiller.js';
 import { DictationOverlay } from './overlayWidget.js';
+import { createFormularyClient } from './formularyClient.js';
+import { createTemplateClient } from './templateClient.js';
+
+const V2_DELETE_SENTENCE_RE = /^(?:delete|remove|erase)\s+(?:the\s+)?last\s+sentence[.!?]*$/i;
+const V2_DELETE_WORD_RE = /^(?:delete|remove|erase)\s+(?:the\s+)?(?:last|that)\s+word[.!?]*$/i;
+const V2_UNDO_RE = /^(?:undo(?:\s+(?:that|last(?:\s+(?:edit|change|action|insertion))?))?)[.!?]*$/i;
+const V2_REPLACE_PHRASE_RE = /^(?:replace|change)\s+(.+?)\s+(?:with|to)\s+(.+?)[.!?]*$/i;
+const V2_ALL_CAPS_RE = /^(?:all\s+caps|capitalize\s+all)\s+(.+?)[.!?]*$/i;
+
+/**
+ * Computes how many characters before the caret belong to the last sentence (including
+ * trailing whitespace and the single separator space after the preceding sentence).
+ */
+export function computeSentenceDeleteCount(beforeText) {
+  const s = String(beforeText || '');
+  if (!s) return 0;
+  const trimmedEnd = s.replace(/[ \t]+$/, '');
+  if (!trimmedEnd) return s.length;
+  // Ignore a single sentence-ending punctuation mark at the very end of the sentence being deleted
+  const body = trimmedEnd.replace(/[.!?]+$/, '');
+  if (!body) return s.length;
+
+  let boundary = -1;
+  for (let i = body.length - 1; i >= 0; i--) {
+    const ch = body[i];
+    if (ch === '\n') {
+      boundary = i + 1;
+      break;
+    }
+    if (ch === '.' || ch === '!' || ch === '?') {
+      // Avoid splitting decimal numbers like 98.6
+      const prev = i > 0 ? body[i - 1] : '';
+      const next = i + 1 < body.length ? body[i + 1] : '';
+      if (ch === '.' && /\d/.test(prev) && /\d/.test(next)) continue;
+      boundary = i + 1;
+      break;
+    }
+  }
+  if (boundary <= 0) return s.length;
+  return s.length - boundary;
+}
+
+/**
+ * Computes how many characters before the caret belong to the last word (including any
+ * immediately trailing spaces and a single preceding separator space on the same line).
+ */
+export function computeWordDeleteCount(beforeText) {
+  const s = String(beforeText || '');
+  if (!s) return 0;
+  let i = s.length;
+  while (i > 0 && (s[i - 1] === ' ' || s[i - 1] === '\t')) i--;
+  if (i === 0) return s.length;
+  if (s[i - 1] === '\n') return s.length - (i - 1);
+  // Consume trailing punctuation attached to the word (e.g. "fever.")
+  while (i > 0 && /[.,;:!?)'"\]]/.test(s[i - 1])) i--;
+  // Consume word characters (letters, digits, hyphens, slashes, apostrophes)
+  while (i > 0 && /[A-Za-z0-9'/-]/.test(s[i - 1])) i--;
+  // Also trim a single leading space before the deleted word if preceded by content on the same line
+  if (i > 0 && (s[i - 1] === ' ' || s[i - 1] === '\t') && i > 1 && s[i - 2] !== '\n') {
+    i--;
+  }
+  return Math.max(1, s.length - i);
+}
+
+/**
+ * Framework-safe span replacement inside `<input>` or `<textarea>`.
+ */
+export function replaceSpanInInput(
+  target,
+  { start, end, text, nextSelStart = null, nextSelEnd = null, wasAtCaret = true, allowOverlay = false } = {}
+) {
+  if (!target) return { ok: false, error: 'Missing target' };
+  const tag = String(target.tagName || '').toUpperCase();
+  if (tag !== 'INPUT' && tag !== 'TEXTAREA') return { ok: false, error: 'Not a form input' };
+  const val = String(target.value || '');
+  const s = Math.max(0, Math.min(val.length, Number(start || 0)));
+  const e = Math.max(s, Math.min(val.length, Number(end ?? s)));
+  const rep = String(text ?? '');
+  const nextVal = val.slice(0, s) + rep + val.slice(e);
+  const caretAfter = s + rep.length;
+  const finalStart = !wasAtCaret && Number.isFinite(nextSelStart) ? nextSelStart : caretAfter;
+  const finalEnd = !wasAtCaret && Number.isFinite(nextSelEnd) ? nextSelEnd : caretAfter;
+
+  try {
+    if (typeof target.setSelectionRange === 'function') {
+      target.setSelectionRange(s, e);
+    }
+    const ins = insertTextIntoEditable(target, rep, {
+      savedSelection: { type: 'form', target, start: s, end: e },
+      topDoc: typeof document !== 'undefined' ? document : null,
+      allowOverlay,
+    });
+    if (ins.ok) {
+      if (typeof target.setSelectionRange === 'function') {
+        target.setSelectionRange(finalStart, finalEnd);
+      }
+      return { ok: true, start: s, end: s + rep.length, value: target.value };
+    }
+  } catch {}
+
+  const proto =
+    tag === 'TEXTAREA'
+      ? typeof HTMLTextAreaElement !== 'undefined' ? HTMLTextAreaElement.prototype : null
+      : typeof HTMLInputElement !== 'undefined' ? HTMLInputElement.prototype : null;
+  const setter = proto ? Object.getOwnPropertyDescriptor(proto, 'value')?.set : null;
+  if (setter) setter.call(target, nextVal);
+  else target.value = nextVal;
+  if (typeof target.setSelectionRange === 'function') {
+    try { target.setSelectionRange(finalStart, finalEnd); } catch {}
+  }
+  try {
+    target.dispatchEvent?.(new Event('input', { bubbles: true }));
+  } catch {}
+  return { ok: true, start: s, end: s + rep.length, value: target.value };
+}
+
+/**
+ * Parses both v1.4 and v2.0 spoken dictation commands (`delete_last_sentence`, `delete_last_word`,
+ * `undo`, `replace_phrase`, `all_caps`, `insert_template`), delegating seamlessly to
+ * `shared/dictationCommands.js` once merged while providing full pre-merge coverage.
+ */
+export function parseV2DictationActions(rawText, { templateClient = null, termCorrections = [] } = {}) {
+  const base = parseDictationCommands(String(rawText || ''), { termCorrections });
+  const actions = [];
+  let extraCommands = 0;
+
+  for (const act of base.actions || []) {
+    if (act.type === 'insert_template' || act.type === DictationActionType.INSERT_TEMPLATE) {
+      const tpl = act.template?.text ? act.template : templateClient?.matchByName?.(act.name || act.trigger || '');
+      actions.push({ type: 'insert_template', name: act.name || tpl?.trigger || '', template: tpl || act.template || null });
+      continue;
+    }
+    if (act.type !== DictationActionType.TEXT) {
+      actions.push(act);
+      continue;
+    }
+    const text = String(act.text || '').trim();
+    if (!text) continue;
+
+    if (V2_DELETE_SENTENCE_RE.test(text)) {
+      actions.push({ type: 'delete_last_sentence' });
+      extraCommands += 1;
+      continue;
+    }
+    if (V2_DELETE_WORD_RE.test(text)) {
+      actions.push({ type: 'delete_last_word' });
+      extraCommands += 1;
+      continue;
+    }
+    if (V2_UNDO_RE.test(text)) {
+      actions.push({ type: 'undo' });
+      extraCommands += 1;
+      continue;
+    }
+    const repM = V2_REPLACE_PHRASE_RE.exec(text);
+    if (repM && repM[1].trim() && repM[2].trim()) {
+      actions.push({ type: 'replace_phrase', from: repM[1].trim(), to: repM[2].trim() });
+      extraCommands += 1;
+      continue;
+    }
+    const capsM = V2_ALL_CAPS_RE.exec(text);
+    if (capsM && capsM[1].trim()) {
+      actions.push({ type: 'all_caps', text: capsM[1].trim() });
+      extraCommands += 1;
+      continue;
+    }
+    const tplHit = templateClient?.matchVoiceCommand?.(text);
+    if (tplHit && tplHit.text) {
+      actions.push({ type: 'insert_template', name: tplHit.trigger || tplHit.macro || text, template: tplHit.template || tplHit });
+      extraCommands += 1;
+      continue;
+    }
+    actions.push(act);
+  }
+
+  return {
+    actions,
+    hasStopCommand: Boolean(base.hasStopCommand),
+    commandCount: Number(base.commandCount || 0) + extraCommands,
+  };
+}
 
 // Max 3.0s (48,000 samples = 96KB Int16 = ~128KB base64) per streamed Port chunk
 const PCM_STREAM_CHUNK_SAMPLES = 48_000;
@@ -336,9 +517,24 @@ function isMutationInsideOverlay(mutation) {
   return false;
 }
 
-class OosaiUniversalContentApp {
-  constructor() {
-    this.overlay = new DictationOverlay({
+export class OosaiUniversalContentApp {
+  constructor(deps = {}) {
+    this._sendRuntimeMessage =
+      typeof deps.sendRuntimeMessage === 'function' ? deps.sendRuntimeMessage : sendRuntimeMessage;
+    this.formularyClient =
+      deps.formularyClient ||
+      createFormularyClient({
+        sendMessage: (m) => this._sendRuntimeMessage(m),
+      });
+    this.templateClient =
+      deps.templateClient ||
+      createTemplateClient({
+        sendMessage: (m) => this._sendRuntimeMessage(m),
+      });
+
+    this.overlay =
+      deps.overlay ||
+      new DictationOverlay({
       onMainMicClick: () => this.handleMainMicClick(),
       onPauseResumeToggle: () => this.handlePauseResumeToggle(),
       onTogglePanel: () => this.handleTogglePanel(),
@@ -350,6 +546,7 @@ class OosaiUniversalContentApp {
         this.lastPanelDictatedText = '';
         this._clearStreamStateForPanel();
         this._clearPanelExtractionState();
+        this.overlay.clearAmberConfidenceChips();
       },
       onPanelClose: ({ clearDraft = true } = {}) => {
         if (clearDraft) {
@@ -357,6 +554,7 @@ class OosaiUniversalContentApp {
           this.lastPanelDictatedText = '';
           this._clearStreamStateForPanel();
           this._clearPanelExtractionState();
+          this.overlay.clearAmberConfidenceChips();
         }
         if (this.activeMode === 'dictation-panel' && (this.liveState === RecordingState.RECORDING || this.liveState === RecordingState.PAUSED)) {
           this.stopLiveDictation({ discardTail: Boolean(clearDraft) }).catch(() => {});
@@ -374,12 +572,14 @@ class OosaiUniversalContentApp {
         this.setSpecialtyOverride(packKey).catch(() => {});
       },
       onQuickFixApply: (suggestion) => this.handleQuickFixApply(suggestion),
+      onAmberChipApply: (payload) => this.handleAmberChipApply(payload),
+      onAmberChipDismiss: () => {},
       onPanelSuggestionAccept: (suggestion) => this.handlePanelSuggestionAccept(suggestion),
       onTeachTermSubmit: (payload) => this.handleTeachTermSubmit(payload),
       onPanelTextEdit: (val) => this.handlePanelManualEdit(val),
-      onOpenSettings: () => sendRuntimeMessage({ type: 'OPEN_OPTIONS_PAGE' }).catch(() => {}),
+      onOpenSettings: () => this._sendRuntimeMessage({ type: 'OPEN_OPTIONS_PAGE' }).catch(() => {}),
       onListDoctorProfiles: () =>
-        sendRuntimeMessage({ type: 'LIST_DOCTOR_PROFILES' }).catch((err) => ({
+        this._sendRuntimeMessage({ type: 'LIST_DOCTOR_PROFILES' }).catch((err) => ({
           ok: false,
           error: err?.message || 'Unable to load profiles',
         })),
@@ -414,6 +614,9 @@ class OosaiUniversalContentApp {
       nerModel: 'auto',
       enableMedicalExtraction: true,
       enableSemanticLinking: false,
+      liveTypingStyle: 'glass-preview',
+      noiseSuppression: true,
+      clinicalLlmEnabled: false,
       micProfile: 'standard',
       runtimeBackend: 'wasm',
       workstationName: '',
@@ -422,8 +625,9 @@ class OosaiUniversalContentApp {
       userTermCorrections: [],
       doctorProfile: { isGuest: true, profileId: '', displayName: 'Guest', allowSelfService: true },
       personalRules: [],
+      voiceTemplates: [],
       terminologyBundle: null,
-      hostname: location.hostname,
+      hostname: typeof location !== 'undefined' ? location.hostname : 'localhost',
     };
 
     // Terminology engine state (specialty routing, cached SymSpell/Metaphone index, LASA guard)
@@ -473,7 +677,7 @@ class OosaiUniversalContentApp {
     this.isOneHealthForm = false;
     this.lastUndoRecord = null;
     this.lastPipelineResult = null;
-    this.lastHref = location.href;
+    this.lastHref = typeof location !== 'undefined' ? location.href : '';
     this.lastCandidateCount = 0;
     this.domObserver = null;
     this.routeDebounceTimer = null;
@@ -488,6 +692,11 @@ class OosaiUniversalContentApp {
     this.activeStreamUtterance = null; // { utteranceId, mode, target, baseBeforeText, baseDeletedCount, insertedText, userEdited }
     this.recentStreamUtterances = new Map(); // utteranceId -> { utteranceId, mode, target, baseBeforeText, insertedText, historyEntry, scratched, polished }
     this.scratchedStreamUtteranceIds = new Set();
+
+    // v2.0 Adaptive Clean-Commit Glass Preview Buffer (zero garbled DOM writes + blur/stop/tab flush safety)
+    this.glassPendingBuffer = null; // { uttId, sessionId, mode, target, savedSelection, baseBeforeText, rawText, previewText, waitingForPolish, flushTimer, committed, evt }
+    this.glassPolishFallbackMs = Number(deps.glassPolishFallbackMs || 1800);
+    this._visibilityFlushBound = false;
   }
 
   init() {
@@ -510,6 +719,14 @@ class OosaiUniversalContentApp {
       this.overlay.mount();
       this.overlay.setMedicalExtractionEnabled(this.pageConfig.enableMedicalExtraction !== false);
       this.overlay.setDoctorProfileState(this.pageConfig.doctorProfile || null);
+      this.overlay.setLiveTypingStyle(this.pageConfig.liveTypingStyle || 'glass-preview');
+      if (Array.isArray(cfg.voiceTemplates) && cfg.voiceTemplates.length > 0) {
+        this.templateClient.setTemplates(cfg.voiceTemplates);
+      }
+      this.formularyClient.init().catch(() => {});
+      this.templateClient.init().catch(() => {});
+      this._bindPanelDotMacroListener();
+      this._bindVisibilityFlushListeners();
       this._rebuildTerminologyState(cfg.terminologyBundle || null);
       this.attachFocusAndIframeTrackers();
       this.startRouteAndDomObservers();
@@ -574,6 +791,37 @@ class OosaiUniversalContentApp {
           this.pageConfig.personalRules = Array.isArray(msg.personalRules) ? msg.personalRules : [];
           this.overlay.setDoctorProfileState(this.pageConfig.doctorProfile);
           this._rebuildTerminologyState(this.terminologyBundle);
+          this.templateClient.sync(this.pageConfig.doctorProfile?.profileId || '').catch(() => {});
+        }
+        sendResponse({ ok: true });
+        return false;
+      }
+
+      if (msg.type === 'OOSAI_V2_PREFS_UPDATED') {
+        if (this.pageConfig.allowed && msg.prefs && typeof msg.prefs === 'object') {
+          if (msg.prefs.liveTypingStyle) {
+            const prevStyle = this.pageConfig.liveTypingStyle;
+            this.pageConfig.liveTypingStyle = msg.prefs.liveTypingStyle;
+            this.overlay.setLiveTypingStyle(this.pageConfig.liveTypingStyle);
+            if (prevStyle === 'glass-preview' && this.pageConfig.liveTypingStyle === 'direct-in-field') {
+              this.flushGlassPendingBuffer('style_switched').catch(() => {});
+            }
+          }
+          if (msg.prefs.noiseSuppression !== undefined) {
+            this.pageConfig.noiseSuppression = Boolean(msg.prefs.noiseSuppression);
+          }
+          if (msg.prefs.clinicalLlmEnabled !== undefined) {
+            this.pageConfig.clinicalLlmEnabled = Boolean(msg.prefs.clinicalLlmEnabled);
+          }
+        }
+        sendResponse({ ok: true });
+        return false;
+      }
+
+      if (msg.type === 'OOSAI_VOICE_TEMPLATES_UPDATED') {
+        if (this.pageConfig.allowed && Array.isArray(msg.templates)) {
+          this.pageConfig.voiceTemplates = msg.templates;
+          this.templateClient.setTemplates(msg.templates);
         }
         sendResponse({ ok: true });
         return false;
@@ -593,6 +841,10 @@ class OosaiUniversalContentApp {
       this.pageConfig = { ...this.pageConfig, ...cfg };
       this.overlay.setMedicalExtractionEnabled(this.pageConfig.enableMedicalExtraction !== false);
       this.overlay.setDoctorProfileState(this.pageConfig.doctorProfile || null);
+      this.overlay.setLiveTypingStyle(this.pageConfig.liveTypingStyle || 'glass-preview');
+      if (Array.isArray(cfg.voiceTemplates) && cfg.voiceTemplates.length > 0) {
+        this.templateClient.setTemplates(cfg.voiceTemplates);
+      }
       this._rebuildTerminologyState(cfg.terminologyBundle || this.terminologyBundle);
     }
     return this.pageConfig;
@@ -602,8 +854,8 @@ class OosaiUniversalContentApp {
     this.terminologyBundle = bundle || null;
     const mode = this.terminologyBundle?.config?.mode || 'OFF';
     const routing = resolveSpecialtyRouting(this.terminologyBundle, {
-      hostname: location.hostname,
-      pathname: location.pathname,
+      hostname: typeof location !== 'undefined' ? location.hostname : '',
+      pathname: typeof location !== 'undefined' ? location.pathname : '/',
       workstationName: this.pageConfig.workstationName || '',
       overridePackKey: this.specialtyOverride || '',
     });
@@ -685,18 +937,58 @@ class OosaiUniversalContentApp {
     };
   }
 
-  async _refineTextWithTerminology(text, { localOnly = false } = {}) {
-    const clean = String(text ?? '');
+  async _refineTextWithTerminology(text, { localOnly = false, lowConfidenceWords = [] } = {}) {
+    const rawClean = String(text ?? '');
     const mode = this.terminologyBundle?.config?.mode || 'OFF';
-    if (!clean.trim()) {
+    if (!rawClean.trim()) {
       return {
-        text: clean,
+        text: rawClean,
         autoApplied: [],
         suggestions: [],
+        amberSuggestions: [],
         lasaProtected: [],
         engine: mode === 'OFF' ? 'exact-only' : 'local-symspell-phonetic',
         fellBackToLocal: false,
       };
+    }
+
+    // Step 1: 100% local in-browser Indian Drug Formulary phonetic matcher (LASA-safe)
+    const formRes = this.formularyClient
+      ? this.formularyClient.matchText(rawClean, { specialty: this.specialtyRouting?.primaryPack || '' })
+      : { text: rawClean, applied: [], suggestions: [] };
+    const clean = typeof formRes?.text === 'string' && formRes.text ? formRes.text : rawClean;
+    const formAutoApplied = Array.isArray(formRes?.applied)
+      ? formRes.applied.map((a) => ({ ...a, stage: 'indian-formulary', packKey: 'indian-formulary' }))
+      : [];
+    const amberSuggestions = Array.isArray(formRes?.suggestions)
+      ? formRes.suggestions.map((s) => ({ ...s, source: 'formulary' }))
+      : [];
+
+    // Step 1b: Enrich lowConfidenceWords from STT engine with close formulary candidates for Amber Chips
+    if (Array.isArray(lowConfidenceWords) && lowConfidenceWords.length > 0 && this.formularyClient) {
+      const seenAmber = new Set(amberSuggestions.map((s) => String(s.from || '').toLowerCase()));
+      for (const lc of lowConfidenceWords) {
+        const word = typeof lc === 'string' ? lc.trim() : String(lc?.word || lc?.text || '').trim();
+        if (!word || word.length < 4 || seenAmber.has(word.toLowerCase())) continue;
+        const probe = this.formularyClient.matchText(`Tab ${word}`, {
+          autoThreshold: 1.05,
+          suggestThreshold: 0.72,
+          specialty: this.specialtyRouting?.primaryPack || '',
+        });
+        const hit = probe?.suggestions?.find((s) => String(s.from || '').toLowerCase() === word.toLowerCase()) || probe?.suggestions?.[0];
+        if (hit && Array.isArray(hit.candidates) && hit.candidates.length > 0) {
+          seenAmber.add(word.toLowerCase());
+          amberSuggestions.push({
+            from: word,
+            start: -1,
+            end: -1,
+            confidence: typeof lc === 'object' ? Number(lc?.confidence ?? lc?.probability ?? 0.5) : 0.5,
+            isLasa: Boolean(hit.candidates.some((c) => c.isLasa)),
+            candidates: hit.candidates,
+            source: 'low_confidence',
+          });
+        }
+      }
     }
 
     const personalRules = Array.isArray(this.pageConfig.personalRules) ? this.pageConfig.personalRules : [];
@@ -724,19 +1016,37 @@ class OosaiUniversalContentApp {
       });
     };
 
+    const mergeAmberWithTermSuggestions = (termSuggestions = []) => {
+      const merged = [...amberSuggestions];
+      const seen = new Set(merged.map((s) => String(s.from || '').toLowerCase()));
+      for (const s of termSuggestions || []) {
+        if (!s?.from || !s?.to || seen.has(String(s.from).toLowerCase())) continue;
+        seen.add(String(s.from).toLowerCase());
+        merged.push({
+          from: s.from,
+          start: -1,
+          end: -1,
+          isLasa: Boolean(s.lasaFlagged),
+          candidates: [{ brand: s.to, generic: '', form: '', score: Number(s.confidence || 0.8), isLasa: Boolean(s.lasaFlagged) }],
+          source: 'terminology',
+        });
+      }
+      return merged;
+    };
+
     if (mode === 'SERVER_TEXT' && !localOnly) {
-      const serverRes = await sendRuntimeMessage({
+      const serverRes = await this._sendRuntimeMessage({
         type: 'REFINE_TERMINOLOGY_SERVER',
         text: clean,
         specialtyPack: this.specialtyRouting?.primaryPack || '',
-        hostname: location.hostname,
-        pathname: location.pathname,
+        hostname: typeof location !== 'undefined' ? location.hostname : '',
+        pathname: typeof location !== 'undefined' ? location.pathname : '/',
         timeoutMs: 2500,
       }).catch(() => ({ ok: false, offline: true, fallback: 'LOCAL_PACKS' }));
 
       if (serverRes?.ok && typeof serverRes.refinedText === 'string') {
         let refinedText = serverRes.refinedText;
-        const autoApplied = [...(serverRes.autoApplied || [])];
+        const autoApplied = [...formAutoApplied, ...(serverRes.autoApplied || [])];
         const lasaProtected = [...(serverRes.lasaProtected || [])];
         // Apply higher-precedence local managed-policy, user-options & personal doctor rules (LASA & negation guarded!)
         const localOverrideRules = mergeTermCorrections(
@@ -768,6 +1078,7 @@ class OosaiUniversalContentApp {
           text: refinedText,
           autoApplied,
           suggestions: serverRes.suggestions || [],
+          amberSuggestions: mergeAmberWithTermSuggestions(serverRes.suggestions || []),
           lasaProtected,
           engine: serverRes.engine || 'cpu-ontology',
           fellBackToLocal: false,
@@ -785,9 +1096,10 @@ class OosaiUniversalContentApp {
       const localFallback = runLocalRefine('LOCAL_PACKS');
       const out = {
         text: localFallback.text,
-        autoApplied: localFallback.autoApplied,
-        suggestions: localFallback.suggestions,
-        lasaProtected: localFallback.lasaProtected,
+        autoApplied: [...formAutoApplied, ...(localFallback.autoApplied || [])],
+        suggestions: localFallback.suggestions || [],
+        amberSuggestions: mergeAmberWithTermSuggestions(localFallback.suggestions || []),
+        lasaProtected: localFallback.lasaProtected || [],
         engine: 'local-fallback',
         fellBackToLocal: true,
       };
@@ -803,9 +1115,10 @@ class OosaiUniversalContentApp {
     const local = runLocalRefine(mode);
     const out = {
       text: local.text,
-      autoApplied: local.autoApplied,
-      suggestions: local.suggestions,
-      lasaProtected: local.lasaProtected,
+      autoApplied: [...formAutoApplied, ...(local.autoApplied || [])],
+      suggestions: local.suggestions || [],
+      amberSuggestions: mergeAmberWithTermSuggestions(local.suggestions || []),
+      lasaProtected: local.lasaProtected || [],
       engine: mode === 'OFF' ? 'exact-only' : 'local-symspell-phonetic',
       fellBackToLocal: false,
     };
@@ -839,26 +1152,53 @@ class OosaiUniversalContentApp {
       if (!match) return false;
       const idx = match.index;
       const end = idx + match.length;
-      const next = val.slice(0, idx) + toPhrase + val.slice(end);
-      try {
-        target.setSelectionRange(idx, end);
-        const ins = insertTextIntoEditable(target, toPhrase, {
-          savedSelection: { type: 'form', target, start: idx, end },
-          topDoc: document,
-          allowOverlay,
-        });
-        if (ins.ok) return true;
-      } catch {}
-      // Safe fallback via native value setter
-      const proto = tag === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
-      if (setter) setter.call(target, next);
-      else target.value = next;
-      target.dispatchEvent(new Event('input', { bubbles: true }));
-      return true;
+      const curSelEnd = typeof target.selectionEnd === 'number' ? target.selectionEnd : val.length;
+      const wasAtCaret = curSelEnd === end;
+      const delta = toPhrase.length - match.length;
+      const nextSel = curSelEnd >= end ? Math.max(0, curSelEnd + delta) : curSelEnd;
+      const res = replaceSpanInInput(target, {
+        start: idx,
+        end,
+        text: toPhrase,
+        nextSelStart: nextSel,
+        nextSelEnd: nextSel,
+        wasAtCaret,
+        allowOverlay,
+      });
+      if (res.ok && !allowOverlay) {
+        this.lastEditableSelection = captureEditableSelection(target);
+      }
+      return Boolean(res.ok);
     }
     if (target.isContentEditable) {
-      // Walk text nodes in reverse so rich HTML formatting (<p>, <b>, <br>) & Ctrl+Z undo stay intact!
+      // First try v1.4.2 linear-offset span replacement (handles cross-node spans & preserves rich formatting!)
+      try {
+        const ceState = getContentEditableLinearState(target, this.lastEditableSelection);
+        const match = this._findLastWholePhraseMatch(ceState.text, fromPhrase);
+        if (match) {
+          const absStart = match.index;
+          const absEnd = absStart + match.length;
+          const delta = toPhrase.length - match.length;
+          const wasAtCaret = ceState.selEnd === absEnd;
+          const nextSel = ceState.selEnd >= absEnd ? Math.max(0, ceState.selEnd + delta) : ceState.selEnd;
+          const ceRes = replaceSpanInContentEditable(target, {
+            absStart,
+            absEnd,
+            polishedText: toPhrase,
+            nextSelStart: nextSel,
+            nextSelEnd: nextSel,
+            wasAtCaret,
+            savedSelection: this.lastEditableSelection,
+            topDoc: typeof document !== 'undefined' ? document : null,
+          });
+          if (ceRes?.ok) {
+            this.lastEditableSelection = ceRes.selection || captureEditableSelection(target);
+            return true;
+          }
+        }
+      } catch {}
+
+      // Fallback: walk text nodes in reverse so rich HTML formatting (<p>, <b>, <br>) & Ctrl+Z stay intact
       const doc = target.ownerDocument || document;
       const win = doc.defaultView || window;
       const textNodes = [];
@@ -909,6 +1249,73 @@ class OosaiUniversalContentApp {
       return false;
     }
     return false;
+  }
+
+  async handleAmberChipApply({ item, candidate, rememberForMe = false } = {}) {
+    if (!item?.from || !candidate?.brand) return { ok: false, replaced: false };
+    const isPanel = this.overlay.panelOpen && (this.activeMode === 'dictation-panel' || !item.targetEl || item.targetEl === this.overlay.els?.panelTextarea);
+    const target = isPanel
+      ? this.overlay.els?.panelTextarea
+      : item.targetEl && item.targetEl.isConnected !== false
+        ? item.targetEl
+        : this._resolveTargetEditable();
+    if (!target) return { ok: false, replaced: false };
+
+    const replacement = candidate.brand;
+    const replaced = this._replaceLastOccurrenceInTarget(target, item.from, replacement, { allowOverlay: isPanel });
+    if (replaced) {
+      const history = isPanel ? this.panelHistory : this._getHistoryStack(target);
+      history.push({ op: 'replace', from: item.from, to: replacement, insertedText: replacement });
+      if (isPanel) {
+        this.overlay._persistLocalDraft(target.value);
+        this.lastPanelDictatedText = target.value;
+        this.overlay.setPanelStatus(`Replaced "${item.from}" \u2192 "${replacement}"`);
+        this._schedulePanelExtraction(target.value, { delayMs: 350 });
+      } else {
+        this.overlay.setStatus(`Replaced: ${replacement}`);
+      }
+    }
+
+    let remembered = false;
+    let rememberRes = null;
+    if (rememberForMe && !item.isLasa && !candidate.isLasa) {
+      const lasaIdx = this.terminologyIndex?.lasaIndex;
+      const safe =
+        !violatesNegationGuard(item.from, replacement) &&
+        !isLasaProtected(item.from, replacement, lasaIdx) &&
+        isPhiSafePersonalPhrase(item.from) &&
+        isPhiSafePersonalPhrase(replacement);
+      if (safe) {
+        rememberRes = await this._sendRuntimeMessage({
+          type: 'SAVE_DOCTOR_RULE',
+          from: item.from,
+          to: replacement,
+          specialtyPack: this.specialtyRouting?.primaryPack || '',
+          source: 'inline_edit',
+          fallbackToLocal: true,
+        }).catch((err) => ({ ok: false, error: err?.message || 'Save failed' }));
+        if (rememberRes?.ok) {
+          remembered = true;
+          if (rememberRes.savedLocally && Array.isArray(rememberRes.userTermCorrections)) {
+            this.pageConfig.userTermCorrections = rememberRes.userTermCorrections;
+          } else {
+            if (rememberRes.profile) {
+              this.pageConfig.doctorProfile = rememberRes.profile;
+              this.overlay.setDoctorProfileState(rememberRes.profile);
+            }
+            if (Array.isArray(rememberRes.rules)) {
+              this.pageConfig.personalRules = rememberRes.rules;
+            }
+          }
+          this._rebuildTerminologyState(this.terminologyBundle);
+          const msg = `Replaced & remembered "${item.from}" \u2192 "${replacement}"`;
+          if (isPanel) this.overlay.setPanelStatus(msg);
+          else this.overlay.setStatus(msg);
+        }
+      }
+    }
+
+    return { ok: replaced, replaced, remembered, rememberRes };
   }
 
   handleQuickFixApply(suggestion) {
@@ -1403,11 +1810,146 @@ class OosaiUniversalContentApp {
     };
 
     doc.addEventListener('input', (ev) => handlePassiveVoiceTypingEvent(ev, false), true);
-    doc.addEventListener('focusout', (ev) => handlePassiveVoiceTypingEvent(ev, true), true);
+    doc.addEventListener(
+      'focusout',
+      (ev) => {
+        handlePassiveVoiceTypingEvent(ev, true);
+        // Critical Flush Safety: if the doctor blurs the field while an interim phrase sits in the Glass Strip,
+        // flush immediately into the original field so zero dictated words are ever lost!
+        const pending = this.glassPendingBuffer;
+        if (pending && !pending.committed && pending.mode === 'voice-typing') {
+          const blurredTarget =
+            ev.target === pending.target ||
+            (pending.target?.isContentEditable && ev.target && pending.target.contains?.(ev.target));
+          const relatedInside =
+            ev.relatedTarget &&
+            (ev.relatedTarget === pending.target ||
+              pending.target?.contains?.(ev.relatedTarget) ||
+              ev.relatedTarget.id === 'oosai-lite-overlay-root');
+          if (blurredTarget && !relatedInside) {
+            this.flushGlassPendingBuffer('field_blur').catch(() => {});
+          }
+        }
+      },
+      true
+    );
+    doc.addEventListener('keydown', (ev) => this.handleDotMacroKeydown(ev, { allowOverlay: false }), true);
     doc.addEventListener('selectionchange', () => {
       const active = findDeepActiveEditable(document);
       if (active) this._rememberEditable(active);
     });
+  }
+
+  _bindPanelDotMacroListener() {
+    const ta = this.overlay?.els?.panelTextarea;
+    if (!ta || ta.__oosaiMacroBound) return;
+    ta.__oosaiMacroBound = true;
+    ta.addEventListener('keydown', (ev) => this.handleDotMacroKeydown(ev, { allowOverlay: true }));
+  }
+
+  _bindVisibilityFlushListeners() {
+    if (this._visibilityFlushBound || typeof document === 'undefined') return;
+    this._visibilityFlushBound = true;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && this.glassPendingBuffer && !this.glassPendingBuffer.committed) {
+        this.flushGlassPendingBuffer('tab_hidden').catch(() => {});
+      }
+    });
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', () => {
+        if (this.glassPendingBuffer && !this.glassPendingBuffer.committed) {
+          this.flushGlassPendingBuffer('page_hide').catch(() => {});
+        }
+      });
+    }
+  }
+
+  /**
+   * Expands `.macro` dot-macros (e.g. `.chest`, `.asthma`, custom doctor templates) when Space,
+   * Tab, or Enter is pressed immediately after the macro token, recording single-step Undo.
+   */
+  handleDotMacroKeydown(ev, { allowOverlay = false } = {}) {
+    if (!ev || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+    const key = ev.key;
+    if (key !== ' ' && key !== 'Tab' && key !== 'Enter') return false;
+
+    const rawTarget = ev.target;
+    const target = allowOverlay
+      ? rawTarget
+      : getEditableHost(rawTarget) || (isEditableElement(rawTarget) ? rawTarget : null);
+    if (!target) return false;
+    if (!allowOverlay && !isEditableElement(target)) return false;
+
+    const savedSel = allowOverlay ? null : captureEditableSelection(target);
+    const beforeText = getTextBeforeCursor(target, {
+      savedRange: savedSel?.range,
+      savedSelection: savedSel,
+      maxChars: 64,
+    });
+    const match = this.templateClient?.matchDotMacroAtCaret?.(beforeText);
+    if (!match || !match.text || !match.replaceLength) return false;
+
+    ev.preventDefault?.();
+    const singleLine = !allowOverlay && isSingleLineInput(target);
+    const body = singleLine ? match.text.replace(/\s*\n+\s*/g, ' ').trim() : match.text;
+    const suffix = key === ' ' ? ' ' : key === 'Enter' && !singleLine ? '\n' : '';
+    const expanded = body + suffix;
+
+    if (allowOverlay) this.suppressPanelEditEvent = true;
+    let ins;
+    try {
+      if (target.isContentEditable && !allowOverlay) {
+        const ceState = getContentEditableLinearState(target, savedSel);
+        const absEnd = ceState.selEnd;
+        const absStart = Math.max(0, absEnd - match.replaceLength);
+        const ceRes = replaceSpanInContentEditable(target, {
+          absStart,
+          absEnd,
+          polishedText: expanded,
+          nextSelStart: absStart + expanded.length,
+          nextSelEnd: absStart + expanded.length,
+          wasAtCaret: true,
+          savedSelection: savedSel,
+          topDoc: typeof document !== 'undefined' ? document : null,
+        });
+        ins = ceRes?.ok
+          ? { ok: true, insertedText: expanded, insertedChars: expanded.length, deletedBefore: match.replaceLength }
+          : insertTextIntoEditable(target, expanded, {
+              deleteBeforeCount: match.replaceLength,
+              savedSelection: savedSel,
+              topDoc: typeof document !== 'undefined' ? document : null,
+              allowOverlay,
+            });
+      } else {
+        ins = insertTextIntoEditable(target, expanded, {
+          deleteBeforeCount: match.replaceLength,
+          savedSelection: savedSel,
+          topDoc: typeof document !== 'undefined' ? document : null,
+          allowOverlay,
+        });
+      }
+    } finally {
+      if (allowOverlay) this.suppressPanelEditEvent = false;
+    }
+
+    if (!ins?.ok) return false;
+    const history = allowOverlay ? this.panelHistory : this._getHistoryStack(target);
+    history.push({
+      op: 'macro',
+      macro: match.macro,
+      insertedText: expanded,
+      deletedBefore: match.replaceLength,
+    });
+    if (allowOverlay) {
+      this.overlay._persistLocalDraft(target.value);
+      this.lastPanelDictatedText = target.value;
+      this.overlay.setPanelStatus(`Expanded ${match.macro}`);
+      this._schedulePanelExtraction(target.value, { delayMs: 350 });
+    } else {
+      this.lastEditableSelection = captureEditableSelection(target);
+      this.overlay.setStatus(`Expanded ${match.macro}`);
+    }
+    return true;
   }
 
   _scanAndBindSameOriginIframes(rootDoc = document) {
@@ -1541,11 +2083,11 @@ class OosaiUniversalContentApp {
   // ---- Audit Emission (Workstation-Attributed, Strictly Zero Transcript Text & Zero Audio) ----
 
   emitAudit(eventType, details = {}) {
-    return sendRuntimeMessage({
+    return this._sendRuntimeMessage({
       type: 'AUDIT_EVENT',
       event: {
         eventType,
-        emrHost: location.hostname,
+        emrHost: typeof location !== 'undefined' ? location.hostname : '',
         ...details,
       },
     }).catch(() => {});
@@ -1603,10 +2145,11 @@ class OosaiUniversalContentApp {
     // If Voice Typing is already actively recording when the doctor opens the Panel,
     // immediately switch that live session to Dictation Panel so spoken text flows into #panelTextarea!
     if (isActive && this.activeMode === 'voice-typing' && this.activeSessionId) {
+      await this.flushGlassPendingBuffer('mode_switch').catch(() => {});
       this.activeMode = 'dictation-panel';
       this.activeStreamUtterance = null;
       this.sessionLastTargetKind = 'panel';
-      await sendRuntimeMessage({ type: 'SWITCH_LIVE_DICTATION_MODE', mode: 'dictation-panel' }).catch(() => {});
+      await this._sendRuntimeMessage({ type: 'SWITCH_LIVE_DICTATION_MODE', mode: 'dictation-panel' }).catch(() => {});
       this.overlay.setDictationState(
         'dictation-panel',
         this.liveState,
@@ -1697,13 +2240,21 @@ class OosaiUniversalContentApp {
     const sessionId = `dict-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     this.overlay.setDictationState(mode, RecordingState.PROCESSING, 'Starting mic...');
 
-    const res = await sendRuntimeMessage({
+    const formularyPromptTerms = this.formularyClient
+      ? this.formularyClient.getTopPromptTerms(this.specialtyOverride || this.specialtyRouting?.primaryPack || '', 30)
+      : [];
+
+    const res = await this._sendRuntimeMessage({
       type: 'START_LIVE_DICTATION',
       sessionId,
       mode,
       handsFree,
       specialtyPack: this.specialtyOverride || this.specialtyRouting?.primaryPack || '',
       initialPrompt: this.activeWhisperPrompt || '',
+      liveTypingStyle: this.pageConfig.liveTypingStyle || 'glass-preview',
+      noiseSuppression: this.pageConfig.noiseSuppression !== false,
+      clinicalLlmEnabled: Boolean(this.pageConfig.clinicalLlmEnabled),
+      formularyPromptTerms,
     });
 
     if (!res?.ok) {
@@ -1734,8 +2285,14 @@ class OosaiUniversalContentApp {
     this.sessionCorrectionCount = 0;
     this.insertedChunksLog = [];
     this.activeStreamUtterance = null;
+    this._clearGlassPendingBuffer();
     this.recentStreamUtterances.clear();
     this.scratchedStreamUtteranceIds.clear();
+    if (mode === 'voice-typing' && this.lastEditableTarget) {
+      this.overlay.setGlassPreviewTarget(this.lastEditableTarget);
+    } else if (mode === 'dictation-panel' && this.overlay.els?.panelTextarea) {
+      this.overlay.setGlassPreviewTarget(this.overlay.els.panelTextarea);
+    }
 
     this.overlay.setHandsFreeState(this.handsFreeEnabled);
     this.overlay.setLiveStreamingActive(Boolean(res.streaming && res.streamReady));
@@ -1774,10 +2331,16 @@ class OosaiUniversalContentApp {
     if (!this.activeSessionId) return { ok: true };
     const modeAtStop = this.activeMode || 'voice-typing';
     const startedAt = this.sessionStartedAt;
+    // Critical Flush Safety: commit any interim phrase held in the Glass Preview Strip before stopping!
+    if (discardTail) {
+      this._clearGlassPendingBuffer();
+    } else if (this.glassPendingBuffer && !this.glassPendingBuffer.committed) {
+      await this.flushGlassPendingBuffer('stop_dictation').catch(() => {});
+    }
     this.liveState = RecordingState.PROCESSING;
     this.overlay.setDictationState(modeAtStop, RecordingState.PROCESSING, discardTail ? 'Closing...' : 'Finishing...');
 
-    const res = await sendRuntimeMessage(
+    const res = await this._sendRuntimeMessage(
       discardTail
         ? { type: 'ABORT_LIVE_DICTATION' }
         : { type: 'STOP_LIVE_DICTATION', keepHandsFree }
@@ -1836,15 +2399,18 @@ class OosaiUniversalContentApp {
     if (Array.isArray(res?.tailChunks) && res.tailChunks.length > 0) {
       for (const tailEvt of res.tailChunks) {
         if (modeAtStop === 'dictation-panel' && !this.overlay.panelOpen) break;
-        if (tailEvt.kind === 'stream_utterance_final') {
+        if (tailEvt.kind === 'stream_utterance_final' || tailEvt.type === 'OFFSCREEN_STREAM_COMMIT') {
           await this._enqueueStreamEvent(
-            () => this._applyStreamUtteranceFinal(tailEvt, modeAtStop, { suppressAutoStop: true }),
+            () => this._applyStreamUtteranceFinal(tailEvt, modeAtStop, { suppressAutoStop: true, forceImmediateCommit: true }),
             modeAtStop
           );
         } else {
           await this._enqueueChunkApply(tailEvt.text || '', modeAtStop, tailEvt, { suppressAutoStop: true });
         }
       }
+    }
+    if (this.glassPendingBuffer && !this.glassPendingBuffer.committed) {
+      await this.flushGlassPendingBuffer('stop_tail_flush').catch(() => {});
     }
     this.activeStreamUtterance = null;
 
@@ -1949,10 +2515,30 @@ class OosaiUniversalContentApp {
   // ---- Incoming Offscreen Mic Events ----
 
   async handleMicEvent(evt) {
-    if (!evt || !evt.kind) return;
+    if (!evt) return;
+    const kind =
+      evt.kind ||
+      (evt.type === 'OFFSCREEN_MIC_HEALTH'
+        ? 'mic_health'
+        : evt.type === 'OFFSCREEN_STREAM_PARTIAL'
+          ? 'stream_partial'
+          : evt.type === 'OFFSCREEN_STREAM_COMMIT'
+            ? 'stream_utterance_final'
+            : evt.type === 'OFFSCREEN_STREAM_POLISH'
+              ? 'stream_utterance_polish'
+              : evt.type === 'OFFSCREEN_STT_RESULT'
+                ? 'transcript_chunk'
+                : '');
+    if (!kind) return;
 
-    if (evt.kind === 'level') {
+    if (kind === 'level') {
       this.overlay.setAudioLevel(evt.rms || 0);
+      return;
+    }
+
+    if (kind === 'mic_health' || evt.type === 'OFFSCREEN_MIC_HEALTH') {
+      if (evt.sessionId && this.activeSessionId && evt.sessionId !== this.activeSessionId) return;
+      this.overlay.setMicHealth(evt);
       return;
     }
 
@@ -1990,14 +2576,17 @@ class OosaiUniversalContentApp {
       return;
     }
 
-    if (evt.kind === 'state_change') {
+    if (kind === 'state_change') {
       this.liveState = evt.state || this.liveState;
       this.overlay.setDictationState(evt.mode || this.activeMode, this.liveState);
       return;
     }
 
-    if (evt.kind === 'session_stopped') {
+    if (kind === 'session_stopped') {
       if (evt.sessionId && this.activeSessionId && evt.sessionId !== this.activeSessionId) return;
+      if (this.glassPendingBuffer && !this.glassPendingBuffer.committed) {
+        await this.flushGlassPendingBuffer('session_stopped').catch(() => {});
+      }
       const prevMode = this.activeMode || evt.mode || 'voice-typing';
       this.activeSessionId = null;
       this.activeMode = null;
@@ -2018,8 +2607,8 @@ class OosaiUniversalContentApp {
       return;
     }
 
-    if (evt.kind === 'transcript_chunk') {
-      if (evt.sessionId && evt.sessionId !== this.activeSessionId) return;
+    if (kind === 'transcript_chunk') {
+      if (evt.sessionId && this.activeSessionId && evt.sessionId !== this.activeSessionId) return;
       this.overlay.setTranscribing(false, this.activeMode);
       const mode =
         this.activeMode === 'dictation-panel' || (this.overlay.panelOpen && this.activeMode && this.activeMode !== 'smart-fill')
@@ -2029,8 +2618,8 @@ class OosaiUniversalContentApp {
       return;
     }
 
-    if (evt.kind === 'stream_partial') {
-      if (evt.sessionId && evt.sessionId !== this.activeSessionId) return;
+    if (kind === 'stream_partial') {
+      if (evt.sessionId && this.activeSessionId && evt.sessionId !== this.activeSessionId) return;
       const mode =
         this.activeMode === 'dictation-panel' || (this.overlay.panelOpen && this.activeMode && this.activeMode !== 'smart-fill')
           ? 'dictation-panel'
@@ -2039,8 +2628,8 @@ class OosaiUniversalContentApp {
       return;
     }
 
-    if (evt.kind === 'stream_utterance_final') {
-      if (evt.sessionId && evt.sessionId !== this.activeSessionId) return;
+    if (kind === 'stream_utterance_final') {
+      if (evt.sessionId && this.activeSessionId && evt.sessionId !== this.activeSessionId) return;
       const mode =
         this.activeMode === 'dictation-panel' || (this.overlay.panelOpen && this.activeMode && this.activeMode !== 'smart-fill')
           ? 'dictation-panel'
@@ -2049,7 +2638,7 @@ class OosaiUniversalContentApp {
       return;
     }
 
-    if (evt.kind === 'stream_utterance_polish') {
+    if (kind === 'stream_utterance_polish') {
       const mode = evt.mode || this.activeMode || 'voice-typing';
       await this._enqueueStreamEvent(() => this._applyStreamUtterancePolish(evt, mode), mode);
       return;
@@ -2090,11 +2679,186 @@ class OosaiUniversalContentApp {
     if (this.activeStreamUtterance?.mode === 'dictation-panel') {
       this.activeStreamUtterance = null;
     }
+    if (this.glassPendingBuffer?.mode === 'dictation-panel') {
+      this._clearGlassPendingBuffer();
+    }
     for (const [id, rec] of this.recentStreamUtterances.entries()) {
       if (rec?.isPanel) {
         this.recentStreamUtterances.delete(id);
       }
     }
+  }
+
+  _isGlassPreviewMode(mode) {
+    return mode !== 'smart-fill' && (this.pageConfig.liveTypingStyle || 'glass-preview') === 'glass-preview';
+  }
+
+  _clearGlassPendingBuffer() {
+    if (this.glassPendingBuffer?.flushTimer) {
+      clearTimeout(this.glassPendingBuffer.flushTimer);
+    }
+    this.glassPendingBuffer = null;
+    this.overlay.clearGlassPreview();
+  }
+
+  _armGlassPolishFallbackTimer(uttId, delayMs = this.glassPolishFallbackMs) {
+    if (!this.glassPendingBuffer || this.glassPendingBuffer.uttId !== uttId) return;
+    if (this.glassPendingBuffer.flushTimer) {
+      clearTimeout(this.glassPendingBuffer.flushTimer);
+    }
+    this.glassPendingBuffer.flushTimer = setTimeout(() => {
+      if (this.glassPendingBuffer && this.glassPendingBuffer.uttId === uttId && !this.glassPendingBuffer.committed) {
+        this.flushGlassPendingBuffer('polish_timeout').catch(() => {});
+      }
+    }, Math.max(20, Number(delayMs || 1800)));
+  }
+
+  /**
+   * Critical Flush Safety: immediately commits any pending interim/polishing phrase held in the
+   * Floating Glass Preview Strip so Stop, field blur, tab switch, or mode change NEVER drops text!
+   */
+  async flushGlassPendingBuffer(reason = 'flush') {
+    const pending = this.glassPendingBuffer;
+    if (!pending || pending.committed) return { flushed: false, insertedChars: 0 };
+    pending.committed = true;
+    if (pending.flushTimer) {
+      clearTimeout(pending.flushTimer);
+      pending.flushTimer = null;
+    }
+    this.glassPendingBuffer = null;
+    this.overlay.clearGlassPreview();
+
+    const textToCommit = String(pending.rawText || pending.previewText || '').trim();
+    if (!textToCommit) return { flushed: false, insertedChars: 0 };
+
+    const res = await this._commitCleanGlassUtterance({
+      uttId: pending.uttId,
+      sessionId: pending.sessionId,
+      rawText: textToCommit,
+      mode: pending.mode,
+      target: pending.target,
+      savedSelection: pending.savedSelection,
+      baseBeforeText: pending.baseBeforeText,
+      evt: pending.evt || {},
+      isPolished: false,
+      suppressAutoStop: reason === 'stop_dictation' || reason === 'stop_tail_flush' || reason === 'session_stopped',
+    });
+    return { flushed: true, reason, ...res };
+  }
+
+  _recordStreamUtteranceForPolish({ uttId, sessionId, mode, target, isPanel, singleLine, baseBeforeText, insertedText, historyEntry, polished = false }) {
+    if (!uttId || !insertedText || !target) return;
+    const tag = String(target.tagName || '').toUpperCase();
+    let startOffset = null;
+    if (tag === 'TEXTAREA' || tag === 'INPUT') {
+      const val = String(target.value || '');
+      const endPos =
+        typeof target.selectionEnd === 'number' && Number.isFinite(target.selectionEnd)
+          ? target.selectionEnd
+          : val.length;
+      const candidateStart = endPos - insertedText.length;
+      if (candidateStart >= 0 && val.slice(candidateStart, endPos) === insertedText) {
+        startOffset = candidateStart;
+      }
+    } else if (target.isContentEditable) {
+      const ceState = getContentEditableLinearState(target, this.lastEditableSelection);
+      const normInserted = insertedText.replace(/\u00a0/g, ' ');
+      const candidateStart = ceState.selEnd - normInserted.length;
+      if (candidateStart >= 0 && ceState.text.slice(candidateStart, ceState.selEnd) === normInserted) {
+        startOffset = candidateStart;
+      }
+    }
+    this.recentStreamUtterances.set(uttId, {
+      utteranceId: uttId,
+      sessionId: sessionId || this.activeSessionId || '',
+      mode,
+      target,
+      isPanel,
+      singleLine,
+      baseBeforeText,
+      baseDeletedCount: 0,
+      startOffset,
+      insertedText,
+      historyEntry: historyEntry || null,
+      scratched: false,
+      polished: Boolean(polished),
+    });
+    if (this.recentStreamUtterances.size > 10) {
+      const oldest = this.recentStreamUtterances.keys().next().value;
+      if (oldest !== undefined) this.recentStreamUtterances.delete(oldest);
+    }
+  }
+
+  async _commitCleanGlassUtterance({
+    uttId = 0,
+    sessionId = '',
+    rawText = '',
+    mode = 'voice-typing',
+    target = null,
+    savedSelection = null,
+    baseBeforeText = '',
+    evt = {},
+    isPolished = false,
+    suppressAutoStop = false,
+  } = {}) {
+    const cleanRaw = filterWhisperSilenceArtifacts(String(rawText || '').trim());
+    if (!cleanRaw) return { insertedChars: 0, shouldAutoStop: false };
+
+    const isPanel = mode === 'dictation-panel';
+    const resolvedTarget = target && target.isConnected !== false
+      ? target
+      : this._resolveStreamTargetAndSelection(mode).target;
+    if (!resolvedTarget) return { insertedChars: 0, shouldAutoStop: false };
+
+    // Ensure target & selection are preserved if this was triggered by blur/tab-switch
+    if (!isPanel && resolvedTarget !== this.lastEditableTarget) {
+      this.lastEditableTarget = resolvedTarget;
+    }
+    if (!isPanel && savedSelection) {
+      this.lastEditableSelection = savedSelection;
+    }
+
+    const beforeCtx =
+      baseBeforeText ||
+      getTextBeforeCursor(resolvedTarget, {
+        savedRange: savedSelection?.range,
+        savedSelection,
+        maxChars: 64,
+      });
+    const formatted = isPolished
+      ? cleanRaw
+      : formatStreamingClinicalText(cleanRaw, { previousText: beforeCtx });
+
+    const res = await this.applyTranscribedChunk(formatted, mode, evt, {
+      suppressAutoStop,
+      explicitTarget: resolvedTarget,
+      explicitSavedSelection: savedSelection,
+      utteranceId: uttId,
+      isPolished,
+    });
+
+    if (uttId > 0 && res?.lastInsertedText) {
+      const history = isPanel ? this.panelHistory : this._getHistoryStack(resolvedTarget);
+      const histEntry = history[history.length - 1] || null;
+      if (histEntry) histEntry.utteranceId = uttId;
+      this._recordStreamUtteranceForPolish({
+        uttId,
+        sessionId: sessionId || evt.sessionId || this.activeSessionId || '',
+        mode,
+        target: resolvedTarget,
+        isPanel,
+        singleLine: !isPanel && isSingleLineInput(resolvedTarget),
+        baseBeforeText: beforeCtx,
+        insertedText: res.lastInsertedText,
+        historyEntry: histEntry,
+        polished: isPolished,
+      });
+    }
+
+    if (isPolished) {
+      this.overlay.flashPolishedBadge();
+    }
+    return res;
   }
 
   _resolveStreamTargetAndSelection(mode) {
@@ -2136,23 +2900,25 @@ class OosaiUniversalContentApp {
     };
   }
 
-  async _renderStreamActions(rawText, baseBeforeText, { singleLine = false, localOnly = false } = {}) {
+  async _renderStreamActions(rawText, baseBeforeText, { singleLine = false, localOnly = false, lowConfidenceWords = [] } = {}) {
     const formatted = formatStreamingClinicalText(rawText, { previousText: baseBeforeText });
-    const parsed = parseDictationCommands(formatted, { termCorrections: [] });
+    const parsed = parseV2DictationActions(formatted, { templateClient: this.templateClient, termCorrections: [] });
     const autoApplied = [];
     const suggestions = [];
+    const amberSuggestions = [];
     const lasaProtected = [];
     let correctionCount = 0;
 
     for (const action of parsed.actions) {
       if (action.type !== DictationActionType.TEXT) continue;
-      const refined = await this._refineTextWithTerminology(action.text, { localOnly });
+      const refined = await this._refineTextWithTerminology(action.text, { localOnly, lowConfidenceWords });
       action.text = refined.text;
       if (refined.autoApplied?.length) {
         autoApplied.push(...refined.autoApplied);
         correctionCount += refined.autoApplied.length;
       }
       if (refined.suggestions?.length) suggestions.push(...refined.suggestions);
+      if (refined.amberSuggestions?.length) amberSuggestions.push(...refined.amberSuggestions);
       if (refined.lasaProtected?.length) lasaProtected.push(...refined.lasaProtected);
     }
 
@@ -2160,11 +2926,23 @@ class OosaiUniversalContentApp {
     let rendered = '';
     let baseDeletedCount = 0;
     let hasScratch = false;
+    let hasImmediateV2Command = false;
 
     for (const action of parsed.actions) {
       if (action.type === DictationActionType.STOP) break;
       if (action.type === DictationActionType.SCRATCH) {
         hasScratch = true;
+        break;
+      }
+      if (
+        action.type === 'delete_last_sentence' ||
+        action.type === 'delete_last_word' ||
+        action.type === 'undo' ||
+        action.type === 'replace_phrase' ||
+        action.type === 'all_caps' ||
+        action.type === 'insert_template'
+      ) {
+        hasImmediateV2Command = true;
         break;
       }
       const plan = computeTextEditPlan(virtualBefore, action, [], { singleLine });
@@ -2190,8 +2968,10 @@ class OosaiUniversalContentApp {
       rendered,
       baseDeletedCount,
       hasScratch,
+      hasImmediateV2Command,
       autoApplied,
       suggestions,
+      amberSuggestions,
       lasaProtected,
       correctionCount,
     };
@@ -2226,13 +3006,51 @@ class OosaiUniversalContentApp {
 
   async _applyStreamPartial(evt, mode) {
     const uttId = Number(evt.utteranceId || 0);
-    const rawText = String(evt.rawText || '').trim();
+    const rawText = String(evt.rawText || evt.text || '').trim();
     if (!uttId || !rawText) return { insertedChars: 0 };
 
     const { target, isPanel, savedSelection } = this._resolveStreamTargetAndSelection(mode);
     if (!target) {
       if (!isPanel) this.overlay.setStatus('Focus a field to insert');
       return { insertedChars: 0 };
+    }
+
+    // v2.0 Adaptive Clean-Commit (`liveTypingStyle === 'glass-preview'`, default):
+    // Stream interim text ONLY into the Floating Glass Preview Strip — NEVER pollute the EMR field DOM!
+    if (this._isGlassPreviewMode(mode)) {
+      if (
+        this.glassPendingBuffer &&
+        !this.glassPendingBuffer.committed &&
+        this.glassPendingBuffer.uttId !== uttId
+      ) {
+        await this.flushGlassPendingBuffer('next_utterance');
+      }
+      const baseBeforeText =
+        this.glassPendingBuffer && this.glassPendingBuffer.uttId === uttId
+          ? this.glassPendingBuffer.baseBeforeText
+          : getTextBeforeCursor(target, {
+              savedRange: savedSelection?.range,
+              savedSelection,
+              maxChars: 64,
+            });
+      const previewText = formatStreamingClinicalText(rawText, { previousText: baseBeforeText });
+      this.glassPendingBuffer = {
+        uttId,
+        sessionId: evt.sessionId || this.activeSessionId || '',
+        mode,
+        target,
+        savedSelection,
+        baseBeforeText,
+        rawText,
+        previewText,
+        waitingForPolish: false,
+        flushTimer: this.glassPendingBuffer?.uttId === uttId ? this.glassPendingBuffer.flushTimer : null,
+        committed: false,
+        evt,
+      };
+      this.overlay.setLiveStreamingPreview(previewText, evt.computeMs);
+      this.overlay.updateGlassPreview({ text: previewText, polishing: false, targetEl: target });
+      return { insertedChars: 0, glassBuffered: true };
     }
 
     if (
@@ -2273,8 +3091,8 @@ class OosaiUniversalContentApp {
       singleLine,
       localOnly: true,
     });
-    if (render.hasScratch || render.parsed.hasStopCommand) {
-      // Wait for stream_utterance_final to execute destructive commands cleanly
+    if (render.hasScratch || render.hasImmediateV2Command || render.parsed.hasStopCommand) {
+      // Wait for stream_utterance_final to execute destructive/v2 commands cleanly
       return { insertedChars: 0 };
     }
 
@@ -2319,12 +3137,15 @@ class OosaiUniversalContentApp {
     return { insertedChars: Number(ins.insertedChars || 0) };
   }
 
-  async _applyStreamUtteranceFinal(evt, mode, { suppressAutoStop = false } = {}) {
+  async _applyStreamUtteranceFinal(evt, mode, { suppressAutoStop = false, forceImmediateCommit = false } = {}) {
     const uttId = Number(evt.utteranceId || 0);
     const rawText = String(evt.rawText || evt.text || '').trim();
     if (!rawText) {
       if (this.activeStreamUtterance?.utteranceId === uttId) {
         this.activeStreamUtterance = null;
+      }
+      if (this.glassPendingBuffer?.uttId === uttId) {
+        this._clearGlassPendingBuffer();
       }
       return { insertedChars: 0, shouldAutoStop: false };
     }
@@ -2334,6 +3155,76 @@ class OosaiUniversalContentApp {
       this.activeStreamUtterance = null;
       if (!isPanel) this.overlay.setStatus('Focus a field to insert');
       return { insertedChars: 0, shouldAutoStop: false };
+    }
+
+    // v2.0 Adaptive Clean-Commit path (`glass-preview`)
+    if (this._isGlassPreviewMode(mode)) {
+      if (
+        this.glassPendingBuffer &&
+        !this.glassPendingBuffer.committed &&
+        this.glassPendingBuffer.uttId !== uttId
+      ) {
+        await this.flushGlassPendingBuffer('next_utterance_final');
+      }
+      const prevPending = this.glassPendingBuffer?.uttId === uttId ? this.glassPendingBuffer : null;
+      const commitTarget = prevPending?.target && prevPending.target.isConnected !== false ? prevPending.target : target;
+      const commitSel = prevPending?.savedSelection || savedSelection;
+      const baseBeforeText =
+        prevPending?.baseBeforeText ??
+        getTextBeforeCursor(commitTarget, {
+          savedRange: commitSel?.range,
+          savedSelection: commitSel,
+          maxChars: 64,
+        });
+      const previewFormatted = formatStreamingClinicalText(rawText, { previousText: baseBeforeText });
+      const quickParsed = parseV2DictationActions(previewFormatted, { templateClient: this.templateClient });
+      const hasImmediateCommand =
+        quickParsed.hasStopCommand ||
+        quickParsed.actions.some(
+          (a) =>
+            a.type === DictationActionType.SCRATCH ||
+            a.type === 'delete_last_sentence' ||
+            a.type === 'delete_last_word' ||
+            a.type === 'undo' ||
+            a.type === 'replace_phrase' ||
+            a.type === 'insert_template'
+        );
+
+      // Hold in Glass Strip with "Polishing..." shimmer if a background polish pass is expected
+      if (evt.willPolish === true && evt.isFinal !== true && !forceImmediateCommit && !hasImmediateCommand) {
+        this.glassPendingBuffer = {
+          uttId,
+          sessionId: evt.sessionId || this.activeSessionId || '',
+          mode,
+          target: commitTarget,
+          savedSelection: commitSel,
+          baseBeforeText,
+          rawText,
+          previewText: previewFormatted,
+          waitingForPolish: true,
+          flushTimer: prevPending?.flushTimer || null,
+          committed: false,
+          evt,
+        };
+        this.overlay.updateGlassPreview({ text: previewFormatted, polishing: true, targetEl: commitTarget });
+        this._armGlassPolishFallbackTimer(uttId);
+        return { insertedChars: 0, holdingForPolish: true, shouldAutoStop: false };
+      }
+
+      // Commit cleanly & atomically right now!
+      this._clearGlassPendingBuffer();
+      return this._commitCleanGlassUtterance({
+        uttId,
+        sessionId: evt.sessionId || this.activeSessionId || '',
+        rawText,
+        mode,
+        target: commitTarget,
+        savedSelection: commitSel,
+        baseBeforeText,
+        evt,
+        isPolished: Boolean(evt.isFinal && evt.llmPolished),
+        suppressAutoStop,
+      });
     }
 
     const hadActive =
@@ -2361,17 +3252,26 @@ class OosaiUniversalContentApp {
 
     const singleLine = !isPanel && isSingleLineInput(target);
     const formatted = formatStreamingClinicalText(rawText, { previousText: active.baseBeforeText });
-    const parsed = parseDictationCommands(formatted, { termCorrections: [] });
+    const parsed = parseV2DictationActions(formatted, { templateClient: this.templateClient, termCorrections: [] });
     if (parsed.actions.length === 0) {
       return { insertedChars: 0, shouldAutoStop: false };
     }
 
-    const hasScratch = parsed.actions.some((a) => a.type === DictationActionType.SCRATCH);
+    const hasScratchOrV2Cmd = parsed.actions.some(
+      (a) =>
+        a.type === DictationActionType.SCRATCH ||
+        a.type === 'delete_last_sentence' ||
+        a.type === 'delete_last_word' ||
+        a.type === 'undo' ||
+        a.type === 'replace_phrase' ||
+        a.type === 'all_caps' ||
+        a.type === 'insert_template'
+    );
     const history = isPanel ? this.panelHistory : this._getHistoryStack(target);
 
-    // If this utterance contains SCRATCH, cleanly undo any partial text from THIS utterance first,
-    // then run the standard action loop (applyTranscribedChunk records scratched utteranceIds on pop!)
-    if (hasScratch) {
+    // If this utterance contains SCRATCH or an expanded v2 command, undo partial text from THIS
+    // utterance first, then execute cleanly via applyTranscribedChunk!
+    if (hasScratchOrV2Cmd) {
       if (active.insertedText.length > 0 && !active.userEdited) {
         const curBefore = getTextBeforeCursor(target, {
           savedRange: savedSelection?.range,
@@ -2395,6 +3295,7 @@ class OosaiUniversalContentApp {
     const render = await this._renderStreamActions(rawText, active.baseBeforeText, {
       singleLine,
       localOnly: false,
+      lowConfidenceWords: evt.lowConfidenceWords || [],
     });
     this.sessionCommandCount += render.parsed.commandCount;
     this.sessionCorrectionCount += render.correctionCount;
@@ -2497,6 +3398,12 @@ class OosaiUniversalContentApp {
             suggestions: render.suggestions,
           });
         }
+        if (render.amberSuggestions?.length > 0) {
+          this.overlay.showAmberConfidenceChips(
+            render.amberSuggestions.map((s) => ({ ...s, targetEl: target })),
+            { targetEl: target }
+          );
+        }
         if (this.pageConfig.enableMedicalExtraction !== false && target.value.trim()) {
           this._schedulePanelExtraction(target.value, { delayMs: 450 });
         }
@@ -2506,7 +3413,12 @@ class OosaiUniversalContentApp {
           ? String(target.innerText ?? target.textContent ?? '')
           : String(target.value || '');
         this.lastVoiceTypingEditWindow = { el: target, textSnapshot: snapText, at: Date.now() };
-        if (render.suggestions.length > 0 && (this.terminologyBundle?.config?.mode || 'OFF') !== 'OFF') {
+        if (render.amberSuggestions?.length > 0) {
+          this.overlay.showAmberConfidenceChips(
+            render.amberSuggestions.map((s) => ({ ...s, targetEl: target })),
+            { targetEl: target }
+          );
+        } else if (render.suggestions.length > 0 && (this.terminologyBundle?.config?.mode || 'OFF') !== 'OFF') {
           this.overlay.showQuickFixChip(render.suggestions[0], 8000);
         }
         this.overlay.setStatus(`Live (+${finalChars})`);
@@ -2554,6 +3466,35 @@ class OosaiUniversalContentApp {
     if (!uttId || !rawPolished) return { polished: false };
     if (this.scratchedStreamUtteranceIds.has(uttId)) return { polished: false };
 
+    // v2.0 Adaptive Clean-Commit: if this utterance is currently held in the Floating Glass Preview Strip,
+    // commit the polished clinical text ONCE atomically instead of ever polluting the DOM with raw interim text!
+    if (
+      this.glassPendingBuffer &&
+      !this.glassPendingBuffer.committed &&
+      this.glassPendingBuffer.uttId === uttId
+    ) {
+      const pending = this.glassPendingBuffer;
+      pending.committed = true;
+      if (pending.flushTimer) {
+        clearTimeout(pending.flushTimer);
+        pending.flushTimer = null;
+      }
+      this.glassPendingBuffer = null;
+      this.overlay.clearGlassPreview();
+      const res = await this._commitCleanGlassUtterance({
+        uttId,
+        sessionId: evt.sessionId || pending.sessionId,
+        rawText: rawPolished,
+        mode: pending.mode || mode,
+        target: pending.target,
+        savedSelection: pending.savedSelection,
+        baseBeforeText: pending.baseBeforeText,
+        evt,
+        isPolished: true,
+      });
+      return { polished: true, cleanCommit: true, ...res };
+    }
+
     const rec = this.recentStreamUtterances.get(uttId);
     if (!rec || rec.scratched || rec.polished || !rec.target || !rec.target.isConnected) {
       return { polished: false };
@@ -2598,6 +3539,7 @@ class OosaiUniversalContentApp {
     const render = await this._renderStreamActions(rawPolished, rec.baseBeforeText, {
       singleLine: rec.singleLine,
       localOnly: false,
+      lowConfidenceWords: evt.lowConfidenceWords || [],
     });
     if (render.hasScratch || render.parsed.hasStopCommand) {
       rec.polished = true;
@@ -2777,6 +3719,12 @@ class OosaiUniversalContentApp {
         rec.historyEntry.insertedText = polishedText;
       }
       this.overlay.flashPolishedBadge();
+      if (render.amberSuggestions?.length > 0) {
+        this.overlay.showAmberConfidenceChips(
+          render.amberSuggestions.map((s) => ({ ...s, targetEl: target })),
+          { targetEl: target }
+        );
+      }
       if (isPanel && this.pageConfig.enableMedicalExtraction !== false && target.value.trim()) {
         this._schedulePanelExtraction(target.value, { delayMs: 350 });
       }
@@ -2792,25 +3740,254 @@ class OosaiUniversalContentApp {
   }
 
   /**
-   * Parses spoken commands + runs 3-tier medical terminology engine (OFF / LOCAL_PACKS / SERVER_TEXT
-   * with LASA guard & offline fallback) and inserts directly into the active editable field or Dictation Panel.
+   * Executes a single v1.4 or v2.0 dictation action on either `<input>`/`<textarea>` or `contenteditable`
+   * (including Dictation Panel), handling `delete_last_sentence`, `delete_last_word`, `undo`,
+   * `replace_phrase`, `all_caps`, `insert_template`, `scratch`, punctuation, and text insertions.
    */
-  async applyTranscribedChunk(rawText, mode, meta = {}, { suppressAutoStop = false } = {}) {
+  _executeDictationAction({
+    action,
+    target,
+    history,
+    isPanel = false,
+    singleLine = false,
+    savedSelection = null,
+    useCaretPos = true,
+    prevActionWasTextInChunk = false,
+  }) {
+    const getCurSel = () => {
+      if (isPanel) {
+        const curVal = String(target.value || '');
+        return useCaretPos ? null : { type: 'form', target, start: curVal.length, end: curVal.length };
+      }
+      return savedSelection || this.lastEditableSelection;
+    };
+    const getBefore = (maxChars = 160) => {
+      const sel = getCurSel();
+      return getTextBeforeCursor(target, {
+        savedRange: sel?.range,
+        savedSelection: sel,
+        maxChars,
+      });
+    };
+    const updateSelAfter = () => {
+      if (!isPanel) this.lastEditableSelection = captureEditableSelection(target);
+    };
+
+    // 1. DELETE_LAST_SENTENCE / DELETE_LAST_WORD
+    if (action.type === 'delete_last_sentence' || action.type === 'delete_last_word') {
+      const before = getBefore(action.type === 'delete_last_sentence' ? 600 : 120);
+      const delCount =
+        action.type === 'delete_last_sentence'
+          ? computeSentenceDeleteCount(before)
+          : computeWordDeleteCount(before);
+      if (delCount <= 0) return { insertedChars: 0, scratched: 0, lastInsertedText: '', isText: false };
+      const deletedText = before.slice(before.length - delCount);
+      const sel = getCurSel();
+      if (isPanel && !useCaretPos && typeof target.setSelectionRange === 'function') {
+        const len = String(target.value || '').length;
+        target.setSelectionRange(len, len);
+      }
+      let ins;
+      if (target.isContentEditable && !isPanel) {
+        const ceState = getContentEditableLinearState(target, sel);
+        const absEnd = ceState.selEnd;
+        const absStart = Math.max(0, absEnd - delCount);
+        const ceRes = replaceSpanInContentEditable(target, {
+          absStart,
+          absEnd,
+          polishedText: '',
+          nextSelStart: absStart,
+          nextSelEnd: absStart,
+          wasAtCaret: true,
+          savedSelection: sel,
+          topDoc: typeof document !== 'undefined' ? document : null,
+        });
+        ins = ceRes?.ok
+          ? { ok: true }
+          : insertTextIntoEditable(target, '', {
+              deleteBeforeCount: delCount,
+              savedSelection: sel,
+              topDoc: typeof document !== 'undefined' ? document : null,
+              allowOverlay: isPanel,
+            });
+      } else {
+        ins = insertTextIntoEditable(target, '', {
+          deleteBeforeCount: delCount,
+          savedSelection: sel,
+          topDoc: typeof document !== 'undefined' ? document : null,
+          allowOverlay: isPanel,
+        });
+      }
+      if (ins.ok) {
+        history.push({ op: 'delete', deletedText, insertedText: '' });
+        updateSelAfter();
+        return { insertedChars: 0, scratched: 1, lastInsertedText: '', isText: false };
+      }
+      return { insertedChars: 0, scratched: 0, lastInsertedText: '', isText: false };
+    }
+
+    // 2. UNDO (handles insertions, dot-macro expansions, phrase replacements, and sentence/word deletions!)
+    if (action.type === 'undo') {
+      const popped = history.pop();
+      if (!popped) {
+        try {
+          const doc = target.ownerDocument || (typeof document !== 'undefined' ? document : null);
+          if (doc && typeof doc.execCommand === 'function') doc.execCommand('undo');
+        } catch {}
+        return { insertedChars: 0, scratched: 0, lastInsertedText: '', isText: false };
+      }
+      if (popped.utteranceId) {
+        this.scratchedStreamUtteranceIds.add(popped.utteranceId);
+        const rec = this.recentStreamUtterances.get(popped.utteranceId);
+        if (rec) rec.scratched = true;
+      }
+      const sel = getCurSel();
+      if (popped.op === 'delete' && popped.deletedText) {
+        const ins = insertTextIntoEditable(target, popped.deletedText, {
+          savedSelection: sel,
+          topDoc: typeof document !== 'undefined' ? document : null,
+          allowOverlay: isPanel,
+        });
+        if (ins.ok) updateSelAfter();
+        return { insertedChars: ins.ok ? popped.deletedText.length : 0, scratched: ins.ok ? 1 : 0, lastInsertedText: '', isText: false };
+      }
+      if (popped.op === 'replace' && popped.from && popped.to) {
+        const ok = this._replaceLastOccurrenceInTarget(target, popped.to, popped.from, { allowOverlay: isPanel });
+        if (ok) updateSelAfter();
+        return { insertedChars: 0, scratched: ok ? 1 : 0, lastInsertedText: '', isText: false };
+      }
+      if (popped.op === 'macro' && popped.insertedText) {
+        const del = deleteLastInsertedFromEditable(target, popped.insertedText, {
+          savedSelection: sel,
+          topDoc: typeof document !== 'undefined' ? document : null,
+          allowOverlay: isPanel,
+        });
+        if (del.ok && popped.macro) {
+          insertTextIntoEditable(target, popped.macro, {
+            savedSelection: isPanel ? getCurSel() : captureEditableSelection(target),
+            topDoc: typeof document !== 'undefined' ? document : null,
+            allowOverlay: isPanel,
+          });
+        }
+        if (del.ok) updateSelAfter();
+        return { insertedChars: 0, scratched: del.ok ? 1 : 0, lastInsertedText: '', isText: false };
+      }
+      const del = deleteLastInsertedFromEditable(target, popped.insertedText || '', {
+        savedSelection: sel,
+        topDoc: typeof document !== 'undefined' ? document : null,
+        allowOverlay: isPanel,
+      });
+      if (del.ok) updateSelAfter();
+      return { insertedChars: 0, scratched: del.ok ? 1 : 0, lastInsertedText: '', isText: false };
+    }
+
+    // 3. REPLACE_PHRASE (`replace <from> with <to>`)
+    if (action.type === 'replace_phrase' && action.from && action.to) {
+      const ok = this._replaceLastOccurrenceInTarget(target, action.from, action.to, { allowOverlay: isPanel });
+      if (ok) {
+        history.push({ op: 'replace', from: action.from, to: action.to, insertedText: action.to });
+        updateSelAfter();
+      }
+      return { insertedChars: ok ? action.to.length : 0, scratched: 0, lastInsertedText: '', isText: false };
+    }
+
+    // 4. ALL_CAPS (`all caps <phrase>`) & INSERT_TEMPLATE (`insert <name> template`)
+    let effectiveAction = action;
+    if (action.type === 'all_caps') {
+      const upper = String(action.text || '').toUpperCase();
+      if (!upper) return { insertedChars: 0, scratched: 0, lastInsertedText: '', isText: false };
+      effectiveAction = { type: DictationActionType.TEXT, text: upper };
+    } else if (action.type === 'insert_template') {
+      const tpl = action.template?.text ? action.template : this.templateClient?.matchByName?.(action.name || '');
+      if (!tpl?.text) return { insertedChars: 0, scratched: 0, lastInsertedText: '', isText: false };
+      const body = singleLine ? tpl.text.replace(/\s*\n+\s*/g, ' ').trim() : tpl.text;
+      effectiveAction = { type: DictationActionType.TEXT, text: body };
+    }
+
+    // 5. Standard v1.4 insert / punctuation / newline / scratch
+    const sel = getCurSel();
+    const beforeText = getBefore(120);
+    const plan = computeTextEditPlan(beforeText, effectiveAction, history, { singleLine });
+    if (plan.op === 'insert') {
+      if (isPanel && !useCaretPos && typeof target.setSelectionRange === 'function') {
+        const len = String(target.value || '').length;
+        target.setSelectionRange(len, len);
+      }
+      const ins = insertTextIntoEditable(target, plan.text, {
+        deleteBeforeCount: plan.deleteBeforeCount,
+        savedSelection: sel,
+        topDoc: typeof document !== 'undefined' ? document : null,
+        allowOverlay: isPanel,
+      });
+      if (ins.ok) {
+        updateSelAfter();
+        if (plan.recordInHistory) {
+          recordInsertionInHistory(history, ins.insertedText, {
+            deletedBefore: ins.deletedBefore || 0,
+            actionType: effectiveAction.type,
+            coalesceWithPrevious:
+              prevActionWasTextInChunk && effectiveAction.type === DictationActionType.PUNCTUATION,
+          });
+        }
+        return {
+          insertedChars: ins.insertedChars,
+          scratched: 0,
+          lastInsertedText: ins.insertedText,
+          isText: effectiveAction.type === DictationActionType.TEXT,
+        };
+      }
+      return { insertedChars: 0, scratched: 0, lastInsertedText: '', isText: false };
+    }
+
+    if (plan.op === 'scratch') {
+      const del = deleteLastInsertedFromEditable(target, plan.expectedText, {
+        savedSelection: sel,
+        topDoc: typeof document !== 'undefined' ? document : null,
+        allowOverlay: isPanel,
+      });
+      const popped = history.pop();
+      if (popped?.utteranceId) {
+        this.scratchedStreamUtteranceIds.add(popped.utteranceId);
+        const rec = this.recentStreamUtterances.get(popped.utteranceId);
+        if (rec) rec.scratched = true;
+      }
+      if (del.ok) updateSelAfter();
+      return { insertedChars: 0, scratched: del.ok ? 1 : 0, lastInsertedText: '', isText: false };
+    }
+
+    return { insertedChars: 0, scratched: 0, lastInsertedText: '', isText: false };
+  }
+
+  /**
+   * Parses spoken commands + runs local Indian Drug Formulary matcher & 3-tier medical terminology
+   * engine (OFF / LOCAL_PACKS / SERVER_TEXT with LASA guard & offline fallback) and inserts cleanly
+   * into the active editable field or Dictation Panel.
+   */
+  async applyTranscribedChunk(
+    rawText,
+    mode,
+    meta = {},
+    { suppressAutoStop = false, explicitTarget = null, explicitSavedSelection = null } = {}
+  ) {
     const cleanedRawText = filterWhisperSilenceArtifacts(String(rawText ?? ''));
     if (!cleanedRawText) return { insertedChars: 0, stopped: false };
-    const parsed = parseDictationCommands(cleanedRawText, {
+    const parsed = parseV2DictationActions(cleanedRawText, {
+      templateClient: this.templateClient,
       termCorrections: [],
     });
     if (parsed.actions.length === 0) return { insertedChars: 0, stopped: false };
 
     const chunkAutoApplied = [];
     const chunkSuggestions = [];
+    const chunkAmberSuggestions = [];
     const chunkLasaProtected = [];
     let chunkCorrectionCount = 0;
 
     for (const action of parsed.actions) {
       if (action.type !== DictationActionType.TEXT) continue;
-      const refined = await this._refineTextWithTerminology(action.text);
+      const refined = await this._refineTextWithTerminology(action.text, {
+        lowConfidenceWords: meta?.lowConfidenceWords || [],
+      });
       action.text = refined.text;
       if (refined.autoApplied?.length) {
         chunkAutoApplied.push(...refined.autoApplied);
@@ -2818,6 +3995,9 @@ class OosaiUniversalContentApp {
       }
       if (refined.suggestions?.length) {
         chunkSuggestions.push(...refined.suggestions);
+      }
+      if (refined.amberSuggestions?.length) {
+        chunkAmberSuggestions.push(...refined.amberSuggestions);
       }
       if (refined.lasaProtected?.length) {
         chunkLasaProtected.push(...refined.lasaProtected);
@@ -2829,6 +4009,7 @@ class OosaiUniversalContentApp {
 
     let chunkInsertedChars = 0;
     let scratched = 0;
+    let lastInsertedText = '';
     let prevActionWasTextInChunk = false;
 
     const effectiveMode =
@@ -2840,7 +4021,7 @@ class OosaiUniversalContentApp {
       if (!this.overlay.panelOpen) {
         return { insertedChars: 0, stopped: false };
       }
-      const textarea = this.overlay.els.panelTextarea;
+      const textarea = explicitTarget || this.overlay.els.panelTextarea;
       if (textarea) {
         const panelFocused = this.overlay.shadow?.activeElement === textarea;
         const hasActiveSelection =
@@ -2853,50 +4034,19 @@ class OosaiUniversalContentApp {
         try {
           for (const action of parsed.actions) {
             if (action.type === DictationActionType.STOP) break;
-            const curVal = String(textarea.value || '');
-            const endSel = { type: 'form', target: textarea, start: curVal.length, end: curVal.length };
-            const beforeText = useCaretPos
-              ? getTextBeforeCursor(textarea)
-              : getTextBeforeCursor(textarea, { savedSelection: endSel });
-            const plan = computeTextEditPlan(beforeText, action, this.panelHistory);
-            if (plan.op === 'insert') {
-              if (!useCaretPos && typeof textarea.setSelectionRange === 'function') {
-                textarea.setSelectionRange(curVal.length, curVal.length);
-              }
-              const ins = insertTextIntoEditable(textarea, plan.text, {
-                deleteBeforeCount: plan.deleteBeforeCount,
-                savedSelection: useCaretPos ? null : endSel,
-                topDoc: document,
-                allowOverlay: true,
-              });
-              if (ins.ok) {
-                chunkInsertedChars += ins.insertedChars;
-                if (plan.recordInHistory) {
-                  recordInsertionInHistory(this.panelHistory, ins.insertedText, {
-                    deletedBefore: ins.deletedBefore || 0,
-                    actionType: action.type,
-                    coalesceWithPrevious: prevActionWasTextInChunk && action.type === DictationActionType.PUNCTUATION,
-                  });
-                }
-              }
-              prevActionWasTextInChunk = action.type === DictationActionType.TEXT;
-            } else if (plan.op === 'scratch') {
-              const del = deleteLastInsertedFromEditable(textarea, plan.expectedText, {
-                savedSelection: panelFocused ? null : endSel,
-                topDoc: document,
-                allowOverlay: true,
-              });
-              const popped = this.panelHistory.pop();
-              if (popped?.utteranceId) {
-                this.scratchedStreamUtteranceIds.add(popped.utteranceId);
-                const rec = this.recentStreamUtterances.get(popped.utteranceId);
-                if (rec) rec.scratched = true;
-              }
-              if (del.ok) scratched++;
-              prevActionWasTextInChunk = false;
-            } else {
-              prevActionWasTextInChunk = false;
-            }
+            const step = this._executeDictationAction({
+              action,
+              target: textarea,
+              history: this.panelHistory,
+              isPanel: true,
+              singleLine: false,
+              useCaretPos,
+              prevActionWasTextInChunk,
+            });
+            chunkInsertedChars += step.insertedChars;
+            scratched += step.scratched;
+            if (step.lastInsertedText) lastInsertedText += step.lastInsertedText;
+            prevActionWasTextInChunk = step.isText;
           }
         } finally {
           this.suppressPanelEditEvent = false;
@@ -2910,6 +4060,12 @@ class OosaiUniversalContentApp {
             suggestions: chunkSuggestions,
           });
         }
+        if (chunkAmberSuggestions.length > 0) {
+          this.overlay.showAmberConfidenceChips(
+            chunkAmberSuggestions.map((s) => ({ ...s, targetEl: textarea })),
+            { targetEl: textarea }
+          );
+        }
         // Debounced (450 ms) clinical entity extraction ONLY in Dictation Panel (Voice Typing stays zero-NER-latency!)
         if (this.pageConfig.enableMedicalExtraction !== false && textarea.value.trim()) {
           this._schedulePanelExtraction(textarea.value, { delayMs: 450 });
@@ -2917,60 +4073,30 @@ class OosaiUniversalContentApp {
       }
     } else {
       // Voice Typing directly into the focused page/iframe editable field!
-      const target = this._resolveTargetEditable();
+      const target = explicitTarget || this._resolveTargetEditable();
       if (!target) {
         this.overlay.setStatus('Focus a field to insert');
         return { insertedChars: 0, stopped: false };
       }
-      this.sessionLastTargetKind = getEditableKind(target, document);
+      this.sessionLastTargetKind = getEditableKind(target, typeof document !== 'undefined' ? document : null);
       const singleLine = isSingleLineInput(target);
       const history = this._getHistoryStack(target);
 
       for (const action of parsed.actions) {
         if (action.type === DictationActionType.STOP) break;
-        const beforeText = getTextBeforeCursor(target, {
-          savedRange: this.lastEditableSelection?.range,
-          savedSelection: this.lastEditableSelection,
+        const step = this._executeDictationAction({
+          action,
+          target,
+          history,
+          isPanel: false,
+          singleLine,
+          savedSelection: explicitSavedSelection || this.lastEditableSelection,
+          prevActionWasTextInChunk,
         });
-        const plan = computeTextEditPlan(beforeText, action, history, { singleLine });
-
-        if (plan.op === 'insert') {
-          const ins = insertTextIntoEditable(target, plan.text, {
-            deleteBeforeCount: plan.deleteBeforeCount,
-            savedSelection: this.lastEditableSelection,
-            topDoc: document,
-          });
-          if (ins.ok) {
-            chunkInsertedChars += ins.insertedChars;
-            this.lastEditableSelection = captureEditableSelection(target);
-            if (plan.recordInHistory) {
-              recordInsertionInHistory(history, ins.insertedText, {
-                deletedBefore: ins.deletedBefore || 0,
-                actionType: action.type,
-                coalesceWithPrevious: prevActionWasTextInChunk && action.type === DictationActionType.PUNCTUATION,
-              });
-            }
-          }
-          prevActionWasTextInChunk = action.type === DictationActionType.TEXT;
-        } else if (plan.op === 'scratch') {
-          const del = deleteLastInsertedFromEditable(target, plan.expectedText, {
-            savedSelection: this.lastEditableSelection,
-            topDoc: document,
-          });
-          const popped = history.pop();
-          if (popped?.utteranceId) {
-            this.scratchedStreamUtteranceIds.add(popped.utteranceId);
-            const rec = this.recentStreamUtterances.get(popped.utteranceId);
-            if (rec) rec.scratched = true;
-          }
-          if (del.ok) {
-            scratched++;
-            this.lastEditableSelection = captureEditableSelection(target);
-          }
-          prevActionWasTextInChunk = false;
-        } else {
-          prevActionWasTextInChunk = false;
-        }
+        chunkInsertedChars += step.insertedChars;
+        scratched += step.scratched;
+        if (step.lastInsertedText) lastInsertedText += step.lastInsertedText;
+        prevActionWasTextInChunk = step.isText;
       }
       // Snapshot target editor for Voice Typing quick-fix chip & opt-in 30s passive diff window
       if (chunkInsertedChars > 0) {
@@ -2979,7 +4105,12 @@ class OosaiUniversalContentApp {
           : String(target.value || '');
         this.lastVoiceTypingEditWindow = { el: target, textSnapshot: snapText, at: Date.now() };
       }
-      if (chunkSuggestions.length > 0 && (this.terminologyBundle?.config?.mode || 'OFF') !== 'OFF') {
+      if (chunkAmberSuggestions.length > 0) {
+        this.overlay.showAmberConfidenceChips(
+          chunkAmberSuggestions.map((s) => ({ ...s, targetEl: target })),
+          { targetEl: target }
+        );
+      } else if (chunkSuggestions.length > 0 && (this.terminologyBundle?.config?.mode || 'OFF') !== 'OFF') {
         this.overlay.showQuickFixChip(chunkSuggestions[0], 8000);
       }
     }
@@ -2993,7 +4124,10 @@ class OosaiUniversalContentApp {
       hasStopCommand: parsed.hasStopCommand,
       autoApplied: chunkAutoApplied,
       suggestions: chunkSuggestions,
+      amberSuggestions: chunkAmberSuggestions,
       lasaProtected: chunkLasaProtected,
+      llmPolished: Boolean(meta?.llmPolished),
+      llmRejectedReason: meta?.llmRejectedReason || null,
       modelId: meta.modelId || this.pageConfig.sttModel || this.pageConfig.whisperModel,
       at: Date.now(),
     });
@@ -3026,10 +4160,10 @@ class OosaiUniversalContentApp {
       parsed.hasStopCommand &&
       (this.liveState === RecordingState.RECORDING || this.liveState === RecordingState.PAUSED)
     ) {
-      return { insertedChars: chunkInsertedChars, stopped: true, shouldAutoStop: true };
+      return { insertedChars: chunkInsertedChars, lastInsertedText, stopped: true, shouldAutoStop: true };
     }
 
-    return { insertedChars: chunkInsertedChars, stopped: false, shouldAutoStop: false };
+    return { insertedChars: chunkInsertedChars, lastInsertedText, stopped: false, shouldAutoStop: false };
   }
 
   // ---- Dictation Panel Actions (Insert into Field / Copy) ----
@@ -3522,8 +4656,8 @@ class OosaiUniversalContentApp {
   }
 }
 
-// Idempotent boot (safe when injected on demand via scripting.executeScript!)
-if (!window.__OOSAI_CONTENT_LOADED__) {
+// Idempotent boot (safe when injected on demand via scripting.executeScript & safe to import in Node unit tests!)
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.__OOSAI_CONTENT_LOADED__) {
   window.__OOSAI_CONTENT_LOADED__ = true;
   const app = new OosaiUniversalContentApp();
   app.init().catch(() => {});

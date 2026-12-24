@@ -171,6 +171,26 @@ export async function buildTarget(target, emrConfig, options = {}) {
 
   const allowedHostsDefine = JSON.stringify(emrConfig.hostPatterns);
 
+  // Optional v2 shared modules plugin: resolves real `shared/formularyMatcher.js` and
+  // `shared/voiceTemplates.js` when present on disk, or a harmless empty stub pre-merge.
+  const optionalV2SharedPlugin = {
+    name: 'optional-v2-shared',
+    setup(build) {
+      build.onResolve({ filter: /shared\/(formularyMatcher|voiceTemplates)\.js$/ }, (args) => {
+        const modName = args.path.endsWith('formularyMatcher.js') ? 'formularyMatcher.js' : 'voiceTemplates.js';
+        const resolved = path.join(ROOT, 'shared', modName);
+        if (fs.existsSync(resolved)) {
+          return { path: resolved };
+        }
+        return { path: `oosai-optional-${modName}`, namespace: 'oosai-optional-stub' };
+      });
+      build.onLoad({ filter: /.*/, namespace: 'oosai-optional-stub' }, () => ({
+        contents: 'export const __OOSAI_OPTIONAL_STUB__ = true;',
+        loader: 'js',
+      }));
+    },
+  };
+
   // 2. Bundle content script (IIFE - safest for MV3 content_scripts & scripting.executeScript)
   await esbuild.build({
     entryPoints: [path.join(EXT_SRC, 'content', 'contentMain.js')],
@@ -180,6 +200,7 @@ export async function buildTarget(target, emrConfig, options = {}) {
     platform: 'browser',
     target: ['chrome120', 'firefox121', 'safari17'],
     minify: false,
+    plugins: [optionalV2SharedPlugin],
     define: {
       __OOSAI_ALLOWED_EMR_HOSTS__: allowedHostsDefine,
     },
@@ -213,8 +234,12 @@ export async function buildTarget(target, emrConfig, options = {}) {
     define: { 'process.env.NODE_ENV': '"production"' },
   });
 
-  // 4b. Bundle Dedicated Web Workers (ESM) for STT, Live Streaming Zipformer, and Clinical NLP
-  for (const workerEntry of ['sttWorker.js', 'streamWorker.js', 'nlpWorker.js']) {
+  // 4b. Bundle Dedicated Web Workers (ESM) for STT, Live Streaming, Clinical NLP, and optional v2 Clinical Mini-LLM
+  const workerEntries = ['sttWorker.js', 'streamWorker.js', 'nlpWorker.js'];
+  if (fs.existsSync(path.join(EXT_SRC, 'workers', 'llmWorker.js'))) {
+    workerEntries.push('llmWorker.js');
+  }
+  for (const workerEntry of workerEntries) {
     await esbuild.build({
       entryPoints: [path.join(EXT_SRC, 'workers', workerEntry)],
       outfile: path.join(outDir, 'workers', workerEntry),
@@ -228,7 +253,8 @@ export async function buildTarget(target, emrConfig, options = {}) {
 
   // 5. Bundle background service worker / script (ESM)
   // WASM STT runs strictly in Dedicated Workers (offscreen on Chrome, capture-tab on Firefox/Safari) —
-  // strip sttEngine.js from ALL targets' serviceWorker.js so SW stays lean and split-brain free!
+  // strip sttEngine.js from ALL targets' serviceWorker.js, and on Chrome also strip dead Firefox/Safari
+  // captureTabBridge.js and unused modelCatalog `files` filename arrays so Chrome SW stays lean (<= 135 KB)!
   const swStripSttPlugins = [
     {
       name: 'sw-strip-stt',
@@ -248,6 +274,31 @@ export async function buildTarget(target, emrConfig, options = {}) {
           `,
           loader: 'js',
         }));
+        if (target === 'chrome') {
+          build.onResolve({ filter: /captureTabBridge\.js$/ }, () => ({
+            path: 'oosai-sw-capture-stub',
+            namespace: 'oosai-capture-stub',
+          }));
+          build.onLoad({ filter: /.*/, namespace: 'oosai-capture-stub' }, () => ({
+            contents:
+              'export function getCaptureTabId(){return null;}export function clearCaptureTabIfMatches(){return false;}export async function ensureCaptureTab(){return null;}',
+            loader: 'js',
+          }));
+          build.onLoad({ filter: /shared\/modelCatalog\.js$/ }, (args) => {
+            const raw = fs.readFileSync(args.path, 'utf8');
+            // SW only reads approxBytes/device/id/role/profiles — never downloads file lists, dtypes, or UI descriptions.
+            const slimmed = raw
+              .replace(/const\s+\w+_FILES(?:_\d+)?\s*=\s*F?\(\[[\s\S]*?\]\);/g, '')
+              .replace(/const\s+Q8_(?:ENC|DEC)\s*=\s*'[^']*';/g, '')
+              .replace(/files:\s*F\(\[[^\]]*\]\),?/g, 'files:[],')
+              .replace(/files:\s*\[[^\]]*\],?/g, 'files:[],')
+              .replace(/files:\s*[A-Z0-9_]+,?/g, 'files:[],')
+              .replace(/^\s*(?:description|notes|license|hfRepo|displayName|shortLabel|summary|recommendedFor|dtype|supportsPromptBias|supportsHotwordBias|supportsWordConfidence|nativePunctuation|multilingual|maxTargetPositions|optionalHighRamNerModel|supportsStreaming|streaming|architecture|engine):\s*[^\n]+$/gm, '')
+              .replace(/const F\s*=\s*Object\.freeze\s*;/, 'const F = (x) => x;')
+              .replace(/\bF\(/g, '(');
+            return { contents: slimmed, loader: 'js' };
+          });
+        }
       },
     },
   ];
@@ -258,8 +309,10 @@ export async function buildTarget(target, emrConfig, options = {}) {
     bundle: true,
     format: 'esm',
     platform: 'browser',
-    target: ['chrome120', 'firefox121', 'safari17'],
+    target: target === 'chrome' ? ['chrome120'] : ['chrome120', 'firefox121', 'safari17'],
     minify: target === 'chrome',
+    treeShaking: true,
+    legalComments: target === 'chrome' ? 'none' : 'inline',
     plugins: swStripSttPlugins,
     define: {
       'process.env.NODE_ENV': '"production"',

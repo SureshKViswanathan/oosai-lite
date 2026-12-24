@@ -57,10 +57,14 @@
     },
     "modelProfile": {
       "title": "Client AI Model Profile",
-      "description": "Hardware/accuracy tier for local STT + NER models ('auto' selects best fit within budget; 'streaming-hybrid' enables instant word-by-word streaming + Whisper polish on pause; 'streaming-cpu' uses ultra-light ~70 MB Zipformer only).",
+      "description": "Hardware/accuracy tier for local STT + NER models ('auto' selects best fit within budget; v2 profiles include 'v2-pro-webgpu', 'v2-accent-webgpu', 'v2-standard-cpu', 'v2-lite-cpu'; legacy v1 profiles remain supported).",
       "type": "string",
       "enum": [
         "auto",
+        "v2-pro-webgpu",
+        "v2-accent-webgpu",
+        "v2-standard-cpu",
+        "v2-lite-cpu",
         "streaming-hybrid",
         "streaming-cpu",
         "pro-webgpu-fp16",
@@ -70,6 +74,28 @@
         "lite"
       ],
       "default": "auto"
+    },
+    "liveTypingStyle": {
+      "title": "Live Dictation Typing Style",
+      "description": "'glass-preview' streams interim text inside a floating glass strip and atomically commits clean punctuated text on pause; 'direct-in-field' types interim words directly into the EMR field.",
+      "type": "string",
+      "enum": [
+        "glass-preview",
+        "direct-in-field"
+      ],
+      "default": "glass-preview"
+    },
+    "noiseSuppression": {
+      "title": "Clinic Audio Conditioning & Noise Suppression",
+      "description": "Enables local 80 Hz high-pass filter, soft target-RMS AGC, and lightweight clinic noise gate before VAD.",
+      "type": "boolean",
+      "default": true
+    },
+    "clinicalLlmEnabled": {
+      "title": "Enable WebGPU Clinical Mini-LLM Copy-Editor",
+      "description": "Opt-in local WebGPU Qwen2.5/Gemma clinical punctuation & copy-editing pass guarded by deterministic safety invariants.",
+      "type": "boolean",
+      "default": false
     },
     "enableLiveStreaming": {
       "title": "Enable Instant Word-by-Word Live Streaming (Sherpa-ONNX Zipformer)",
@@ -120,10 +146,10 @@
     },
     "maxClientModelBudgetMB": {
       "title": "Max Client Model Cache Budget (MB)",
-      "description": "Maximum client OPFS/CacheStorage budget in MiB for all downloaded models (256..1024, default 1000).",
+      "description": "Maximum client OPFS/CacheStorage budget in MiB for all downloaded models (256..1536, default 1000; CPU workstations clamp to 1024 MB).",
       "type": "integer",
       "minimum": 256,
-      "maximum": 1024,
+      "maximum": 1536,
       "default": 1000
     },
     "micProfile": {

@@ -31,7 +31,7 @@
 
     <section class="card" data-testid="oosai-cache-card">
       <div class="card-head">
-        <h2>Local Hardware &amp; OPFS Model Cache (&le; 1 GB)</h2>
+        <h2>Local Hardware &amp; OPFS Model Cache (&le; 1.5 GB WebGPU / 1 GB CPU)</h2>
         <span id="cacheBackendBadge" class="pill pill-muted">OPFS</span>
       </div>
       <div id="hardwareDetails" class="hint" style="margin-bottom:10px;">Detecting WebGPU, WASM threads &amp; local storage...</div>
@@ -44,7 +44,7 @@
         <div class="progress-track">
           <div id="cacheBudgetBar" class="progress-fill" style="width:0%;"></div>
         </div>
-        <div class="hint">Default 1,000 MB &bull; Hard policy ceiling 1,024 MB (1 GB). Inactive models auto-evict cleanly.</div>
+        <div class="hint">Default 1,000 MB &bull; CPU ceiling 1,024 MB &bull; WebGPU ceiling 1,536 MB (with optional Mini-LLM). Inactive models auto-evict cleanly.</div>
       </div>
 
       <div id="cachedModelsList" class="cached-models"></div>
@@ -87,21 +87,65 @@
         </select>
       </div>
 
+      <div class="field">
+        <label>v2.0 Clinical Accuracy Model Profiles</label>
+        <div class="profile-cards" id="v2ProfileCards" data-testid="oosai-v2-profile-cards">
+          <button type="button" class="profile-card" data-profile-card="auto" data-testid="oosai-profile-card-auto">
+            <span class="pc-title">Auto</span>
+            <span class="pc-sub">Hardware-selected best profile</span>
+          </button>
+          <button type="button" class="profile-card" data-profile-card="v2-pro-webgpu" data-testid="oosai-profile-card-v2-pro-webgpu">
+            <span class="pc-title">Pro WebGPU &mdash; Parakeet-TDT-0.6B</span>
+            <span class="pc-sub">Ultra-fast clinical ASR + Moonshine stream (~890 MB)</span>
+          </button>
+          <button type="button" class="profile-card" data-profile-card="v2-accent-webgpu" data-testid="oosai-profile-card-v2-accent-webgpu">
+            <span class="pc-title">Accent WebGPU &mdash; Whisper Large-v3-Turbo</span>
+            <span class="pc-sub">Indian-English accent specialist + Moonshine (~795 MB)</span>
+          </button>
+          <button type="button" class="profile-card" data-profile-card="v2-standard-cpu" data-testid="oosai-profile-card-v2-standard-cpu">
+            <span class="pc-title">Standard CPU &mdash; Whisper Small + Moonshine</span>
+            <span class="pc-sub">4-Thread WASM + instant streaming (~480 MB)</span>
+          </button>
+          <button type="button" class="profile-card" data-profile-card="v2-lite-cpu" data-testid="oosai-profile-card-v2-lite-cpu">
+            <span class="pc-title">Lite CPU &mdash; Low RAM</span>
+            <span class="pc-sub">Compact clinical CPU profile (~390 MB)</span>
+          </button>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="field">
-          <label for="modelProfile">Client AI Model Profile</label>
+          <label for="modelProfile">Client AI Model Profile (All v2 &amp; Legacy Profiles)</label>
           <select id="modelProfile" data-testid="oosai-model-profile">
             <option value="auto">Auto (Hardware-Selected)</option>
-            <option value="streaming-hybrid">Instant Streaming + Whisper Polish (Recommended, ~214 MB)</option>
-            <option value="streaming-cpu">Instant Streaming Only (Zero-Delay ~70 MB, Ultra-Light)</option>
-            <option value="pro-webgpu-fp16">Pro WebGPU FP16 (Whisper Large v3 Turbo)</option>
-            <option value="pro-webgpu-fp32">Pro WebGPU FP32 (Whisper Large v3 Turbo Q4)</option>
-            <option value="standard-cpu">Standard CPU (Whisper Small 4-Thread WASM)</option>
-            <option value="accent-cpu">Accent-Resilient CPU (Whisper Small + Bias)</option>
-            <option value="lite">Lite CPU (Whisper Base EN 1-Thread)</option>
+            <optgroup label="v2.0 Clinical Accuracy Profiles">
+              <option value="v2-pro-webgpu">Pro WebGPU — Parakeet-TDT-0.6B + Moonshine</option>
+              <option value="v2-accent-webgpu">Accent WebGPU — Whisper Large-v3-Turbo + Moonshine</option>
+              <option value="v2-standard-cpu">Standard CPU — Whisper Small + Moonshine</option>
+              <option value="v2-lite-cpu">Lite CPU — Low RAM</option>
+            </optgroup>
+            <optgroup label="Legacy v1.x Profiles">
+              <option value="streaming-hybrid">Instant Streaming + Whisper Polish (Legacy, ~214 MB)</option>
+              <option value="streaming-cpu">Instant Streaming Only (Zero-Delay ~70 MB, Ultra-Light)</option>
+              <option value="pro-webgpu-fp16">Pro WebGPU FP16 (Whisper Large v3 Turbo)</option>
+              <option value="pro-webgpu-fp32">Pro WebGPU FP32 (Whisper Large v3 Turbo Q4)</option>
+              <option value="standard-cpu">Standard CPU (Whisper Small 4-Thread WASM)</option>
+              <option value="accent-cpu">Accent-Resilient CPU (Whisper Small + Bias)</option>
+              <option value="lite">Lite CPU (Whisper Base EN 1-Thread)</option>
+            </optgroup>
           </select>
         </div>
 
+        <div class="field">
+          <label for="liveTypingStyle">Live Typing Style</label>
+          <select id="liveTypingStyle" data-testid="oosai-live-typing-style">
+            <option value="glass-preview">Clean Preview Strip (Recommended) — commit clean text on pause</option>
+            <option value="direct-in-field">Direct-in-Field — type live into EMR field &amp; polish on pause</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
         <div class="field">
           <label for="nerModel">Clinical NER Model</label>
           <select id="nerModel" data-testid="oosai-ner-model">
@@ -110,9 +154,7 @@
             <option value="onnx-community/Medical-NER-ONNX">Medical NER (221 MB, Detailed)</option>
           </select>
         </div>
-      </div>
 
-      <div class="grid-2">
         <div class="field">
           <label for="micProfile">Microphone Capture Profile</label>
           <select id="micProfile" data-testid="oosai-mic-profile">
@@ -120,32 +162,46 @@
             <option value="headset">Clinical Dictation Headset (Raw / No AGC)</option>
           </select>
         </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="maxClientModelBudgetMB">Max Client Cache Budget (MB, 256&ndash;1536)</label>
+          <input id="maxClientModelBudgetMB" type="number" min="256" max="1536" step="16" value="1000" data-testid="oosai-budget-mb" />
+        </div>
 
         <div class="field">
-          <label for="maxClientModelBudgetMB">Max Client Cache Budget (MB, 256&ndash;1024)</label>
-          <input id="maxClientModelBudgetMB" type="number" min="256" max="1024" step="16" value="1000" data-testid="oosai-budget-mb" />
+          <label for="whisperModel">Legacy Fallback Whisper Model (optional override when Profile is Auto)</label>
+          <select id="whisperModel">
+            <option value="">Auto (Managed by Profile)</option>
+            <option value="Xenova/whisper-base.en">Whisper Base English (Legacy Override)</option>
+            <option value="Xenova/whisper-tiny.en">Whisper Tiny English (Lighter Legacy Override)</option>
+          </select>
         </div>
       </div>
-
-      <div class="field">
-        <label for="whisperModel">Legacy Fallback Whisper Model (optional override when Profile is Auto)</label>
-        <select id="whisperModel">
-          <option value="">Auto (Managed by Profile)</option>
-          <option value="Xenova/whisper-base.en">Whisper Base English (Legacy Override)</option>
-          <option value="Xenova/whisper-tiny.en">Whisper Tiny English (Lighter Legacy Override)</option>
-        </select>
-        <div class="hint">Leave on Auto to let the Hardware Profile select the optimal local model. Models download once from your hospital server and cache in browser OPFS.</div>
-      </div>
+      <div class="hint" style="margin-bottom:8px;">Leave Legacy Fallback on Auto to let the Hardware Profile select the optimal local model. Models download once from your hospital server and cache in browser OPFS.</div>
       <div id="projectedBudgetHint" class="hint" data-testid="oosai-projected-budget" style="margin-bottom:10px;"></div>
 
       <div class="checks">
         <label class="check-row">
+          <input id="noiseSuppression" type="checkbox" checked data-testid="oosai-noise-suppression" />
+          <span><strong>Clinic Noise Suppression &amp; Mic Health Monitor (Default ON)</strong> &mdash; 100% local in-browser high-pass + spectral fan/AC/OPD hum suppression</span>
+        </label>
+        <label class="check-row">
+          <input id="clinicalLlmEnabled" type="checkbox" data-testid="oosai-clinical-llm-enabled" />
+          <span>
+            <strong>WebGPU Clinical Mini-LLM Copy-Editor (Opt-In)</strong>
+            <span id="llmEligibilityBadge" class="pill pill-muted llm-badge" data-testid="oosai-llm-eligibility-badge">Checking WebGPU...</span>
+            &mdash; local punctuation/grammar polish protected by deterministic safety guard (zero drug/number/negation mutation)
+          </span>
+        </label>
+        <label class="check-row">
           <input id="enableLiveStreaming" type="checkbox" checked data-testid="oosai-enable-streaming" />
-          <span><strong>Enable Instant Word-by-Word Live Streaming (Sherpa-ONNX Zipformer, ~70 MB)</strong> &mdash; ~200&ndash;350 ms real-time typing as you speak, 100% local in-browser</span>
+          <span><strong>Enable Instant Word-by-Word Live Streaming (Moonshine / Zipformer)</strong> &mdash; ~200&ndash;350 ms real-time preview as you speak, 100% local in-browser</span>
         </label>
         <label class="check-row">
           <input id="enableWhisperPolishOnPause" type="checkbox" checked data-testid="oosai-enable-polish" />
-          <span><strong>Background Whisper Polish on Pause</strong> &mdash; silently refines medical terms &amp; accents on pause without slowing live typing</span>
+          <span><strong>Background Clinical Polish on Pause</strong> &mdash; silently refines medical terms &amp; Indian accents on pause</span>
         </label>
         <label class="check-row">
           <input id="enableMedicalExtraction" type="checkbox" checked data-testid="oosai-enable-extraction" />
@@ -167,6 +223,68 @@
         <button id="btnMicSetup" class="ghost" type="button">Enable / Test Microphone</button>
       </div>
       <div id="prefsMsg" class="msg"></div>
+    </section>
+
+    <section class="card" data-testid="oosai-formulary-card">
+      <div class="card-head">
+        <h2>Indian Drug Formulary Sync (100% Offline In-Browser Matching)</h2>
+        <span id="formularyCountBadge" class="pill pill-muted" data-testid="oosai-formulary-count">0 brands</span>
+      </div>
+      <div class="formulary-meta">
+        <span id="formularyVersionText" class="hint" data-testid="oosai-formulary-version">Version: Not synced yet</span>
+        <span id="formularyLastSyncText" class="hint" data-testid="oosai-formulary-last-sync">Last sync: Never</span>
+      </div>
+      <div class="hint">
+        Synced from your hospital server via ETag cache (zero internet required). Phonetic matching auto-fixes unambiguous Indian OP brands (e.g. Foracort, Asthalin, Montek LC) while preserving LASA safety via 1-click Amber Chips.
+      </div>
+      <div class="row-actions">
+        <button id="btnSyncFormulary" class="primary" type="button" data-testid="oosai-sync-formulary-btn">Sync Formulary Now</button>
+      </div>
+      <div id="formularyMsg" class="msg" data-testid="oosai-formulary-msg"></div>
+    </section>
+
+    <section class="card" data-testid="oosai-templates-card">
+      <div class="card-head">
+        <h2>Personal Voice Templates &amp; Dot-Macros (Synced to Doctor Profile)</h2>
+        <span id="templatesCountBadge" class="pill pill-muted" data-testid="oosai-templates-count">0 templates</span>
+      </div>
+      <div class="hint" style="margin-bottom:10px;">
+        Say <code>"insert normal chest template"</code> or type <code>.chest</code> + Space/Tab/Enter in any EMR field or Dictation Panel to expand instantly with 1-step Undo.
+      </div>
+
+      <div class="tpl-add-grid">
+        <div class="field" style="margin-bottom:0;">
+          <label for="tplTriggerInput">Spoken Trigger Phrase</label>
+          <input id="tplTriggerInput" data-testid="oosai-tpl-trigger" placeholder="e.g. normal chest" autocomplete="off" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="tplMacroInput">Dot-Macro</label>
+          <input id="tplMacroInput" data-testid="oosai-tpl-macro" placeholder="e.g. .chest" autocomplete="off" />
+        </div>
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label for="tplTextInput">Template Expansion Text</label>
+        <textarea id="tplTextInput" rows="3" data-testid="oosai-tpl-text" placeholder="Chest clear bilaterally, normal vesicular breath sounds, no rhonchi or crepitations."></textarea>
+      </div>
+      <div class="row-actions" style="margin-top:0;margin-bottom:12px;">
+        <button id="btnAddTemplate" class="primary" type="button" data-testid="oosai-tpl-add-btn">Add Template</button>
+        <button id="btnSyncTemplates" class="ghost" type="button" data-testid="oosai-tpl-sync-btn">Refresh Templates</button>
+      </div>
+      <div id="templatesMsg" class="msg" data-testid="oosai-templates-msg"></div>
+
+      <div class="tpl-table-wrap">
+        <table class="tpl-table" data-testid="oosai-templates-table">
+          <thead>
+            <tr>
+              <th>Trigger Phrase</th>
+              <th>.Macro</th>
+              <th>Template Text</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="templatesTableBody" data-testid="oosai-templates-list"></tbody>
+        </table>
+      </div>
     </section>
 
     <section class="card">

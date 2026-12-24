@@ -181,6 +181,8 @@ function updateCacheMeter(cache, maxBudgetMB = 1000) {
 
 function formatModelLabel(modelId) {
   const s = String(modelId || 'Xenova/whisper-base.en');
+  if (s.includes('parakeet')) return 'Parakeet-TDT-0.6B';
+  if (s.includes('moonshine-streaming')) return 'Moonshine Streaming';
   if (s.includes('zipformer')) return 'Sherpa Zipformer Live';
   if (s.includes('whisper-large-v3-turbo')) return 'Whisper Large v3 Turbo';
   if (s.includes('whisper-small')) return 'Whisper Small';
@@ -263,6 +265,22 @@ async function refresh() {
   const backendLbl = effectiveBackend === 'webgpu' ? 'WebGPU' : 'local';
   const loadedTag = loadedInfo.sttReady || loadedInfo.streamReady ? ' • Loaded' : '';
   $('modelMeta').textContent = `${livePrefix}${modelLabel} (${backendLbl}${loadedTag}) • 0 Audio TX`;
+
+  if ($('popupTypingStyleBadge')) {
+    const isGlass = (res.liveTypingStyle || 'glass-preview') === 'glass-preview';
+    $('popupTypingStyleBadge').textContent = isGlass ? 'Clean Strip' : 'Direct Typing';
+    $('popupTypingStyleBadge').className = isGlass ? 'v2-chip on' : 'v2-chip';
+  }
+  if ($('popupNoiseBadge')) {
+    const nsOn = res.noiseSuppression !== false;
+    $('popupNoiseBadge').textContent = nsOn ? 'Noise Filter ON' : 'Noise Filter OFF';
+    $('popupNoiseBadge').className = nsOn ? 'v2-chip on' : 'v2-chip';
+  }
+  if ($('popupFormularyBadge')) {
+    const cnt = Number(res.formularySummary?.count || 0);
+    $('popupFormularyBadge').textContent = cnt > 0 ? `Formulary: ${cnt.toLocaleString()}` : 'Formulary Ready';
+    $('popupFormularyBadge').className = cnt > 0 ? 'v2-chip on' : 'v2-chip';
+  }
 
   const degradedReason = res.degradedReason || loadedInfo.degradedReason || null;
   const gpuWarnEl = $('gpuFallbackNotice');
@@ -439,7 +457,7 @@ if (extApi?.runtime?.onMessage) {
       renderDoctorProfileChip(msg.doctorProfile);
       return;
     }
-    if (msg?.type === 'STT_RUNTIME_UPDATED') {
+    if (msg?.type === 'STT_RUNTIME_UPDATED' || msg?.type === 'V2_PREFS_UPDATED') {
       refresh().catch(() => {});
       return;
     }
