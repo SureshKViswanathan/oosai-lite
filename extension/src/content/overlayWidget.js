@@ -48,6 +48,17 @@ export class DictationOverlay {
     this.isTranscribing = false;
     this.isLiveStreaming = false;
     this._polishFlashTimer = null;
+    this.liveTypingStyle = 'glass-preview';
+    this.glassPreviewVisible = false;
+    this.glassPreviewText = '';
+    this.glassPolishing = false;
+    this.glassTargetEl = null;
+    this.micHealth = { status: 'good', rms: 0, snrDb: 0, clippedRatio: 0 };
+    this.amberItems = [];
+    this.amberRememberEnabled = true;
+    this._amberDismissTimer = null;
+    this._repositionBound = null;
+    this._repositionTargets = [];
   }
 
   mount() {
@@ -682,7 +693,221 @@ export class DictationOverlay {
           font-size: 10.5px;
           border-radius: 6px;
         }
+
+        /* v2.0 Floating Dark-Glass Preview Strip + 1-Click Amber Confidence Chips */
+        .glass-anchor-wrap {
+          position: fixed;
+          z-index: 2147483641;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          width: 400px;
+          max-width: calc(100vw - 24px);
+          pointer-events: none;
+        }
+        .glass-preview-strip {
+          pointer-events: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          padding: 9px 12px;
+          background: rgba(15, 23, 42, 0.93);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          color: #f8fafc;
+          border: 1px solid rgba(56, 189, 248, 0.45);
+          border-radius: 12px;
+          box-shadow: 0 14px 36px rgba(2, 6, 23, 0.62);
+          font-size: 12.5px;
+        }
+        .glass-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          font-size: 11px;
+        }
+        .glass-head-left {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          min-width: 0;
+        }
+        .glass-head-right {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          flex-shrink: 0;
+        }
+        .health-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          display: inline-block;
+          flex-shrink: 0;
+          background: #22c55e;
+          box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.24);
+        }
+        .health-dot.too_quiet,
+        .health-dot.noisy {
+          background: #f59e0b;
+          box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28);
+        }
+        .health-dot.clipping {
+          background: #ef4444;
+          box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.32);
+        }
+        .health-hint {
+          font-size: 10.5px;
+          font-weight: 700;
+          padding: 1px 6px;
+          border-radius: 999px;
+          background: rgba(245, 158, 11, 0.2);
+          color: #fde68a;
+          border: 1px solid rgba(245, 158, 11, 0.45);
+          white-space: nowrap;
+        }
+        .health-hint.clipping {
+          background: rgba(239, 68, 68, 0.22);
+          color: #fecaca;
+          border-color: rgba(239, 68, 68, 0.5);
+        }
+        .glass-audio-wrap {
+          width: 58px;
+          height: 5px;
+          border-radius: 999px;
+          background: rgba(148, 163, 184, 0.25);
+          overflow: hidden;
+        }
+        .glass-audio-bar {
+          height: 100%;
+          width: 8%;
+          background: linear-gradient(90deg, #22c55e, #38bdf8);
+          transition: width 0.08s linear;
+        }
+        .glass-polishing {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 10px;
+          font-weight: 700;
+          padding: 1px 7px;
+          border-radius: 999px;
+          background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), rgba(167, 139, 250, 0.32), rgba(56, 189, 248, 0.2));
+          color: #e0f2fe;
+          border: 1px solid rgba(125, 211, 252, 0.48);
+          animation: oosaiShimmer 1.1s ease-in-out infinite;
+          white-space: nowrap;
+        }
+        .glass-text {
+          font-size: 13px;
+          line-height: 1.45;
+          color: #f8fafc;
+          max-height: 82px;
+          overflow-y: auto;
+          word-break: break-word;
+        }
+        .glass-text.muted {
+          color: #94a3b8;
+          font-style: italic;
+        }
+
+        /* 1-Click Amber Confidence & Fix-and-Remember Chip Bar */
+        .amber-chip-bar {
+          pointer-events: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          padding: 8px 10px;
+          background: rgba(30, 27, 16, 0.95);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          border: 1px solid rgba(245, 158, 11, 0.62);
+          border-radius: 10px;
+          box-shadow: 0 12px 28px rgba(2, 6, 23, 0.56);
+          color: #fef3c7;
+          font-size: 11.5px;
+        }
+        .amber-bar-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 6px;
+          font-size: 10.5px;
+          color: #fcd34d;
+        }
+        .amber-remember-toggle {
+          padding: 2px 7px;
+          font-size: 10.5px;
+          border-radius: 999px;
+          background: #1e293b;
+          border: 1px solid #64748b;
+          color: #cbd5e1;
+        }
+        .amber-remember-toggle.on {
+          background: rgba(22, 163, 74, 0.24);
+          border-color: rgba(74, 222, 128, 0.65);
+          color: #bbf7d0;
+        }
+        .amber-row {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 5px;
+        }
+        .amber-from {
+          font-weight: 700;
+          padding: 2px 6px;
+          border-radius: 5px;
+          background: rgba(245, 158, 11, 0.24);
+          border: 1px dashed rgba(251, 191, 36, 0.55);
+          color: #fef3c7;
+        }
+        .amber-arrow {
+          color: #fbbf24;
+          font-weight: 700;
+        }
+        .amber-cand-btn {
+          padding: 3px 9px;
+          font-size: 11px;
+          font-weight: 700;
+          border-radius: 999px;
+          background: rgba(245, 158, 11, 0.22);
+          border: 1px solid #f59e0b;
+          color: #fffbeb;
+        }
+        .amber-cand-btn:hover {
+          background: #d97706;
+          color: #ffffff;
+        }
+        .amber-dismiss-btn {
+          padding: 2px 6px;
+          font-size: 11px;
+          border-radius: 6px;
+          background: transparent;
+          border: 1px solid rgba(148, 163, 184, 0.35);
+          color: #cbd5e1;
+          margin-left: auto;
+        }
       </style>
+
+      <!-- Floating Dark-Glass Preview Strip + 1-Click Amber Confidence Chip Bar (anchored to focused EMR field) -->
+      <div class="glass-anchor-wrap hidden" id="glassAnchorWrap" data-testid="oosai-glass-anchor-wrap">
+        <div class="glass-preview-strip hidden" id="glassPreviewStrip" data-testid="oosai-glass-preview-strip">
+          <div class="glass-head">
+            <span class="glass-head-left">
+              <span class="health-dot" id="glassHealthDot" data-testid="oosai-mic-health-dot" title="Mic signal healthy"></span>
+              <span class="glass-audio-wrap" aria-hidden="true"><span class="glass-audio-bar" id="glassAudioBar"></span></span>
+              <span class="health-hint hidden" id="glassHealthHint" data-testid="oosai-mic-health-hint"></span>
+            </span>
+            <span class="glass-head-right">
+              <span class="glass-polishing hidden" id="glassPolishingBadge" data-testid="oosai-glass-polishing">Polishing...</span>
+            </span>
+          </div>
+          <div class="glass-text muted" id="glassPreviewText" data-testid="oosai-glass-preview-text">Listening...</div>
+        </div>
+        <div class="amber-chip-bar hidden" id="amberChipBar" data-testid="oosai-amber-chip-bar"></div>
+      </div>
 
       <!-- Floating Dictation Panel -->
       <div class="card" id="dictationPanel" data-testid="oosai-dictation-panel">
@@ -710,6 +935,7 @@ export class DictationOverlay {
             placeholder="Click Dictate to speak a report, or edit here before inserting..."
           ></textarea>
           <div id="panelSuggestionsBox" class="panel-suggestions hidden" data-testid="oosai-panel-suggestions"></div>
+          <div id="panelAmberChipBar" class="amber-chip-bar hidden" data-testid="oosai-panel-amber-chip-bar"></div>
           <div id="panelRememberChip" class="remember-chip hidden" data-testid="oosai-remember-chip">
             <span class="remember-text" id="panelRememberText"></span>
             <span class="remember-actions">
@@ -884,6 +1110,7 @@ export class DictationOverlay {
         <button class="pill-icon hidden" id="btnPillPause" type="button" title="Pause or resume">&#10074;&#10074;</button>
         <button class="profile-chip" id="btnProfileChip" data-testid="oosai-profile-chip" type="button" title="Switch roaming doctor profile">Guest &#9662;</button>
         <button class="spec-badge hidden" id="btnSpecialtyBadge" data-testid="oosai-specialty-badge" type="button" title="Active specialty pack (click to override for this tab)">General</button>
+        <span class="health-dot hidden" id="pillHealthDot" data-testid="oosai-pill-health-dot" title="Mic signal healthy"></span>
         <span class="live-stream-badge hidden" id="pillLiveBadge" data-testid="oosai-live-badge" title="True word-by-word in-browser streaming active">LIVE</span>
         <span class="transcribing-badge hidden" id="pillTranscribing" data-testid="oosai-pill-transcribing">Transcribing...</span>
         <span class="pill-status" id="pillStatus">Ready</span>
@@ -924,7 +1151,17 @@ export class DictationOverlay {
       btnPillErrorSettings: this.shadow.getElementById('btnPillErrorSettings'),
       btnPillErrorDismiss: this.shadow.getElementById('btnPillErrorDismiss'),
       pillLiveBadge: this.shadow.getElementById('pillLiveBadge'),
+      pillHealthDot: this.shadow.getElementById('pillHealthDot'),
       pillTranscribing: this.shadow.getElementById('pillTranscribing'),
+      glassAnchorWrap: this.shadow.getElementById('glassAnchorWrap'),
+      glassPreviewStrip: this.shadow.getElementById('glassPreviewStrip'),
+      glassHealthDot: this.shadow.getElementById('glassHealthDot'),
+      glassHealthHint: this.shadow.getElementById('glassHealthHint'),
+      glassAudioBar: this.shadow.getElementById('glassAudioBar'),
+      glassPolishingBadge: this.shadow.getElementById('glassPolishingBadge'),
+      glassPreviewText: this.shadow.getElementById('glassPreviewText'),
+      amberChipBar: this.shadow.getElementById('amberChipBar'),
+      panelAmberChipBar: this.shadow.getElementById('panelAmberChipBar'),
       quickFixChip: this.shadow.getElementById('quickFixChip'),
       quickFixLasa: this.shadow.getElementById('quickFixLasa'),
       quickFixText: this.shadow.getElementById('quickFixText'),
@@ -1021,6 +1258,10 @@ export class DictationOverlay {
       this.els.btnPanelInsert,
     ]) {
       btn.addEventListener('mousedown', (e) => e.preventDefault());
+    }
+
+    for (const box of [this.els.glassPreviewStrip, this.els.amberChipBar, this.els.panelAmberChipBar]) {
+      if (box) box.addEventListener('mousedown', (e) => e.preventDefault());
     }
 
     // Main pill interactions
@@ -1844,8 +2085,395 @@ export class DictationOverlay {
   }
 
   unmount() {
+    this._detachRepositionListeners();
+    if (this._amberDismissTimer) {
+      clearTimeout(this._amberDismissTimer);
+      this._amberDismissTimer = null;
+    }
     if (this.host && document.contains(this.host)) this.host.remove();
     this.mounted = false;
+  }
+
+  // ---- v2.0 Floating Glass Preview Strip, Mic Health & 1-Click Amber Confidence Chips ----
+
+  setLiveTypingStyle(style) {
+    this.liveTypingStyle = style === 'direct-in-field' ? 'direct-in-field' : 'glass-preview';
+    if (this.liveTypingStyle === 'direct-in-field') {
+      this.clearGlassPreview();
+    }
+  }
+
+  setGlassPreviewTarget(targetEl) {
+    this.glassTargetEl = targetEl || null;
+    if (this.glassPreviewVisible || this.amberItems.length > 0) {
+      this.repositionGlassAnchor();
+    }
+  }
+
+  updateGlassPreview({ text = '', polishing = false, targetEl = undefined } = {}) {
+    if (targetEl !== undefined) {
+      this.glassTargetEl = targetEl || null;
+    }
+    if (this.liveTypingStyle === 'direct-in-field') {
+      this.clearGlassPreview();
+      return;
+    }
+    this.glassPreviewText = String(text || '').trim();
+    this.glassPolishing = Boolean(polishing);
+    this.glassPreviewVisible = Boolean(this.glassPreviewText || this.glassPolishing);
+    if (!this.mounted) return;
+
+    if (this.els.glassPreviewText) {
+      this.els.glassPreviewText.textContent = this.glassPreviewText || (this.glassPolishing ? 'Finalizing phrase...' : 'Listening...');
+      this.els.glassPreviewText.classList.toggle('muted', !this.glassPreviewText);
+    }
+    if (this.els.glassPolishingBadge) {
+      this.els.glassPolishingBadge.classList.toggle('hidden', !this.glassPolishing);
+    }
+    if (this.els.glassPreviewStrip) {
+      this.els.glassPreviewStrip.classList.toggle('hidden', !this.glassPreviewVisible);
+    }
+    this._syncGlassAnchorVisibility();
+  }
+
+  clearGlassPreview() {
+    this.glassPreviewVisible = false;
+    this.glassPreviewText = '';
+    this.glassPolishing = false;
+    if (!this.mounted) return;
+    if (this.els.glassPreviewStrip) this.els.glassPreviewStrip.classList.add('hidden');
+    if (this.els.glassPolishingBadge) this.els.glassPolishingBadge.classList.add('hidden');
+    if (this.els.glassPreviewText) {
+      this.els.glassPreviewText.textContent = 'Listening...';
+      this.els.glassPreviewText.classList.add('muted');
+    }
+    this._syncGlassAnchorVisibility();
+  }
+
+  setMicHealth(health = {}) {
+    const rawStatus = String(health?.status || 'good').trim().toLowerCase();
+    const status =
+      rawStatus === 'too_quiet' || rawStatus === 'noisy' || rawStatus === 'clipping' ? rawStatus : 'good';
+    this.micHealth = {
+      status,
+      rms: Number(health?.rms || 0),
+      snrDb: Number(health?.snrDb || 0),
+      clippedRatio: Number(health?.clippedRatio || 0),
+    };
+    if (!this.mounted) return;
+
+    const hintText =
+      status === 'too_quiet'
+        ? 'Speak closer'
+        : status === 'noisy'
+          ? 'High clinic noise'
+          : status === 'clipping'
+            ? 'Mic clipping'
+            : '';
+    const dotTitle = hintText ? `Mic signal: ${hintText}` : 'Mic signal healthy';
+
+    for (const dot of [this.els.glassHealthDot, this.els.pillHealthDot]) {
+      if (!dot) continue;
+      dot.classList.remove('too_quiet', 'noisy', 'clipping');
+      if (status !== 'good') dot.classList.add(status);
+      dot.title = dotTitle;
+    }
+    if (this.els.pillHealthDot) {
+      const live = this.liveState === 'RECORDING' || this.liveState === 'PAUSED';
+      this.els.pillHealthDot.classList.toggle('hidden', !live);
+    }
+    if (this.els.glassHealthHint) {
+      this.els.glassHealthHint.textContent = hintText;
+      this.els.glassHealthHint.classList.toggle('hidden', !hintText);
+      this.els.glassHealthHint.classList.toggle('clipping', status === 'clipping');
+    }
+  }
+
+  _normalizeAmberItem(raw, idx = 0) {
+    if (!raw || typeof raw !== 'object') return null;
+    const from = String(raw.from ?? raw.word ?? '').trim();
+    if (!from) return null;
+    const rawCands = Array.isArray(raw.candidates)
+      ? raw.candidates
+      : raw.to
+        ? [{ brand: raw.to, generic: raw.generic || '', form: raw.form || '', score: Number(raw.score || 0.8), isLasa: Boolean(raw.isLasa || raw.lasaFlagged) }]
+        : [];
+    const candidates = rawCands
+      .map((c) => {
+        if (typeof c === 'string') return { brand: c.trim(), generic: '', form: '', score: 0.8, isLasa: false };
+        const brand = String(c?.brand ?? c?.to ?? c?.label ?? '').trim();
+        if (!brand) return null;
+        return {
+          brand,
+          generic: String(c?.generic || '').trim(),
+          form: String(c?.form || '').trim(),
+          score: Number(c?.score || 0.8),
+          isLasa: Boolean(c?.isLasa || c?.lasaFlagged),
+        };
+      })
+      .filter(Boolean)
+      .slice(0, 3);
+    if (candidates.length === 0) return null;
+    return {
+      id: String(raw.id || `amber-${Date.now()}-${idx}-${from.toLowerCase()}`),
+      from,
+      start: Number.isFinite(Number(raw.start)) ? Number(raw.start) : -1,
+      end: Number.isFinite(Number(raw.end)) ? Number(raw.end) : -1,
+      confidence: Number.isFinite(Number(raw.confidence)) ? Number(raw.confidence) : null,
+      isLasa: Boolean(raw.isLasa || raw.lasaFlagged || candidates.some((c) => c.isLasa)),
+      candidates,
+      targetEl: raw.targetEl || this.glassTargetEl || null,
+      source: String(raw.source || 'formulary'),
+    };
+  }
+
+  showAmberConfidenceChips(items = [], { targetEl = undefined, autoDismissMs = 15_000 } = {}) {
+    if (targetEl !== undefined) {
+      this.glassTargetEl = targetEl || null;
+    }
+    const normalized = [];
+    const seen = new Set();
+    for (let i = 0; i < (Array.isArray(items) ? items.length : 0); i++) {
+      const item = this._normalizeAmberItem(items[i], i);
+      if (!item) continue;
+      const key = `${item.from.toLowerCase()}->${item.candidates[0]?.brand.toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      normalized.push(item);
+      if (normalized.length >= 4) break;
+    }
+    this.amberItems = normalized;
+    if (this._amberDismissTimer) {
+      clearTimeout(this._amberDismissTimer);
+      this._amberDismissTimer = null;
+    }
+    this._renderAmberChipBars();
+    if (this.amberItems.length > 0 && autoDismissMs > 0) {
+      this._amberDismissTimer = setTimeout(() => {
+        this._amberDismissTimer = null;
+        this.clearAmberConfidenceChips();
+      }, autoDismissMs);
+    }
+  }
+
+  dismissAmberConfidenceChip(id) {
+    const idx = this.amberItems.findIndex((it) => it.id === id);
+    if (idx === -1) return;
+    const [removed] = this.amberItems.splice(idx, 1);
+    this._renderAmberChipBars();
+    if (removed) this.callbacks.onAmberChipDismiss?.(removed);
+  }
+
+  clearAmberConfidenceChips() {
+    if (this._amberDismissTimer) {
+      clearTimeout(this._amberDismissTimer);
+      this._amberDismissTimer = null;
+    }
+    this.amberItems = [];
+    this._renderAmberChipBars();
+  }
+
+  _renderAmberChipBars() {
+    if (!this.mounted) return;
+    const hasItems = this.amberItems.length > 0;
+    const buildHtml = () => {
+      const who = !this.doctorProfile.isGuest && this.doctorProfile.displayName
+        ? this.doctorProfile.displayName
+        : 'me';
+      const remLabel = this.amberRememberEnabled ? `\u2713 + Remember for ${who}` : `+ Remember for ${who}`;
+      const rows = this.amberItems
+        .map((it) => {
+          const lasaBadge = it.isLasa ? '<span class="quickfix-lasa">LASA</span>' : '';
+          const candsHtml = it.candidates
+            .map((c, cIdx) => {
+              const cleanForm = c.form ? c.form.split('/')[0].replace(/_/g, ' ').trim() : '';
+              const title = [c.generic, cleanForm].filter(Boolean).join(' \u2022 ') || c.brand;
+              const pillLbl = cleanForm && !c.brand.toLowerCase().includes(cleanForm.toLowerCase())
+                ? `${c.brand} ${cleanForm}`
+                : c.brand;
+              return (
+                `<button type="button" class="amber-cand-btn" data-testid="oosai-amber-candidate" ` +
+                `data-amber-id="${escHtml(it.id)}" data-cand-idx="${cIdx}" title="${escHtml(title)}">${escHtml(pillLbl)}</button>`
+              );
+            })
+            .join('');
+          return (
+            `<div class="amber-row" data-amber-row="${escHtml(it.id)}">` +
+            `${lasaBadge}<span class="amber-from">${escHtml(it.from)} ?</span>` +
+            `<span class="amber-arrow">&rarr;</span>${candsHtml}` +
+            `<button type="button" class="amber-dismiss-btn" data-testid="oosai-amber-dismiss" data-amber-dismiss="${escHtml(it.id)}" title="Dismiss">&times;</button>` +
+            `</div>`
+          );
+        })
+        .join('');
+      return (
+        `<div class="amber-bar-head">` +
+        `<span>Verify clinical term (1-click replace)</span>` +
+        `<button type="button" class="amber-remember-toggle ${this.amberRememberEnabled ? 'on' : ''}" data-testid="oosai-amber-remember-toggle" data-amber-remember-toggle="1">${escHtml(remLabel)}</button>` +
+        `</div>` +
+        rows
+      );
+    };
+
+    const wireBar = (bar) => {
+      if (!bar) return;
+      if (!hasItems) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+      bar.innerHTML = buildHtml();
+      bar.classList.remove('hidden');
+      bar.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+      });
+      const toggleBtn = bar.querySelector('[data-amber-remember-toggle]');
+      if (toggleBtn) {
+        toggleBtn.onclick = () => {
+          this.amberRememberEnabled = !this.amberRememberEnabled;
+          this._renderAmberChipBars();
+        };
+      }
+      bar.querySelectorAll('[data-amber-id][data-cand-idx]').forEach((btn) => {
+        btn.onclick = () => {
+          const itemId = btn.getAttribute('data-amber-id');
+          const candIdx = Number(btn.getAttribute('data-cand-idx'));
+          const item = this.amberItems.find((x) => x.id === itemId);
+          const candidate = item?.candidates?.[candIdx];
+          if (!item || !candidate) return;
+          this.amberItems = this.amberItems.filter((x) => x.id !== itemId);
+          this._renderAmberChipBars();
+          this.callbacks.onAmberChipApply?.({
+            item,
+            candidate,
+            rememberForMe: Boolean(this.amberRememberEnabled),
+          });
+        };
+      });
+      bar.querySelectorAll('[data-amber-dismiss]').forEach((btn) => {
+        btn.onclick = () => this.dismissAmberConfidenceChip(btn.getAttribute('data-amber-dismiss'));
+      });
+    };
+
+    const showOnPanel = this.panelOpen || this.activeMode === 'dictation-panel';
+    if (this.els.panelAmberChipBar) {
+      if (showOnPanel && hasItems) wireBar(this.els.panelAmberChipBar);
+      else {
+        this.els.panelAmberChipBar.classList.add('hidden');
+        this.els.panelAmberChipBar.innerHTML = '';
+      }
+    }
+    if (this.els.amberChipBar) {
+      if (!showOnPanel && hasItems) wireBar(this.els.amberChipBar);
+      else {
+        this.els.amberChipBar.classList.add('hidden');
+        this.els.amberChipBar.innerHTML = '';
+      }
+    }
+    this._syncGlassAnchorVisibility();
+  }
+
+  _syncGlassAnchorVisibility() {
+    if (!this.mounted || !this.els.glassAnchorWrap) return;
+    const showFloatingAmber = this.amberItems.length > 0 && !this.panelOpen && this.activeMode !== 'dictation-panel';
+    const showAnchor = this.glassPreviewVisible || showFloatingAmber;
+    this.els.glassAnchorWrap.classList.toggle('hidden', !showAnchor);
+    if (showAnchor) {
+      this._attachRepositionListeners();
+      this.repositionGlassAnchor();
+    } else {
+      this._detachRepositionListeners();
+    }
+  }
+
+  _computeFieldViewportRect(el) {
+    if (!el || typeof el.getBoundingClientRect !== 'function') return null;
+    try {
+      const rect = el.getBoundingClientRect();
+      if (!rect || (rect.width === 0 && rect.height === 0)) return null;
+      let left = rect.left;
+      let top = rect.top;
+      let win = el.ownerDocument?.defaultView || null;
+      let depth = 0;
+      while (win && win !== window && depth < 6) {
+        const frameEl = win.frameElement;
+        if (!frameEl || typeof frameEl.getBoundingClientRect !== 'function') break;
+        const fRect = frameEl.getBoundingClientRect();
+        left += fRect.left;
+        top += fRect.top;
+        win = frameEl.ownerDocument?.defaultView || null;
+        depth += 1;
+      }
+      return {
+        left,
+        top,
+        width: rect.width,
+        height: rect.height,
+        right: left + rect.width,
+        bottom: top + rect.height,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  repositionGlassAnchor() {
+    if (!this.mounted || !this.els.glassAnchorWrap) return;
+    const wrap = this.els.glassAnchorWrap;
+    const vw = typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1024;
+    const vh = typeof window !== 'undefined' && window.innerHeight ? window.innerHeight : 768;
+    const rect = this._computeFieldViewportRect(this.glassTargetEl);
+    const estWidth = Math.min(Math.max(rect ? rect.width : 380, 320), Math.min(520, Math.max(260, vw - 24)));
+    const measuredH = typeof wrap.getBoundingClientRect === 'function' ? wrap.getBoundingClientRect().height : 0;
+    const estHeight = measuredH > 20 ? measuredH : this.amberItems.length > 0 ? 148 : 88;
+
+    wrap.style.width = `${Math.round(estWidth)}px`;
+
+    if (!rect) {
+      const left = Math.max(12, Math.round((vw - estWidth) / 2));
+      wrap.style.left = `${left}px`;
+      wrap.style.top = `${Math.max(12, Math.round(vh - estHeight - 76))}px`;
+      return;
+    }
+
+    const left = Math.max(12, Math.min(Math.round(rect.left), Math.max(12, Math.round(vw - estWidth - 12))));
+    const spaceAbove = rect.top - 10;
+    const spaceBelow = vh - rect.bottom - 10;
+    let top;
+    if (spaceAbove >= estHeight + 12 || spaceAbove >= spaceBelow) {
+      top = Math.max(12, Math.round(rect.top - estHeight - 10));
+    } else {
+      top = Math.min(Math.max(12, Math.round(vh - estHeight - 12)), Math.round(rect.bottom + 10));
+    }
+    wrap.style.left = `${left}px`;
+    wrap.style.top = `${top}px`;
+  }
+
+  _attachRepositionListeners() {
+    if (this._repositionBound || typeof window === 'undefined') return;
+    this._repositionBound = () => this.repositionGlassAnchor();
+    const targets = [window];
+    const targetWin = this.glassTargetEl?.ownerDocument?.defaultView;
+    if (targetWin && targetWin !== window) targets.push(targetWin);
+    this._repositionTargets = targets;
+    for (const t of targets) {
+      try {
+        t.addEventListener('scroll', this._repositionBound, { capture: true, passive: true });
+        t.addEventListener('resize', this._repositionBound, { passive: true });
+      } catch {}
+    }
+  }
+
+  _detachRepositionListeners() {
+    if (!this._repositionBound) return;
+    for (const t of this._repositionTargets || []) {
+      try {
+        t.removeEventListener('scroll', this._repositionBound, true);
+        t.removeEventListener('resize', this._repositionBound);
+      } catch {}
+    }
+    this._repositionTargets = [];
+    this._repositionBound = null;
   }
 
   _persistLocalDraft(val) {
@@ -1973,6 +2601,10 @@ export class DictationOverlay {
     if (!isLive && !isProcessing) {
       this.setTranscribing(false, mode);
       this.setLiveStreamingActive(false);
+      this.clearGlassPreview();
+    }
+    if (this.els.pillHealthDot) {
+      this.els.pillHealthDot.classList.toggle('hidden', !isLive);
     }
     const dotCls =
       state === 'RECORDING'
@@ -2040,6 +2672,9 @@ export class DictationOverlay {
     this.els.pillMeter.style.width = pct;
     this.els.panelMeter.style.width = this.activeMode === 'dictation-panel' ? pct : '0%';
     this.els.sfMeter.style.width = this.activeMode === 'smart-fill' ? pct : '0%';
+    if (this.els.glassAudioBar) {
+      this.els.glassAudioBar.style.width = `${Math.max(6, Math.min(100, Math.round(rms * 550)))}%`;
+    }
   }
 
   showSmartFillReview({ transcript, fillResult, appliedRemovals, unmatched, skippedSections, canUndo }) {

@@ -16,8 +16,17 @@ let lastOptionsState = null;
 let currentUpdateStatus = null;
 let currentPersonalRules = [];
 let currentDoctorProfile = { isGuest: true, profileId: '', displayName: 'Guest', allowSelfService: true };
+let currentVoiceTemplates = [];
 let optProfileListCache = [];
 let pendingOptPinProfile = null;
+
+const V2_PROFILE_EST_MB = {
+  'v2-pro-webgpu': { sttModel: 'istupakov/parakeet-tdt-0.6b-v2-onnx', totalMB: 890, requiresWebGpu: true },
+  'v2-accent-webgpu': { sttModel: 'onnx-community/whisper-large-v3-turbo', totalMB: 795, requiresWebGpu: true },
+  'v2-standard-cpu': { sttModel: 'onnx-community/whisper-small', totalMB: 480, requiresWebGpu: false },
+  'v2-lite-cpu': { sttModel: 'onnx-community/whisper-small', totalMB: 390, requiresWebGpu: false },
+};
+const CLINICAL_LLM_EXTRA_MB = 360;
 
 function setMsg(id, text, isErr = false) {
   const el = $(id);
@@ -29,6 +38,8 @@ function setMsg(id, text, isErr = false) {
 function formatSttModelShortName(modelId) {
   const s = String(modelId || '');
   if (!s) return 'None';
+  if (s.includes('parakeet')) return 'Parakeet-TDT-0.6B';
+  if (s.includes('moonshine-streaming')) return 'Moonshine Streaming';
   if (s.includes('zipformer')) return 'Sherpa Zipformer Live';
   if (s.includes('whisper-large-v3-turbo')) return 'Whisper Large v3 Turbo';
   if (s.includes('whisper-small')) return 'Whisper Small';
@@ -92,7 +103,11 @@ function updateGpuSpeedWarningUi() {
   const webgpuTooSlow = Boolean(
     degradedReason === 'webgpu-too-slow' || hw?.webgpuTooSlow || lastOptionsState?.webgpuTooSlow
   );
-  const isProWebGpu = selectedProfile === 'pro-webgpu-fp16' || selectedProfile === 'pro-webgpu-fp32';
+  const isProWebGpu =
+    selectedProfile === 'pro-webgpu-fp16' ||
+    selectedProfile === 'pro-webgpu-fp32' ||
+    selectedProfile === 'v2-pro-webgpu' ||
+    selectedProfile === 'v2-accent-webgpu';
   const adapterLabel = getHardwareAdapterLabel(hw);
 
   let warning = '';
@@ -104,11 +119,11 @@ function updateGpuSpeedWarningUi() {
   } else if (isProWebGpu && hw && Object.keys(hw).length > 0) {
     if (hw.webgpuAvailable === false) {
       warning =
-        'Hardware Warning: WebGPU is unavailable on this browser/PC. Selecting Pro WebGPU will automatically step down to Standard CPU (Whisper Small).';
+        'Hardware Warning: WebGPU is unavailable on this browser/PC. Selecting a WebGPU profile will automatically step down to Standard CPU (Whisper Small).';
     } else if (isWeakOrIntegratedGpu(hw)) {
       warning =
         `Hardware Speed Warning: Integrated or weak GPU detected${adapterLabel ? ` (${adapterLabel})` : ''}. ` +
-        'Pro WebGPU (Whisper Large v3 Turbo) is often slower on integrated GPUs than Standard CPU (Whisper Small).';
+        'Pro WebGPU profiles are often slower on integrated GPUs than Standard CPU (Whisper Small).';
     } else if (selectedProfile === 'pro-webgpu-fp16' && hw.shaderF16 === false) {
       warning =
         'Hardware Warning: This GPU does not support WebGPU shader-f16. Consider Pro WebGPU FP32 or Standard CPU (Whisper Small).';
@@ -117,6 +132,146 @@ function updateGpuSpeedWarningUi() {
 
   warnEl.textContent = warning;
   warnEl.classList.toggle('hidden', !warning);
+}
+
+function syncV2ProfileCardsUi() {
+  const active = $('modelProfile')?.value || 'auto';
+  const locked = Boolean($('modelProfile')?.disabled);
+  document.querySelectorAll('[data-profile-card]').forEach((btn) => {
+    const val = btn.getAttribute('data-profile-card');
+    btn.classList.toggle('active', val === active);
+    btn.disabled = locked;
+  });
+}
+
+function updateClinicalLlmEligibilityUi() {
+  const badge = $('llmEligibilityBadge');
+  const cb = $('clinicalLlmEnabled');
+  if (!badge || !cb) return;
+  const hw = lastHardwareInfo || lastOptionsState?.hardware || {};
+  const locked = new Set(Array.isArray(lastOptionsState?.managedLockedKeys) ? lastOptionsState.managedLockedKeys : []);
+  const slowGpu = Boolean(
+    lastOptionsState?.degradedReason === 'webgpu-too-slow' ||
+      lastOptionsState?.loadedSttInfo?.degradedReason === 'webgpu-too-slow' ||
+      hw?.webgpuTooSlow ||
+      lastOptionsState?.webgpuTooSlow
+  );
+  const eligible = hw?.webgpuAvailable === true && !slowGpu;
+  if (hw && 'webgpuAvailable' in hw) {
+    if (eligible) {
+      badge.textContent = 'WebGPU Eligible';
+      badge.className = 'pill llm-badge eligible';
+    } else {
+      badge.textContent = slowGpu ? 'Disabled (Slow GPU)' : 'Requires WebGPU';
+      badge.className = 'pill llm-badge ineligible';
+    }
+    cb.disabled = locked.has('clinicalLlmEnabled') || !eligible;
+    if (!eligible) cb.checked = false;
+  } else {
+    badge.textContent = 'Probing WebGPU...';
+    badge.className = 'pill pill-muted llm-badge';
+    cb.disabled = locked.has('clinicalLlmEnabled');
+  }
+}
+
+function renderFormularySummaryUi(summary = null) {
+  const count = Number(summary?.count || 0);
+  const ver = Number(summary?.version || 0);
+  const syncedAt = summary?.syncedAt ? new Date(summary.syncedAt).toLocaleString() : 'Never';
+  if ($('formularyCountBadge')) {
+    $('formularyCountBadge').textContent = `${count.toLocaleString()} brand${count === 1 ? '' : 's'}`;
+    $('formularyCountBadge').className = count > 0 ? 'pill pill-loaded' : 'pill pill-muted';
+  }
+  if ($('formularyVersionText')) {
+    $('formularyVersionText').textContent = ver > 0 ? `Version: v${ver}` : 'Version: Built-in fallback';
+  }
+  if ($('formularyLastSyncText')) {
+    $('formularyLastSyncText').textContent = `Last sync: ${syncedAt}`;
+  }
+}
+
+function renderVoiceTemplatesTable(templates = []) {
+  currentVoiceTemplates = Array.isArray(templates) ? [...templates] : [];
+  if ($('templatesCountBadge')) {
+    $('templatesCountBadge').textContent = `${currentVoiceTemplates.length} template${currentVoiceTemplates.length === 1 ? '' : 's'}`;
+  }
+  const tbody = $('templatesTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  if (currentVoiceTemplates.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.className = 'hint';
+    td.textContent = 'No custom voice templates yet. Built-in OPD macros (.chest, .asthma, .cvs, .cxr) are always active.';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  for (const tpl of currentVoiceTemplates) {
+    const tr = document.createElement('tr');
+
+    const tdTrig = document.createElement('td');
+    tdTrig.textContent = tpl.trigger || tpl.title || '';
+    const scopeTag = document.createElement('span');
+    scopeTag.className = `tpl-scope-tag ${tpl.scope === 'personal' ? 'personal' : ''}`;
+    scopeTag.textContent = tpl.scope || 'personal';
+    tdTrig.appendChild(scopeTag);
+
+    const tdMacro = document.createElement('td');
+    const code = document.createElement('code');
+    code.textContent = tpl.macro || tpl.dotMacro || '—';
+    tdMacro.appendChild(code);
+
+    const tdText = document.createElement('td');
+    tdText.textContent = tpl.text || '';
+
+    const tdAct = document.createElement('td');
+    if (tpl.scope === 'department') {
+      const ro = document.createElement('span');
+      ro.className = 'hint';
+      ro.textContent = 'Dept';
+      tdAct.appendChild(ro);
+    } else {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'danger';
+      delBtn.textContent = 'Delete';
+      delBtn.onclick = async () => {
+        delBtn.disabled = true;
+        setMsg('templatesMsg', 'Deleting template...');
+        try {
+          const res = await sendRuntimeMessage({
+            type: 'DELETE_VOICE_TEMPLATE',
+            templateId: tpl.id,
+          });
+          if (!res?.ok) {
+            setMsg('templatesMsg', res?.error || 'Could not delete template.', true);
+            return;
+          }
+          renderVoiceTemplatesTable(res.templates || []);
+          setMsg('templatesMsg', `Deleted template "${tpl.macro || tpl.trigger}".`);
+        } finally {
+          delBtn.disabled = false;
+        }
+      };
+      tdAct.appendChild(delBtn);
+    }
+
+    tr.appendChild(tdTrig);
+    tr.appendChild(tdMacro);
+    tr.appendChild(tdText);
+    tr.appendChild(tdAct);
+    tbody.appendChild(tr);
+  }
+}
+
+async function refreshVoiceTemplates() {
+  const res = await sendRuntimeMessage({ type: 'GET_VOICE_TEMPLATES' }).catch(() => null);
+  if (res?.ok && Array.isArray(res.templates)) {
+    renderVoiceTemplatesTable(res.templates);
+  }
 }
 
 function renderUpdateBanner(updateStatus) {
@@ -394,7 +549,7 @@ function formatHardwareTier(hw = {}) {
 function clampBudgetInput(raw) {
   const n = Number(raw);
   if (!Number.isFinite(n)) return 1000;
-  return Math.min(1024, Math.max(256, Math.floor(n)));
+  return Math.min(1536, Math.max(256, Math.floor(n)));
 }
 
 function renderHardwareInfo(hw) {
@@ -422,6 +577,7 @@ function renderHardwareInfo(hw) {
   details.textContent = parts.join(' • ');
   updateProjectedBudgetUi();
   updateGpuSpeedWarningUi();
+  updateClinicalLlmEligibilityUi();
 }
 
 function computeProjectedSelection({
@@ -431,6 +587,7 @@ function computeProjectedSelection({
   enableLiveStreaming,
   enableMedicalExtraction,
   enableSemanticLinking,
+  clinicalLlmEnabled,
   budgetMB,
 } = {}) {
   const requestedProfile = String(modelProfile || 'auto');
@@ -438,6 +595,28 @@ function computeProjectedSelection({
     requestedProfile === 'auto'
       ? lastHardwareInfo?.recommendedProfile || lastOptionsState?.effectiveProfileId || 'standard-cpu'
       : requestedProfile;
+  const safeBudgetMB = clampBudgetInput(budgetMB);
+  const llmExtraBytes = clinicalLlmEnabled ? CLINICAL_LLM_EXTRA_MB * CLIENT_CACHE_BYTES_PER_MB : 0;
+
+  // Handle v2 profiles cleanly even before `shared/modelCatalog.js` merges
+  if (V2_PROFILE_EST_MB[effectiveProfileId] && !MODEL_PROFILES[effectiveProfileId]) {
+    const v2 = V2_PROFILE_EST_MB[effectiveProfileId];
+    const totalBytes = v2.totalMB * CLIENT_CACHE_BYTES_PER_MB + llmExtraBytes;
+    const projectedMB = Math.round((totalBytes / CLIENT_CACHE_BYTES_PER_MB) * 10) / 10;
+    return {
+      effectiveProfileId,
+      sttModelId: v2.sttModel,
+      isStreamOnly: false,
+      wantStream: enableLiveStreaming !== false,
+      streamClampedByBudget: false,
+      activeNerId: nerModel && nerModel !== 'auto' ? nerModel : 'onnx-community/biomedical-ner-all-ONNX',
+      totalBytes,
+      projectedMB,
+      budgetMB: safeBudgetMB,
+      exceedsBudget: projectedMB > safeBudgetMB,
+    };
+  }
+
   const profile = MODEL_PROFILES[effectiveProfileId] || MODEL_PROFILES['standard-cpu'];
 
   const lockedKeys = Array.isArray(lastOptionsState?.managedLockedKeys)
@@ -471,7 +650,6 @@ function computeProjectedSelection({
         (getFilesForVariant('catalog-vectors')?.approxBytes || 0)
       : 0;
 
-  const safeBudgetMB = clampBudgetInput(budgetMB);
   const safeBudgetBytes = safeBudgetMB * CLIENT_CACHE_BYTES_PER_MB;
   const streamClampedByBudget =
     wantStream &&
@@ -480,7 +658,7 @@ function computeProjectedSelection({
     sttBytes + vadBytes + nerBytes + streamFullBytes > safeBudgetBytes;
   const streamBytes = wantStream && !streamClampedByBudget ? streamFullBytes : 0;
 
-  const totalBytes = sttBytes + streamBytes + vadBytes + nerBytes + embedBytes;
+  const totalBytes = sttBytes + streamBytes + vadBytes + nerBytes + embedBytes + llmExtraBytes;
   const projectedMB = Math.round((totalBytes / CLIENT_CACHE_BYTES_PER_MB) * 10) / 10;
   return {
     effectiveProfileId,
@@ -528,6 +706,7 @@ function updateProjectedBudgetUi() {
     enableLiveStreaming: $('enableLiveStreaming')?.checked,
     enableMedicalExtraction: $('enableMedicalExtraction')?.checked,
     enableSemanticLinking: $('enableSemanticLinking')?.checked,
+    clinicalLlmEnabled: $('clinicalLlmEnabled')?.checked,
     budgetMB: $('maxClientModelBudgetMB')?.value,
   });
   if (proj.exceedsBudget) {
@@ -757,6 +936,9 @@ async function loadState() {
   // so saving/preloading never hijacks modelProfile: 'auto' to Xenova/whisper-base.en!
   $('whisperModel').value = res.whisperModelExplicit ? res.whisperModel || '' : '';
   $('modelProfile').value = res.modelProfile || 'auto';
+  if ($('liveTypingStyle')) $('liveTypingStyle').value = res.liveTypingStyle || 'glass-preview';
+  if ($('noiseSuppression')) $('noiseSuppression').checked = res.noiseSuppression !== false;
+  if ($('clinicalLlmEnabled')) $('clinicalLlmEnabled').checked = Boolean(res.clinicalLlmEnabled);
   $('nerModel').value = res.nerModel || 'auto';
   $('micProfile').value = res.micProfile || 'standard';
   $('maxClientModelBudgetMB').value = String(clampBudgetInput(res.maxClientModelBudgetMB ?? 1000));
@@ -773,6 +955,9 @@ async function loadState() {
     defaultMode: 'defaultMode',
     whisperModel: 'whisperModel',
     modelProfile: 'modelProfile',
+    liveTypingStyle: 'liveTypingStyle',
+    noiseSuppression: 'noiseSuppression',
+    clinicalLlmEnabled: 'clinicalLlmEnabled',
     nerModel: 'nerModel',
     micProfile: 'micProfile',
     maxClientModelBudgetMB: 'maxClientModelBudgetMB',
@@ -808,9 +993,13 @@ async function loadState() {
   }
   renderLoadedModelBadge(res.loadedSttInfo);
   renderUpdateBanner(res.updateStatus);
+  renderFormularySummaryUi(res.formularySummary);
+  syncV2ProfileCardsUi();
   syncStreamingCheckboxesUi();
   updateProjectedBudgetUi();
   updateGpuSpeedWarningUi();
+  updateClinicalLlmEligibilityUi();
+  refreshVoiceTemplates().catch(() => {});
 
   $('userTerms').value = formatTermCorrectionsText(res.userTermCorrections || []);
   renderPersonalDictionaryUi(res.doctorProfile, res.personalRules);
@@ -862,6 +1051,9 @@ async function loadState() {
 
 for (const ctrlId of [
   'modelProfile',
+  'liveTypingStyle',
+  'noiseSuppression',
+  'clinicalLlmEnabled',
   'whisperModel',
   'nerModel',
   'enableLiveStreaming',
@@ -873,17 +1065,32 @@ for (const ctrlId of [
   const el = $(ctrlId);
   if (el) {
     el.addEventListener('change', () => {
+      syncV2ProfileCardsUi();
       syncStreamingCheckboxesUi();
       updateProjectedBudgetUi();
       updateGpuSpeedWarningUi();
     });
     el.addEventListener('input', () => {
+      syncV2ProfileCardsUi();
       syncStreamingCheckboxesUi();
       updateProjectedBudgetUi();
       updateGpuSpeedWarningUi();
     });
   }
 }
+
+document.querySelectorAll('[data-profile-card]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const val = btn.getAttribute('data-profile-card');
+    const sel = $('modelProfile');
+    if (!sel || sel.disabled || !val) return;
+    sel.value = val;
+    syncV2ProfileCardsUi();
+    syncStreamingCheckboxesUi();
+    updateProjectedBudgetUi();
+    updateGpuSpeedWarningUi();
+  });
+});
 
 async function switchSttModelWithPrefs(clampedPrefs, { clampNote = '', triggerLabel = 'Saving & switching model' } = {}) {
   const saveBtn = $('btnSavePrefs');
@@ -893,7 +1100,10 @@ async function switchSttModelWithPrefs(clampedPrefs, { clampNote = '', triggerLa
   setMsg('prefsMsg', `${triggerLabel}, clearing old model cache & loading new model...`);
   try {
     const forceWebGpuRetry =
-      clampedPrefs.modelProfile === 'pro-webgpu-fp16' || clampedPrefs.modelProfile === 'pro-webgpu-fp32';
+      clampedPrefs.modelProfile === 'pro-webgpu-fp16' ||
+      clampedPrefs.modelProfile === 'pro-webgpu-fp32' ||
+      clampedPrefs.modelProfile === 'v2-pro-webgpu' ||
+      clampedPrefs.modelProfile === 'v2-accent-webgpu';
     const res = await sendRuntimeMessage({
       type: 'SWITCH_STT_MODEL',
       prefs: clampedPrefs,
@@ -940,6 +1150,9 @@ $('btnSavePrefs').onclick = async () => {
     defaultMode: $('defaultMode').value,
     whisperModel: $('whisperModel').value,
     modelProfile: $('modelProfile').value,
+    liveTypingStyle: $('liveTypingStyle') ? $('liveTypingStyle').value : 'glass-preview',
+    noiseSuppression: $('noiseSuppression') ? $('noiseSuppression').checked : true,
+    clinicalLlmEnabled: $('clinicalLlmEnabled') ? $('clinicalLlmEnabled').checked : false,
     nerModel: $('nerModel').value,
     micProfile: $('micProfile').value,
     maxClientModelBudgetMB: budgetVal,
@@ -1002,6 +1215,9 @@ $('btnWarmupModel').onclick = async () => {
     defaultMode: $('defaultMode').value,
     whisperModel: $('whisperModel').value,
     modelProfile: $('modelProfile').value,
+    liveTypingStyle: $('liveTypingStyle') ? $('liveTypingStyle').value : 'glass-preview',
+    noiseSuppression: $('noiseSuppression') ? $('noiseSuppression').checked : true,
+    clinicalLlmEnabled: $('clinicalLlmEnabled') ? $('clinicalLlmEnabled').checked : false,
     nerModel: $('nerModel').value,
     micProfile: $('micProfile').value,
     maxClientModelBudgetMB: budgetVal,
@@ -1081,8 +1297,101 @@ if (extApi?.runtime?.onMessage) {
     }
     if (msg?.type === 'DOCTOR_PROFILE_CHANGED') {
       renderPersonalDictionaryUi(msg.doctorProfile, msg.personalRules);
+      refreshVoiceTemplates().catch(() => {});
+      return;
+    }
+    if (msg?.type === 'VOICE_TEMPLATES_UPDATED' && Array.isArray(msg.templates)) {
+      renderVoiceTemplatesTable(msg.templates);
+      return;
+    }
+    if (msg?.type === 'V2_PREFS_UPDATED' && msg.prefs) {
+      if ($('liveTypingStyle') && msg.prefs.liveTypingStyle) $('liveTypingStyle').value = msg.prefs.liveTypingStyle;
+      if ($('noiseSuppression') && msg.prefs.noiseSuppression !== undefined) $('noiseSuppression').checked = Boolean(msg.prefs.noiseSuppression);
+      if ($('clinicalLlmEnabled') && msg.prefs.clinicalLlmEnabled !== undefined) $('clinicalLlmEnabled').checked = Boolean(msg.prefs.clinicalLlmEnabled);
     }
   });
+}
+
+if ($('btnSyncFormulary')) {
+  $('btnSyncFormulary').onclick = async () => {
+    const btn = $('btnSyncFormulary');
+    btn.disabled = true;
+    setMsg('formularyMsg', 'Syncing Indian Drug Formulary from hospital server...');
+    try {
+      const res = await sendRuntimeMessage({ type: 'SYNC_FORMULARY_PACK', force: true });
+      if (res?.ok) {
+        renderFormularySummaryUi(res);
+        setMsg(
+          'formularyMsg',
+          res.offline
+            ? `Offline — cached formulary (${Number(res.count || 0).toLocaleString()} brands) remains active.`
+            : res.notModified
+              ? `Formulary already up to date (v${res.version || 1}, ${Number(res.count || 0).toLocaleString()} brands).`
+              : `Synced formulary v${res.version || 1} (${Number(res.count || 0).toLocaleString()} brands).`
+        );
+      } else {
+        setMsg('formularyMsg', res?.error || 'Formulary sync failed.', true);
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+
+if ($('btnAddTemplate')) {
+  $('btnAddTemplate').onclick = async () => {
+    const trigger = $('tplTriggerInput').value.trim();
+    let macro = $('tplMacroInput').value.trim().toLowerCase();
+    if (macro && !macro.startsWith('.')) macro = `.${macro}`;
+    const text = $('tplTextInput').value.trim();
+    if (!text || (!trigger && !macro)) {
+      setMsg('templatesMsg', 'Provide template text and a trigger phrase or .macro.', true);
+      return;
+    }
+    const btn = $('btnAddTemplate');
+    btn.disabled = true;
+    setMsg('templatesMsg', 'Saving voice template...');
+    try {
+      const res = await sendRuntimeMessage({
+        type: 'SAVE_VOICE_TEMPLATE',
+        template: { trigger: trigger || macro.slice(1), macro, text },
+      });
+      if (!res?.ok) {
+        setMsg('templatesMsg', res?.error || 'Could not save template.', true);
+        return;
+      }
+      $('tplTriggerInput').value = '';
+      $('tplMacroInput').value = '';
+      $('tplTextInput').value = '';
+      renderVoiceTemplatesTable(res.templates || []);
+      setMsg(
+        'templatesMsg',
+        res.guest
+          ? `Saved "${macro || trigger}" locally (Guest). Select a Doctor Profile to sync across PCs.`
+          : `Saved "${macro || trigger}" to your roaming Doctor Profile.`
+      );
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+
+if ($('btnSyncTemplates')) {
+  $('btnSyncTemplates').onclick = async () => {
+    setMsg('templatesMsg', 'Refreshing voice templates...');
+    const res = await sendRuntimeMessage({ type: 'GET_VOICE_TEMPLATES' }).catch(() => null);
+    if (res?.ok) {
+      renderVoiceTemplatesTable(res.templates || []);
+      setMsg(
+        'templatesMsg',
+        res.offline
+          ? 'Offline — showing cached templates.'
+          : `Loaded ${(res.templates || []).length} template(s).`
+      );
+    } else {
+      setMsg('templatesMsg', res?.error || 'Failed to load templates.', true);
+    }
+  };
 }
 
 if ($('btnOpenUpdate')) {
