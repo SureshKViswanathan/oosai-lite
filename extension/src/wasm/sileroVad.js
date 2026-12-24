@@ -7,7 +7,8 @@
  * - Loads `onnx-community/silero-vad` (`onnx/model.onnx`) via `modelCacheManager.js`
  *   and falls back gracefully to `analyzeFrameWithWasmVad` when model weights are unavailable.
  * - Exact 512-sample (32 ms @ 16 kHz) FIFO ring buffer + 64-sample context (`[1, 576]`),
- *   hysteresis, adaptive hangover (`setHangoverMs`), and 320 ms pre-roll ring buffer.
+ *   hysteresis (default 0.42 / 0.28), adaptive hangover (`setHangoverMs`), 500 ms pre-roll ring buffer,
+ *   and 150 ms acoustic boundary overlap ring (`getOverlapTailSamples`).
  */
 
 import * as ortNs from 'onnxruntime-web/wasm';
@@ -70,9 +71,10 @@ function clamp01(val, fallback) {
 
 export class SileroVadProcessor {
   constructor({
-    startThreshold = 0.50,
-    endThreshold = 0.35,
-    preRollMs = 320,
+    startThreshold = 0.42,
+    endThreshold = 0.28,
+    preRollMs = 500,
+    overlapMs = 150,
     hangoverMs = 650,
     sampleRate = 16000,
     rmsFallbackThreshold = 0.014,
@@ -95,6 +97,16 @@ export class SileroVadProcessor {
     this._preRollRing = new Float32Array(this.preRollCapacity);
     this._preRollWritePos = 0;
     this._preRollCount = 0;
+
+    // Continuous rolling tail ring for acoustic boundary overlap between pause-split utterances
+    this.overlapMs = Math.max(0, Number(overlapMs) || 0);
+    this._overlapRingCapacity = Math.max(
+      Math.round((Math.max(this.overlapMs, 250) / 1000) * this.sampleRate),
+      this.frameSize
+    );
+    this._overlapRing = new Float32Array(this._overlapRingCapacity);
+    this._overlapWritePos = 0;
+    this._overlapCount = 0;
 
     this.setHangoverMs(hangoverMs);
 
@@ -132,9 +144,9 @@ export class SileroVadProcessor {
     }
   }
 
-  setThresholds(startThreshold = 0.50, endThreshold = 0.35) {
-    this.startThreshold = clamp01(startThreshold, 0.50);
-    const clampedEnd = clamp01(endThreshold, 0.35);
+  setThresholds(startThreshold = 0.42, endThreshold = 0.28) {
+    this.startThreshold = clamp01(startThreshold, 0.42);
+    const clampedEnd = clamp01(endThreshold, 0.28);
     this.endThreshold = Math.min(this.startThreshold, clampedEnd);
   }
 
@@ -149,6 +161,7 @@ export class SileroVadProcessor {
       startThreshold: this.startThreshold,
       endThreshold: this.endThreshold,
       preRollMs: this.preRollMs,
+      overlapMs: this.overlapMs,
       hangoverMs: this.hangoverMs,
       ortDir: this._ortDir,
     };
@@ -328,6 +341,49 @@ export class SileroVadProcessor {
     return samples;
   }
 
+  _pushOverlapTailFrame(frame) {
+    const cap = this._overlapRingCapacity;
+    if (!frame || frame.length === 0 || cap <= 0) return;
+    const ring = this._overlapRing;
+    if (frame.length >= cap) {
+      ring.set(frame.subarray(frame.length - cap), 0);
+      this._overlapWritePos = 0;
+      this._overlapCount = cap;
+      return;
+    }
+    const firstPart = Math.min(frame.length, cap - this._overlapWritePos);
+    ring.set(frame.subarray(0, firstPart), this._overlapWritePos);
+    const remaining = frame.length - firstPart;
+    if (remaining > 0) {
+      ring.set(frame.subarray(firstPart), 0);
+    }
+    this._overlapWritePos = (this._overlapWritePos + frame.length) % cap;
+    this._overlapCount = Math.min(cap, this._overlapCount + frame.length);
+  }
+
+  /**
+   * Returns the most recent `ms` milliseconds of processed 16 kHz audio from the rolling
+   * boundary ring so consecutive pause-split utterances can maintain seamless acoustic overlap.
+   */
+  getOverlapTailSamples(ms = this.overlapMs) {
+    const targetMs = Number.isFinite(Number(ms)) && Number(ms) > 0 ? Number(ms) : this.overlapMs;
+    const requested = Math.round((targetMs / 1000) * this.sampleRate);
+    const cap = this._overlapRingCapacity;
+    const count = Math.min(requested, this._overlapCount, cap);
+    if (count <= 0) return new Float32Array(0);
+
+    const ring = this._overlapRing;
+    const out = new Float32Array(count);
+    const start = (this._overlapWritePos - count + cap) % cap;
+    const firstPart = Math.min(count, cap - start);
+    out.set(ring.subarray(start, start + firstPart), 0);
+    const remaining = count - firstPart;
+    if (remaining > 0) {
+      out.set(ring.subarray(0, remaining), firstPart);
+    }
+    return out;
+  }
+
   async _inferSileroFrame(frame) {
     this._inputWindow.set(this._context, 0);
     this._inputWindow.set(frame, this.contextSize);
@@ -451,9 +507,10 @@ export class SileroVadProcessor {
       if (prob > maxProb) maxProb = prob;
 
       const { prevSpeech, frameIsSpeech } = this._updateSpeechState(prob, rawOverride);
+      this._pushOverlapTailFrame(frame);
 
       if (!prevSpeech && !frameIsSpeech) {
-        // Pure silence before speech onset -> keep rolling 320 ms pre-roll
+        // Pure silence before speech onset -> keep rolling pre-roll
         this._pushPreRollFrame(frame);
       } else if (prevSpeech && !frameIsSpeech) {
         // Speech + hangover just ended -> start fresh pre-roll for the next utterance
@@ -502,6 +559,9 @@ export class SileroVadProcessor {
     this._preRollRing.fill(0);
     this._preRollWritePos = 0;
     this._preRollCount = 0;
+    this._overlapRing.fill(0);
+    this._overlapWritePos = 0;
+    this._overlapCount = 0;
     this._hysteresisSpeech = false;
     this._isSpeech = false;
     this._hangoverSamplesRemaining = 0;

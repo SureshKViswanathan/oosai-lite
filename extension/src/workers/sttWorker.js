@@ -181,6 +181,9 @@ async function handleInit(requestId, payload = {}) {
       ...(payload.webgpuSanityMaxMs !== undefined
         ? { webgpuSanityMaxMs: payload.webgpuSanityMaxMs }
         : {}),
+      ...(payload.webgpuSpeedGuardMaxMs !== undefined
+        ? { webgpuSpeedGuardMaxMs: payload.webgpuSpeedGuardMaxMs }
+        : {}),
       onProgress,
     });
 
@@ -250,6 +253,9 @@ async function handleTranscribe(requestId, payload = {}) {
     pinnedModelIds,
     ...(ensureCachedFn ? { ensureCachedFn } : {}),
     initialPrompt: payload.initialPrompt || '',
+    ...(Array.isArray(payload.formularyPromptTerms) && payload.formularyPromptTerms.length > 0
+      ? { formularyPromptTerms: payload.formularyPromptTerms }
+      : {}),
     skipPrompt: Boolean(payload.skipPrompt),
     ...(payload.resetContext ? { resetContext: true } : {}),
     ...(payload.previousSegmentText ? { previousSegmentText: payload.previousSegmentText } : {}),

@@ -19,9 +19,15 @@ import { ExtensionMicEngine, classifySttError } from './micEngine.js';
 
 const DEFAULT_STT_MODEL_ID = 'Xenova/whisper-base.en';
 const DEFAULT_STREAM_MODEL_ID = 'csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26';
+const DEFAULT_CLINICAL_LLM_MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
 const NLP_IDLE_TIMEOUT_MS = 240_000; // 4 minutes idle -> terminate nlpWorker to free OS WASM RAM
+const LLM_IDLE_TIMEOUT_MS = 240_000; // 4 minutes idle -> terminate llmWorker to free WebGPU VRAM
 const DEFAULT_DISPOSE_TIMEOUT_MS = 2500;
 const MIC_WARMUP_EVENT_DEFER_MS = 20;
+
+function defaultStreamVariantForModel(streamModelId) {
+  return /moonshine/i.test(String(streamModelId || '')) ? 'cpu-q8' : 'cpu-int8';
+}
 
 function resolveExtensionWorkerUrl(relPath) {
   const clean = String(relPath || '').replace(/^\/+/, '');
@@ -504,6 +510,9 @@ async function transcribeViaSttWorker(float32Pcm, backendUrl, options = {}) {
       budgetMB: options.budgetMB,
       pinnedModelIds: options.pinnedModelIds,
       initialPrompt: options.initialPrompt || '',
+      ...(Array.isArray(options.formularyPromptTerms) && options.formularyPromptTerms.length > 0
+        ? { formularyPromptTerms: options.formularyPromptTerms }
+        : {}),
       skipPrompt: Boolean(options.skipPrompt),
       ...(options.resetContext ? { resetContext: true } : {}),
       ...(options.previousSegmentText ? { previousSegmentText: options.previousSegmentText } : {}),
@@ -849,7 +858,10 @@ async function ensureStreamInitialized(backendUrl, options = {}, { force = false
   const initPayload = {
     backendUrl: cleanBackend,
     modelId: options.streamModelId || options.modelId || DEFAULT_STREAM_MODEL_ID,
-    variantKey: options.streamVariant || options.variantKey || 'cpu-int8',
+    variantKey:
+      options.streamVariant ||
+      options.variantKey ||
+      defaultStreamVariantForModel(options.streamModelId || options.modelId),
     budgetMB: options.budgetMB,
     pinnedModelIds: options.pinnedModelIds,
     skipCache: Boolean(options.skipCache),
@@ -908,6 +920,202 @@ async function ensureStreamInitialized(backendUrl, options = {}, { force = false
   return task;
 }
 
+// ---------------- Ephemeral Clinical Mini-LLM Dedicated Worker (WebGPU q4f16) ----------------
+let llmWorker = null;
+let llmWorkerFactory = null;
+const llmPending = new Map();
+let llmInFlightCount = 0;
+let llmIdleTimer = null;
+let llmInitKey = '';
+let llmInitPromise = null;
+let llmInitPromiseKey = '';
+let lastLlmRuntimeInfo = {
+  llmReady: false,
+  modelId: DEFAULT_CLINICAL_LLM_MODEL_ID,
+  variantKey: 'webgpu-q4f16',
+  device: 'webgpu',
+};
+
+function canSpawnLlmWorker() {
+  return typeof llmWorkerFactory === 'function' || typeof Worker !== 'undefined';
+}
+
+function clearLlmIdleTimer() {
+  if (llmIdleTimer !== null) {
+    clearTimeout(llmIdleTimer);
+    llmIdleTimer = null;
+  }
+}
+
+function resetLlmWorkerState(err) {
+  clearLlmIdleTimer();
+  if (llmWorker) {
+    try { llmWorker.terminate(); } catch {}
+    llmWorker = null;
+  }
+  llmInitKey = '';
+  llmInitPromise = null;
+  llmInitPromiseKey = '';
+  llmInFlightCount = 0;
+  lastLlmRuntimeInfo = { ...lastLlmRuntimeInfo, llmReady: false };
+  for (const [, entry] of llmPending) {
+    entry.reject(err || new Error('llmWorker terminated'));
+  }
+  llmPending.clear();
+}
+
+function armLlmIdleTimer() {
+  clearLlmIdleTimer();
+  if (!llmWorker || llmInFlightCount !== 0) return;
+  llmIdleTimer = setTimeout(() => {
+    llmIdleTimer = null;
+    if (llmInFlightCount === 0 && llmWorker) {
+      resetLlmWorkerState(new Error('llmWorker idle timeout'));
+    }
+  }, LLM_IDLE_TIMEOUT_MS);
+  if (typeof llmIdleTimer.unref === 'function') {
+    llmIdleTimer.unref();
+  }
+}
+
+function ensureLlmWorker() {
+  if (llmWorker) return llmWorker;
+  const workerUrl = resolveExtensionWorkerUrl('workers/llmWorker.js');
+  const worker =
+    typeof llmWorkerFactory === 'function'
+      ? llmWorkerFactory(workerUrl)
+      : new Worker(workerUrl, { type: 'module' });
+
+  worker.addEventListener('message', (event) => {
+    const data = event?.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'PROGRESS') {
+      forwardDownloadProgress('llm', data);
+      return;
+    }
+    const pending = llmPending.get(data.id);
+    if (!pending) return;
+    llmPending.delete(data.id);
+    if (data.ok) {
+      pending.resolve(data.result);
+    } else {
+      const err = new Error(data.error || 'llmWorker error');
+      if (data.code) err.code = data.code;
+      pending.reject(err);
+    }
+  });
+
+  worker.addEventListener('error', (event) => {
+    resetLlmWorkerState(new Error(event?.message || 'llmWorker error'));
+  });
+  worker.addEventListener('messageerror', () => {
+    resetLlmWorkerState(new Error('llmWorker messageerror'));
+  });
+
+  llmWorker = worker;
+  return worker;
+}
+
+async function callLlmWorker(op, payload = {}) {
+  clearLlmIdleTimer();
+  llmInFlightCount += 1;
+  try {
+    const worker = ensureLlmWorker();
+    const id = `llm-${++reqSeq}`;
+    return await new Promise((resolve, reject) => {
+      llmPending.set(id, { resolve, reject });
+      try {
+        worker.postMessage({ id, op, payload });
+      } catch (err) {
+        llmPending.delete(id);
+        reject(err);
+      }
+    });
+  } finally {
+    llmInFlightCount = Math.max(0, llmInFlightCount - 1);
+    if (llmInFlightCount === 0) {
+      armLlmIdleTimer();
+    }
+  }
+}
+
+async function ensureLlmInitialized(backendUrl, options = {}, { force = false } = {}) {
+  const cleanBackend = String(backendUrl || '').replace(/\/+$/, '');
+  const initPayload = {
+    backendUrl: cleanBackend,
+    modelId: options.modelId || DEFAULT_CLINICAL_LLM_MODEL_ID,
+    variantKey: options.variantKey || 'webgpu-q4f16',
+    device: 'webgpu',
+    dtype: 'q4f16',
+    budgetMB: options.budgetMB,
+    pinnedModelIds: options.pinnedModelIds,
+    skipCache: Boolean(options.skipCache),
+  };
+  const key = JSON.stringify({
+    backendUrl: cleanBackend,
+    modelId: initPayload.modelId,
+    variantKey: initPayload.variantKey,
+  });
+
+  if (!force && llmInitKey === key && lastLlmRuntimeInfo.llmReady) {
+    return lastLlmRuntimeInfo;
+  }
+  if (!force && llmInitPromise && llmInitPromiseKey === key) {
+    return llmInitPromise;
+  }
+
+  const task = (async () => {
+    const res = await callLlmWorker('INIT', initPayload);
+    llmInitKey = key;
+    lastLlmRuntimeInfo = { ...lastLlmRuntimeInfo, ...res, llmReady: true };
+    return res;
+  })().finally(() => {
+    if (llmInitPromise === task) {
+      llmInitPromise = null;
+      llmInitPromiseKey = '';
+    }
+  });
+
+  llmInitPromise = task;
+  llmInitPromiseKey = key;
+  return task;
+}
+
+async function polishTextViaLlmWorker({
+  text,
+  backendUrl = '',
+  modelId = null,
+  budgetMB,
+  pinnedModelIds,
+  formularyHints = [],
+  timeoutMs = 1500,
+} = {}) {
+  const clean = String(text || '').trim();
+  if (!clean || !canSpawnLlmWorker()) {
+    return { text: clean, llmPolished: false, llmRejectedReason: 'LLM_UNAVAILABLE' };
+  }
+  try {
+    if (!lastLlmRuntimeInfo.llmReady) {
+      await ensureLlmInitialized(backendUrl, {
+        modelId: modelId || DEFAULT_CLINICAL_LLM_MODEL_ID,
+        budgetMB,
+        pinnedModelIds,
+      });
+    }
+    return await callLlmWorker('POLISH', {
+      text: clean,
+      formularyHints,
+      timeoutMs: Math.min(1500, Math.max(200, Number(timeoutMs) || 1500)),
+    });
+  } catch (err) {
+    return {
+      text: clean,
+      llmPolished: false,
+      llmRejectedReason: err?.code || 'LLM_FAILED',
+    };
+  }
+}
+
 // ---------------- Live Mic Engine ----------------
 const micEngine = new ExtensionMicEngine(
   (evt) => {
@@ -919,6 +1127,7 @@ const micEngine = new ExtensionMicEngine(
     onTranscribeTimeout: async () => {
       await disposeSttWorkerPipeline({ forceTerminateIfBusy: true });
     },
+    polishWithLlm: (opts) => polishTextViaLlmWorker(opts),
     streamStart: async ({ utteranceId, hotwords, beamSize, contextScore } = {}) => {
       if (!lastStreamRuntimeInfo.streamReady && streamInitPromise) {
         await streamInitPromise;
@@ -963,6 +1172,7 @@ async function transcribeRawPcm(
     budgetMB,
     pinnedModelIds,
     initialPrompt = '',
+    formularyPromptTerms = [],
     skipPrompt = false,
   } = {}
 ) {
@@ -991,6 +1201,7 @@ async function transcribeRawPcm(
     budgetMB,
     pinnedModelIds,
     initialPrompt,
+    formularyPromptTerms,
     skipPrompt,
   });
   return {
@@ -1106,7 +1317,23 @@ async function handleOffscreenControlMessage(msg) {
       streamHotwordCount: Number(lastStreamRuntimeInfo.hotwordCount || 0),
       micActive: Boolean(micEngine.mediaStream),
       nlpWorkerAlive: Boolean(nlpWorker),
+      llmWorkerAlive: Boolean(llmWorker),
+      llmReady: Boolean(lastLlmRuntimeInfo.llmReady),
     };
+  }
+
+  if (msg.type === 'OFFSCREEN_SET_CONFIG') {
+    const cfgRes = micEngine.setConfig({
+      noiseSuppression: msg.noiseSuppression,
+      clinicalLlmEnabled: msg.clinicalLlmEnabled,
+      clinicalLlmModelId: msg.clinicalLlmModelId,
+      liveTypingStyle: msg.liveTypingStyle,
+      formularyPromptTerms: msg.formularyPromptTerms,
+    });
+    if (msg.clinicalLlmEnabled === false && llmWorker) {
+      resetLlmWorkerState(new Error('Clinical Mini-LLM disabled by config'));
+    }
+    return cfgRes;
   }
 
   if (msg.type === 'OFFSCREEN_WARMUP_STT') {
@@ -1190,6 +1417,9 @@ async function handleOffscreenControlMessage(msg) {
     if (msg.includeStream !== false) {
       await disposeStreamWorkerPipeline({ forceTerminateIfBusy: true }).catch(() => {});
     }
+    if (llmWorker) {
+      resetLlmWorkerState(new Error('STT disposed'));
+    }
     return { ok: true, ...lastSttRuntimeInfo, ...res };
   }
 
@@ -1211,6 +1441,7 @@ async function handleOffscreenControlMessage(msg) {
       budgetMB: msg.budgetMB,
       pinnedModelIds: msg.pinnedModelIds,
       initialPrompt: msg.initialPrompt,
+      formularyPromptTerms: Array.isArray(msg.formularyPromptTerms) ? msg.formularyPromptTerms : [],
       skipPrompt: Boolean(msg.skipPrompt),
     });
   }
@@ -1241,12 +1472,16 @@ async function handleOffscreenControlMessage(msg) {
     const nlpRes = nlpWorker
       ? await runNlpOp('CANCEL_DOWNLOAD').catch(() => ({ cancelled: false }))
       : { cancelled: false };
+    const llmRes = llmWorker
+      ? await callLlmWorker('CANCEL_DOWNLOAD').catch(() => ({ cancelled: false }))
+      : { cancelled: false };
     return {
       ok: true,
-      cancelled: Boolean(sttRes?.cancelled || streamRes?.cancelled || nlpRes?.cancelled),
+      cancelled: Boolean(sttRes?.cancelled || streamRes?.cancelled || nlpRes?.cancelled || llmRes?.cancelled),
       sttCancelled: Boolean(sttRes?.cancelled),
       streamCancelled: Boolean(streamRes?.cancelled),
       nlpCancelled: Boolean(nlpRes?.cancelled),
+      llmCancelled: Boolean(llmRes?.cancelled),
     };
   }
 
@@ -1357,7 +1592,7 @@ async function handleOffscreenControlMessage(msg) {
     return { ok: true, nlpWorkerAlive: false };
   }
 
-  if (msg.type === 'OFFSCREEN_MIC_START') {
+  if (msg.type === 'OFFSCREEN_MIC_START' || msg.type === 'OFFSCREEN_START_MIC') {
     const targetModelId = msg.modelId || DEFAULT_STT_MODEL_ID;
     const cleanBackend = String(msg.backendUrl || '').replace(/\/+$/, '');
     const warmupSessionId = msg.sessionId || `sess-${Date.now()}`;
@@ -1369,6 +1604,7 @@ async function handleOffscreenControlMessage(msg) {
     const streamingOnly = Boolean(msg.streamingOnly);
     const wantPolishOnPause = Boolean(wantLiveStream && !streamingOnly && msg.enableWhisperPolishOnPause !== false);
     const targetStreamModelId = msg.streamModelId || DEFAULT_STREAM_MODEL_ID;
+    const targetStreamVariant = msg.streamVariant || defaultStreamVariantForModel(targetStreamModelId);
 
     const initOpts = {
       modelId: targetModelId,
@@ -1381,7 +1617,7 @@ async function handleOffscreenControlMessage(msg) {
     };
     const streamOpts = {
       streamModelId: targetStreamModelId,
-      streamVariant: msg.streamVariant || 'cpu-int8',
+      streamVariant: targetStreamVariant,
       budgetMB: msg.budgetMB,
       pinnedModelIds: msg.pinnedModelIds,
       skipCache: Boolean(msg.skipCache),
@@ -1541,13 +1777,32 @@ async function handleOffscreenControlMessage(msg) {
       budgetMB: msg.budgetMB,
       pinnedModelIds: msg.pinnedModelIds,
       micProfile: msg.micProfile,
+      noiseSuppression: msg.noiseSuppression !== undefined ? Boolean(msg.noiseSuppression) : undefined,
+      clinicalLlmEnabled: Boolean(msg.clinicalLlmEnabled),
+      clinicalLlmModelId: msg.clinicalLlmModelId || null,
+      liveTypingStyle: msg.liveTypingStyle,
       initialPrompt: msg.initialPrompt,
+      formularyPromptTerms: Array.isArray(msg.formularyPromptTerms) ? msg.formularyPromptTerms : [],
       handsFree: Boolean(msg.handsFree),
       streamingEnabled: wantLiveStream,
       polishOnPause: wantPolishOnPause,
       streamModelId: targetStreamModelId,
       hotwords: streamOpts.hotwords,
     });
+
+    // Silently warm up optional WebGPU Clinical Mini-LLM if opted in and WebGPU active
+    if (
+      res?.ok &&
+      Boolean(msg.clinicalLlmEnabled) &&
+      canSpawnLlmWorker() &&
+      lastSttRuntimeInfo.runtimeBackend === 'webgpu'
+    ) {
+      ensureLlmInitialized(cleanBackend, {
+        modelId: msg.clinicalLlmModelId || DEFAULT_CLINICAL_LLM_MODEL_ID,
+        budgetMB: msg.budgetMB,
+        pinnedModelIds: msg.pinnedModelIds,
+      }).catch(() => {});
+    }
 
     if (res?.ok) {
       const deferMs = Math.max(0, Number(micWarmupEventDeferMs) || 0);
@@ -1653,6 +1908,7 @@ extApi?.runtime?.onMessage?.addListener((msg, sender, sendResponse) => {
 export function _configureOffscreenForTesting({
   workerFactory,
   streamWorkerFactory: customStreamFactory,
+  llmWorkerFactory: customLlmFactory,
   warmupDeferMs,
 } = {}) {
   if (typeof workerFactory === 'function') {
@@ -1665,6 +1921,11 @@ export function _configureOffscreenForTesting({
   } else if (customStreamFactory === null) {
     streamWorkerFactory = null;
   }
+  if (typeof customLlmFactory === 'function') {
+    llmWorkerFactory = customLlmFactory;
+  } else if (customLlmFactory === null) {
+    llmWorkerFactory = null;
+  }
   if (warmupDeferMs !== undefined) {
     micWarmupEventDeferMs = Number(warmupDeferMs);
   }
@@ -1674,6 +1935,7 @@ export function _resetOffscreenStateForTesting() {
   activeMicWarmup = null;
   resetSttWorkerState(new Error('test reset'));
   resetStreamWorkerState(new Error('test reset'));
+  resetLlmWorkerState(new Error('test reset'));
   lastSttRuntimeInfo = {
     sttReady: false,
     modelId: DEFAULT_STT_MODEL_ID,

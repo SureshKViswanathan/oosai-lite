@@ -14,11 +14,13 @@
 
 import { pipeline, env, LogitsProcessorList } from '@huggingface/transformers';
 import {
+  PARAKEET_MODEL_ID,
   getModelSpec,
   getFilesForVariant,
   assertCpuSafeDtype,
   isQuantizedWebGpuOnlyDtype,
 } from '../../../shared/modelCatalog.js';
+import { ParakeetTdtEngine } from './parakeetEngine.js';
 import {
   Callable,
   GeneratedOnlyRepetitionGuardProcessor,
@@ -34,9 +36,84 @@ import { preprocessTranscriptCommands } from '../../../shared/voiceCommands.js';
 export const DEFAULT_MODEL_ID = 'Xenova/whisper-base.en';
 export const FALLBACK_MODEL_ID = 'Xenova/whisper-tiny.en';
 export const WEBGPU_SANITY_PROBE_MAX_MS = 2500;
+export const MAX_FORMULARY_PROMPT_TERMS = 40;
+export const WHISPER_MAX_PROMPT_TOKENS = 200; // Strict margin inside Whisper's 224-token <|startofprev|> window
 const PREFERRED_CPU_FALLBACK_MODEL_ID = 'onnx-community/whisper-small';
 const REPETITION_COMPRESSION_THRESHOLD = 2.4;
 const TEMP_FALLBACK_SCHEDULE = [0, 0.2, 0.4];
+
+function estimateSimpleTokens(text) {
+  const clean = String(text || '').trim();
+  if (!clean) return 0;
+  let total = 0;
+  for (const w of clean.split(/\s+/)) {
+    total += Math.max(1, Math.ceil(w.length / 4));
+  }
+  return total;
+}
+
+/**
+ * Merges up to 40 specialty formulary brand terms with existing personal/specialty prompt terms
+ * strictly inside Whisper's 224-token prompt window (capped at `maxTotalTokens`, default 200).
+ */
+export function mergeFormularyPromptTerms(
+  basePrompt = '',
+  formularyPromptTerms = [],
+  { maxTerms = MAX_FORMULARY_PROMPT_TERMS, maxTotalTokens = WHISPER_MAX_PROMPT_TOKENS, tokenizerEncodeFn } = {}
+) {
+  const base = String(basePrompt || '').trim();
+  const list = Array.isArray(formularyPromptTerms) ? formularyPromptTerms : [];
+  if (list.length === 0) return base;
+
+  const measure = (str) => {
+    if (!str) return 0;
+    if (typeof tokenizerEncodeFn === 'function') {
+      const ids = tokenizerEncodeFn(str);
+      return ids && typeof ids.length === 'number' ? ids.length : 0;
+    }
+    return estimateSimpleTokens(str);
+  };
+
+  const budget = Math.min(220, Math.max(16, Math.floor(Number(maxTotalTokens) || WHISPER_MAX_PROMPT_TOKENS)));
+  const seen = new Set();
+  if (base) {
+    for (const part of base.toLowerCase().split(/[,.;:\n]+/)) {
+      const k = part.trim();
+      if (k) seen.add(k);
+    }
+  }
+
+  const additions = [];
+  const capTerms = Math.max(1, Math.min(MAX_FORMULARY_PROMPT_TERMS, Math.floor(Number(maxTerms) || MAX_FORMULARY_PROMPT_TERMS)));
+  for (const rawTerm of list) {
+    if (additions.length >= capTerms) break;
+    const clean = String(rawTerm || '').replace(/[\r\n]+/g, ' ').trim();
+    if (!clean) continue;
+    const lower = clean.toLowerCase();
+    if (seen.has(lower) || (base && base.toLowerCase().includes(lower))) continue;
+    seen.add(lower);
+    additions.push(clean);
+  }
+
+  if (additions.length === 0) return base;
+
+  let combined = base;
+  for (const term of additions) {
+    const candidate = combined
+      ? `${combined.replace(/[.\s]+$/, '')}, ${term}`
+      : `Formulary terms: ${term}`;
+    if (measure(candidate) > budget) break;
+    combined = candidate;
+  }
+  return combined;
+}
+
+function isMultilingualWhisperModel(pipe, modelId = activeModelId) {
+  const spec = getModelSpec(modelId);
+  if (spec?.multilingual === true) return true;
+  const genCfg = pipe?.model?.generation_config;
+  return Boolean(genCfg?.is_multilingual || genCfg?.lang_to_id);
+}
 
 let transcriberPromise = null;
 let activePipeRef = null;
@@ -274,9 +351,11 @@ export async function runWebGpuSanityProbe(pipe, opts = {}) {
   const nowFn = typeof opts.nowFn === 'function' ? opts.nowFn : () => performance.now();
 
   const t0 = nowFn();
+  const isMultilingual = isMultilingualWhisperModel(pipe, opts.modelId || activeModelId);
   const output = await pipe(probeAudio, {
     max_new_tokens: 16,
     return_timestamps: false,
+    ...(isMultilingual ? { language: 'english', task: 'transcribe' } : {}),
     logits_processor: lp,
   });
   const elapsedMs = Math.max(0, Math.round(nowFn() - t0));
@@ -376,6 +455,38 @@ async function createSttPipeline(cleanBackend, plan, threads, opts = {}) {
 
   // Hard invariant: CPU WASM MUST strictly reject q4 / q4f16
   assertCpuSafeDtype(device, dtype);
+
+  // Parakeet-TDT-0.6B-v2 ONNX Runtime Web dispatch (WebGPU/WASM encoder + WASM TDT decoder)
+  if (modelId === PARAKEET_MODEL_ID) {
+    const ortDir = resolveOrtDir(opts.ortDir || lastOrtDir);
+    const engine = new ParakeetTdtEngine({
+      sessionFactory: opts.parakeetSessionFactory,
+      modelLoader: opts.parakeetModelLoader,
+      nowFn: opts.nowFn,
+      lowConfidenceThreshold: opts.lowConfidenceThreshold,
+      webgpuSpeedGuardMaxMs: opts.webgpuSpeedGuardMaxMs ?? opts.webgpuSanityMaxMs,
+    });
+    const initRes = await engine.init(cleanBackend, {
+      device,
+      variantKey: plan.variantKey,
+      ortDir,
+      numThreads: threads,
+      budgetMB: opts.budgetMB ?? lastBudgetMB,
+      pinnedModelIds: Array.isArray(opts.pinnedModelIds) ? opts.pinnedModelIds : lastPinnedModelIds,
+      skipCache: Boolean(opts.ensureCachedFn),
+      onProgress: opts.onProgress,
+      webgpuSpeedGuardMaxMs: opts.webgpuSpeedGuardMaxMs ?? opts.webgpuSanityMaxMs,
+    });
+    if (initRes?.warmupMs !== undefined) {
+      lastWebGpuProbeMs = initRes.warmupMs;
+    }
+    return {
+      isParakeet: true,
+      engine,
+      model: { config: { model_type: 'parakeet-tdt' } },
+      dispose: () => engine.dispose(),
+    };
+  }
 
   // Enforce strict offline / intranet-only execution with custom OPFS/CacheStorage cache
   env.allowRemoteModels = false;
@@ -787,7 +898,7 @@ export function buildWhisperPromptDecoderIds(pipe, promptText, modelId = activeM
       .encode(clean, { add_special_tokens: false })
       .map(Number)
       .filter((n) => Number.isInteger(n) && n >= 0 && n < eosTokenId)
-      .slice(0, 150);
+      .slice(0, WHISPER_MAX_PROMPT_TOKENS);
 
     if (promptTokens.length === 0) return null;
 
@@ -840,9 +951,24 @@ async function runWithTemperatureFallback(decodeFn) {
 }
 
 async function decodeSegment(pipe, seg, basePrompt = '', opts = {}) {
+  // Branch 0: Parakeet-TDT-0.6B-v2 (native punctuation, timestamps & word confidence)
+  if (pipe?.isParakeet && pipe?.engine) {
+    const res = await pipe.engine.transcribe(seg, {
+      lowConfidenceThreshold: opts.lowConfidenceThreshold,
+      timeOffsetMs: opts.timeOffsetMs || 0,
+    });
+    return {
+      text: String(res?.text || ''),
+      usedPromptBias: false,
+      words: Array.isArray(res?.words) ? res.words : [],
+      lowConfidenceWords: Array.isArray(res?.lowConfidenceWords) ? res.lowConfidenceWords : [],
+    };
+  }
+
   const segSec = seg.length / 16000;
   const modelType = String(pipe?.model?.config?.model_type || '').toLowerCase();
   const maxTargetPositions = resolveMaxTargetPositions(pipe, activeModelId);
+  const isMultilingual = isMultilingualWhisperModel(pipe, activeModelId);
 
   // Branch 1: Moonshine (no <|startofprev|>, explicit max_new_tokens >= 16 override for <1s clips)
   if (modelType === 'moonshine') {
@@ -866,13 +992,21 @@ async function decodeSegment(pipe, seg, basePrompt = '', opts = {}) {
   const requestedMaxNewTokens = Math.min(220, Math.max(64, Math.ceil(segSec * 12)));
 
   let effectivePrompt = '';
-  if (canPromptBias && !opts.skipPrompt && (basePrompt || rollingTailText)) {
+  const hasFormulary = Array.isArray(opts.formularyPromptTerms) && opts.formularyPromptTerms.length > 0;
+  if (canPromptBias && !opts.skipPrompt && (basePrompt || hasFormulary || rollingTailText)) {
     const tokenizerEncodeFn =
       typeof pipe?.tokenizer?.encode === 'function'
         ? (t) => pipe.tokenizer.encode(t, { add_special_tokens: false })
         : undefined;
-    effectivePrompt = buildRollingContextPrompt(basePrompt, rollingTailText, {
-      maxTotalTokens: 150,
+    const enrichedBase = hasFormulary
+      ? mergeFormularyPromptTerms(basePrompt, opts.formularyPromptTerms, {
+          maxTerms: MAX_FORMULARY_PROMPT_TERMS,
+          maxTotalTokens: 160,
+          tokenizerEncodeFn,
+        })
+      : basePrompt;
+    effectivePrompt = buildRollingContextPrompt(enrichedBase, rollingTailText, {
+      maxTotalTokens: hasFormulary ? WHISPER_MAX_PROMPT_TOKENS : 150,
       tokenizerEncodeFn,
     });
   }
@@ -926,9 +1060,9 @@ async function decodeSegment(pipe, seg, basePrompt = '', opts = {}) {
   }
 
   // Branch 3: Whisper without prompt bias (distil-medium.en, distil-small.en, or empty prompt)
+  // ALWAYS lock multilingual Whisper (whisper-small, whisper-large-v3-turbo) to English transcription!
   const clampedMaxNewTokens = Math.min(requestedMaxNewTokens, Math.max(16, maxTargetPositions - 4));
-  const genCfg = pipe?.model?.generation_config;
-  const initTokensLen = Boolean(genCfg?.is_multilingual || genCfg?.lang_to_id) ? 4 : 2;
+  const initTokensLen = isMultilingual ? 4 : 2;
 
   const text = await runWithTemperatureFallback(async (temperature) => {
     const logitsProcessor = new LogitsProcessorList();
@@ -942,6 +1076,7 @@ async function decodeSegment(pipe, seg, basePrompt = '', opts = {}) {
     const output = await pipe(seg, {
       max_new_tokens: clampedMaxNewTokens,
       return_timestamps: false,
+      ...(isMultilingual ? { language: 'english', task: 'transcribe' } : {}),
       no_repeat_ngram_size: 0,
       repetition_penalty: 1.0,
       logits_processor: logitsProcessor,
@@ -1078,6 +1213,14 @@ export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrPro
       budgetMB: opts.budgetMB,
       ortDir: opts.ortDir,
       customCache: opts.customCache,
+      ...(opts.pipelineFactory ? { pipelineFactory: opts.pipelineFactory } : {}),
+      ...(opts.parakeetSessionFactory ? { parakeetSessionFactory: opts.parakeetSessionFactory } : {}),
+      ...(opts.parakeetModelLoader ? { parakeetModelLoader: opts.parakeetModelLoader } : {}),
+      ...(opts.nowFn ? { nowFn: opts.nowFn } : {}),
+      ...(opts.webgpuSpeedGuardMaxMs !== undefined
+        ? { webgpuSpeedGuardMaxMs: opts.webgpuSpeedGuardMaxMs }
+        : {}),
+      ...(opts.webgpuSanityMaxMs !== undefined ? { webgpuSanityMaxMs: opts.webgpuSanityMaxMs } : {}),
       ...(opts.ensureCachedFn !== undefined ? { ensureCachedFn: opts.ensureCachedFn } : {}),
       ...(Array.isArray(opts.pinnedModelIds) ? { pinnedModelIds: opts.pinnedModelIds } : {}),
       onProgress: opts.onProgress,
@@ -1111,7 +1254,10 @@ export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrPro
     const basePrompt = opts.skipPrompt ? '' : String(opts.initialPrompt || '').trim();
     const segments = segmentAudioBySilence(audio, 10, 18, 22, 150);
     const parts = [];
+    const collectedWords = [];
+    const collectedLowConfWords = [];
     let usedPromptBias = false;
+    let segTimeOffsetMs = 0;
 
     for (const seg of segments) {
       if (seg.length < 800) continue;
@@ -1121,7 +1267,10 @@ export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrPro
         if (webgpuDeviceLost && activeDevice === 'webgpu') {
           throw new Error('WebGPU device lost before decode');
         }
-        decoded = await decodeSegment(pipe, seg, basePrompt, opts);
+        decoded = await decodeSegment(pipe, seg, basePrompt, {
+          ...opts,
+          timeOffsetMs: segTimeOffsetMs,
+        });
       } catch (err) {
         if (activeDevice === 'webgpu' || webgpuDeviceLost) {
           console.warn(
@@ -1146,12 +1295,16 @@ export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrPro
             ...initOpts,
             forceWasmFallback: true,
           });
-          decoded = await decodeSegment(pipe, seg, basePrompt, opts);
+          decoded = await decodeSegment(pipe, seg, basePrompt, {
+            ...opts,
+            timeOffsetMs: segTimeOffsetMs,
+          });
         } else {
           throw err;
         }
       }
 
+      segTimeOffsetMs += Math.round((seg.length / 16000) * 1000);
       if (decoded.usedPromptBias) usedPromptBias = true;
 
       let rawDecodedText = String(decoded.text || '');
@@ -1190,6 +1343,20 @@ export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrPro
       }
 
       if (chunkText) {
+        if (Array.isArray(decoded.words) && decoded.words.length > 0) {
+          const baseIdx = collectedWords.length;
+          for (const w of decoded.words) {
+            collectedWords.push(w);
+          }
+          if (Array.isArray(decoded.lowConfidenceWords)) {
+            for (const lc of decoded.lowConfidenceWords) {
+              collectedLowConfWords.push({
+                ...lc,
+                index: baseIdx + Number(lc.index || 0),
+              });
+            }
+          }
+        }
         parts.push(chunkText);
         if (!opts.skipPrompt && !isPoisonedPromptOutput) {
           appendRollingTail(chunkText);
@@ -1206,7 +1373,11 @@ export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrPro
       latencyMs,
       durationSec,
       segmentsDecoded: segments.length,
-      engine: activeModelId ? `${activeModelId.split('/').pop()}-${activeDevice}` : '',
+      engine: activeModelId === PARAKEET_MODEL_ID
+        ? 'parakeet-tdt'
+        : activeModelId
+          ? `${activeModelId.split('/').pop()}-${activeDevice}`
+          : '',
       modelId: activeModelId,
       variantKey: activeVariantKey,
       runtimeBackend: activeDevice,
@@ -1215,6 +1386,8 @@ export function transcribeAudioInBrowser(float32Pcm16k, backendUrl, optionsOrPro
       sttThreads: activeThreads,
       crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
       usedPromptBias,
+      ...(collectedWords.length > 0 ? { words: collectedWords } : {}),
+      ...(collectedLowConfWords.length > 0 ? { lowConfidenceWords: collectedLowConfWords } : {}),
     };
   };
 
