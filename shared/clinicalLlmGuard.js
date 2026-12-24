@@ -116,6 +116,29 @@ export const NEGATION_AND_POLARITY_TOKENS = F([
   'malignant',
   'present',
   'positive',
+  'febrile',
+  'afebrile',
+  'symptomatic',
+  'asymptomatic',
+  'remarkable',
+  'unremarkable',
+  'tender',
+  'nontender',
+  'icteric',
+  'anicteric',
+  'cyanotic',
+  'acyanotic',
+  'reactive',
+  'nonreactive',
+  'unreactive',
+  'palpable',
+  'nonpalpable',
+  'impalpable',
+  'displaced',
+  'nondisplaced',
+  'undisplaced',
+  'stable',
+  'unstable',
 ]);
 
 const NEGATION_POLARITY_SET = new Set(NEGATION_AND_POLARITY_TOKENS);
@@ -154,9 +177,12 @@ const SPOKEN_NUMBER_WORDS = F({
   eighty: '80',
   ninety: '90',
   hundred: '100',
+  thousand: '1000',
+  half: '0.5',
+  quarter: '0.25',
 });
 
-// Strict canonical mapping for dosage, measurement & frequency units (never collapses distinct units!)
+// Strict canonical mapping for dosage, measurement & frequency units (never collapses distinct units or schedules!)
 const UNIT_CANONICAL_MAP = F({
   mg: 'mg',
   milligram: 'mg',
@@ -208,6 +234,28 @@ const UNIT_CANONICAL_MAP = F({
   hs: 'hs',
   prn: 'prn',
   stat: 'stat',
+  // Dosing frequency adverbs & interval schedules (e.g. Methotrexate weekly vs daily!)
+  once: 'once',
+  twice: 'twice',
+  thrice: 'thrice',
+  daily: 'daily',
+  nightly: 'nightly',
+  hourly: 'hourly',
+  weekly: 'weekly',
+  biweekly: 'biweekly',
+  fortnightly: 'fortnightly',
+  monthly: 'monthly',
+  alternate: 'alternate',
+  qod: 'qod',
+  qhs: 'qhs',
+  qam: 'qam',
+  qpm: 'qpm',
+  q2h: 'q2h',
+  q4h: 'q4h',
+  q6h: 'q6h',
+  q8h: 'q8h',
+  q12h: 'q12h',
+  q24h: 'q24h',
 });
 
 // Units that may attach directly to numbers (e.g. "500mg", "98%", "120/80mmHg", "20IU", "5ml")
@@ -383,13 +431,23 @@ function extractDosageUnits(text) {
     .replace(/\/min\b/gi, ' bpm ')
     .toLowerCase();
 
-  const rawTokens = separated.match(/%|[a-zµ]+/g) || [];
+  const rawTokens = separated.match(/%|q\d+h|[a-zµ]+/g) || [];
   for (const tok of rawTokens) {
     if (Object.prototype.hasOwnProperty.call(UNIT_CANONICAL_MAP, tok)) {
       units.push(UNIT_CANONICAL_MAP[tok]);
     }
   }
   return units;
+}
+
+function extractSpokenNumberTokens(tokens) {
+  const out = [];
+  for (const t of tokens) {
+    if (Object.prototype.hasOwnProperty.call(SPOKEN_NUMBER_WORDS, t)) {
+      out.push(t);
+    }
+  }
+  return out;
 }
 
 function arraysEqual(a, b) {
@@ -409,15 +467,20 @@ function countTokenMultiset(tokens, filterSet) {
   return counts;
 }
 
-function mapsEqual(a, b) {
-  if (a.size !== b.size) return false;
-  for (const [k, v] of a.entries()) {
-    if (b.get(k) !== v) return false;
-  }
-  return true;
-}
-
 function hasLasaSwap(origTokens, candTokens, lasaLookup) {
+  // 1. Ordered LASA sequence check: catches same-sentence LASA swaps
+  //    (e.g. "Prednisone 10 mg, Prednisolone 5 mg" -> "Prednisolone 10 mg, Prednisone 5 mg")
+  const origLasaSeq = origTokens.filter((t) => lasaLookup.has(t));
+  const candLasaSeq = candTokens.filter((t) => lasaLookup.has(t));
+  if (origLasaSeq.length === candLasaSeq.length) {
+    for (let i = 0; i < origLasaSeq.length; i++) {
+      if (origLasaSeq[i] !== candLasaSeq[i] && lasaLookup.get(origLasaSeq[i])?.has(candLasaSeq[i])) {
+        return true;
+      }
+    }
+  }
+
+  // 2. Multiset count diff check
   const origCounts = countTokenMultiset(origTokens, null);
   const candCounts = countTokenMultiset(candTokens, null);
 
@@ -435,7 +498,7 @@ function hasLasaSwap(origTokens, candTokens, lasaLookup) {
     }
   }
 
-  // Also guard against de-hyphenated compound LASA forms (e.g. "hyper-tension" -> "hypo-tension")
+  // 3. Also guard against de-hyphenated compound LASA forms (e.g. "hyper-tension" -> "hypo-tension")
   const origSet = new Set(origTokens);
   const candSet = new Set(candTokens);
   for (const ot of origSet) {
@@ -524,13 +587,26 @@ export function validateClinicalLlmRewrite(originalText, candidateText, opts = {
     return { accepted: true, text: cand, reason: null, metrics };
   }
 
+  const origSafetyTokens = tokenizeSafetyWords(orig);
+  const candSafetyTokens = tokenizeSafetyWords(cand);
+
   // 1. Numeric, Dosage & Frequency Invariant
+  const allowSpokenNum = Boolean(opts.allowSpokenNumberNormalization);
   const origNum = extractNumbersAndRatios(orig, {
-    allowSpokenNumberNormalization: Boolean(opts.allowSpokenNumberNormalization),
+    allowSpokenNumberNormalization: allowSpokenNum,
   });
-  const candNum = extractNumbersAndRatios(cand, { allowSpokenNumberNormalization: false });
+  const candNum = extractNumbersAndRatios(cand, {
+    allowSpokenNumberNormalization: allowSpokenNum,
+  });
   if (!arraysEqual(origNum.ratios, candNum.ratios) || !arraysEqual(origNum.numbers, candNum.numbers)) {
     return reject('NUMERIC_OR_DOSAGE_MUTATION');
+  }
+  if (!allowSpokenNum) {
+    const origSpoken = extractSpokenNumberTokens(origSafetyTokens);
+    const candSpoken = extractSpokenNumberTokens(candSafetyTokens);
+    if (!arraysEqual(origSpoken, candSpoken)) {
+      return reject('NUMERIC_OR_DOSAGE_MUTATION');
+    }
   }
 
   const origUnits = extractDosageUnits(orig);
@@ -539,9 +615,6 @@ export function validateClinicalLlmRewrite(originalText, candidateText, opts = {
     return reject('NUMERIC_OR_DOSAGE_MUTATION');
   }
 
-  const origSafetyTokens = tokenizeSafetyWords(orig);
-  const candSafetyTokens = tokenizeSafetyWords(cand);
-
   // 2. Negation & Polarity Invariant
   const origNegSeq = origSafetyTokens.filter((t) => NEGATION_POLARITY_SET.has(t));
   const candNegSeq = candSafetyTokens.filter((t) => NEGATION_POLARITY_SET.has(t));
@@ -549,10 +622,10 @@ export function validateClinicalLlmRewrite(originalText, candidateText, opts = {
     return reject('NEGATION_OR_POLARITY_MUTATION');
   }
 
-  // 3. Laterality & Anatomical Contrast Invariant
-  const origLatCounts = countTokenMultiset(origSafetyTokens, LATERALITY_TERM_SET);
-  const candLatCounts = countTokenMultiset(candSafetyTokens, LATERALITY_TERM_SET);
-  if (!mapsEqual(origLatCounts, candLatCounts)) {
+  // 3. Laterality & Anatomical Contrast Invariant (strict ordered sequence!)
+  const origLatSeq = origSafetyTokens.filter((t) => LATERALITY_TERM_SET.has(t));
+  const candLatSeq = candSafetyTokens.filter((t) => LATERALITY_TERM_SET.has(t));
+  if (!arraysEqual(origLatSeq, candLatSeq)) {
     return reject('LATERALITY_OR_ANATOMY_MUTATION');
   }
 

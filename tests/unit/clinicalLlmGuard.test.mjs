@@ -28,6 +28,18 @@ describe('Clinical Mini-LLM Rewrite Safety Guard — Adversarial Red-Team Matrix
       ['Syrup Ascoril 5 ml TDS.', 'Syrup Ascoril 5 mg TDS.'],
       ['Take Dolo 650 mg for 3 days.', 'Take Dolo for 3 days.'],
       ['Pulse 84 bpm regular.', 'Pulse 84 mmHg regular.'],
+      // Spoken number mutations (red-team bypass #1)
+      ['Give two puffs SOS.', 'Give ten puffs SOS.'],
+      ['Take one tablet daily.', 'Take five tablets daily.'],
+      ['Take half tablet at night.', 'Take quarter tablet at night.'],
+      // Frequency adverb & schedule mutations (red-team bypass #2)
+      ['Start Foracort 200 rotacaps twice daily.', 'Start Foracort 200 rotacaps once daily.'],
+      ['Take Tab Methotrexate 7.5 mg weekly.', 'Take Tab Methotrexate 7.5 mg daily.'],
+      ['Apply drops thrice daily.', 'Apply drops twice daily.'],
+      ['Take Tab Paracetamol 500 mg q6h.', 'Take Tab Paracetamol 500 mg q12h.'],
+      ['Continue alternate day dosing.', 'Continue daily dosing.'],
+      ['Give Tab Atorva 20 mg nightly.', 'Give Tab Atorva 20 mg hourly.'],
+      ['Administer vitamin B12 injection monthly.', 'Administer vitamin B12 injection weekly.'],
     ];
 
     for (const [orig, cand] of cases) {
@@ -37,7 +49,7 @@ describe('Clinical Mini-LLM Rewrite Safety Guard — Adversarial Red-Team Matrix
       assert.equal(res.text, orig);
     }
 
-    // Opt-in spoken number normalization allowed ONLY when explicitly requested and value matches
+    // Opt-in spoken number normalization allowed ONLY when explicitly requested and numeric value matches
     const spokenBlockedByDefault = validateClinicalLlmRewrite(
       'Take two puffs for ten days.',
       'Take 2 puffs for 10 days.'
@@ -51,6 +63,24 @@ describe('Clinical Mini-LLM Rewrite Safety Guard — Adversarial Red-Team Matrix
     );
     assert.equal(spokenAllowedWhenOptedIn.accepted, true);
     assert.equal(spokenAllowedWhenOptedIn.text, 'Take 2 puffs for 10 days.');
+
+    // Punctuation-only edit preserving spoken numbers MUST pass when allowSpokenNumberNormalization: true
+    const spokenUnchangedWhenOptedIn = validateClinicalLlmRewrite(
+      'Give two puffs',
+      'Give two puffs.',
+      { allowSpokenNumberNormalization: true }
+    );
+    assert.equal(spokenUnchangedWhenOptedIn.accepted, true);
+    assert.equal(spokenUnchangedWhenOptedIn.text, 'Give two puffs.');
+
+    // Spoken number mutation MUST STILL be blocked when allowSpokenNumberNormalization: true
+    const spokenMutatedWhenOptedIn = validateClinicalLlmRewrite(
+      'Give two puffs SOS.',
+      'Give ten puffs SOS.',
+      { allowSpokenNumberNormalization: true }
+    );
+    assert.equal(spokenMutatedWhenOptedIn.accepted, false);
+    assert.equal(spokenMutatedWhenOptedIn.reason, 'NUMERIC_OR_DOSAGE_MUTATION');
   });
 
   it('Invariant 2 (Negation & Polarity): blocks adding, dropping, or flipping any negation or polarity term', () => {
@@ -66,6 +96,13 @@ describe('Clinical Mini-LLM Rewrite Safety Guard — Adversarial Red-Team Matrix
       ['Patient without fever today.', 'Patient with fever today.'],
       ['No known drug allergies, none reported.', 'Known drug allergies reported.'],
       ['Patient is not diabetic.', 'Patient is diabetic.'],
+      // Clinical polarity antonyms (red-team bypass #4)
+      ['Patient is febrile with cough.', 'Patient is afebrile with cough.'],
+      ['Patient is symptomatic on exertion.', 'Patient is asymptomatic on exertion.'],
+      ['Chest exam remarkable for wheeze.', 'Chest exam unremarkable for wheeze.'],
+      ['Abdomen is tender in epigastrium.', 'Abdomen is nontender in epigastrium.'],
+      ['Sclera icteric on inspection.', 'Sclera anicteric on inspection.'],
+      ['Lips cyanotic at rest.', 'Lips acyanotic at rest.'],
     ];
 
     for (const [orig, cand] of cases) {
@@ -87,6 +124,9 @@ describe('Clinical Mini-LLM Rewrite Safety Guard — Adversarial Red-Team Matrix
       ['Proximal humerus fracture.', 'Distal humerus fracture.'],
       ['Systolic murmur graded 2/6.', 'Diastolic murmur graded 2/6.'],
       ['Acute bronchitis with wheeze.', 'Chronic bronchitis with wheeze.'],
+      // Same-sentence laterality swaps (red-team bypass #3)
+      ['Right lung clear, left lung shows opacity.', 'Left lung clear, right lung shows opacity.'],
+      ['Anterior cortex intact, posterior cortex fractured.', 'Posterior cortex intact, anterior cortex fractured.'],
     ];
 
     for (const [orig, cand] of cases) {
@@ -124,6 +164,14 @@ describe('Clinical Mini-LLM Rewrite Safety Guard — Adversarial Red-Team Matrix
       assert.equal(resBA.accepted, false, `Must BLOCK LASA swap ${b} -> ${a}`);
       assert.equal(resBA.reason, 'LASA_DRUG_SWAP');
     }
+
+    // Same-sentence LASA drug swap (equal multiset counts, inverted order) must also be BLOCKED
+    const sameSentenceSwap = validateClinicalLlmRewrite(
+      'Continue prednisone 10 mg, taper prednisolone 5 mg.',
+      'Continue prednisolone 10 mg, taper prednisone 5 mg.'
+    );
+    assert.equal(sameSentenceSwap.accepted, false);
+    assert.equal(sameSentenceSwap.reason, 'LASA_DRUG_SWAP');
 
     assert.ok(CLINICAL_LLM_LASA_PAIRS.length >= 30);
   });
