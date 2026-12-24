@@ -17,6 +17,13 @@ import {
   isLasaProtected,
   violatesNegationGuard,
 } from '../../shared/terminologyEngine.js';
+import {
+  DEFAULT_VOICE_TEMPLATES,
+  validateVoiceTemplate,
+} from '../../shared/voiceTemplates.js';
+
+export const DEPARTMENT_TEMPLATE_PROFILE_ID = '__department__';
+export const MAX_PERSONAL_TEMPLATES = 100;
 
 export const PROFILE_ID_RE = /^[a-z0-9._-]{2,48}$/;
 export const PIN_RE = /^\d{4}$/;
@@ -1216,5 +1223,406 @@ export function patchDoctorProfileAdmin(db, profileIdRaw, body = {}, actorOpts =
     ok: true,
     status: 200,
     profile: mapProfileRow(updated, countRow?.c || 0, true),
+  };
+}
+
+// ============================================================================
+// Voice Templates & Dot-Macros (Department + Roaming Personal Templates)
+// ============================================================================
+
+function mapTemplateRow(row) {
+  return {
+    id: String(row.id),
+    macro: String(row.macro),
+    trigger: String(row.trigger_phrase),
+    title: String(row.title || row.trigger_phrase),
+    specialty: String(row.specialty || 'general-medicine'),
+    text: String(row.content),
+    scope: row.scope === 'department' ? 'department' : 'personal',
+    builtin: false,
+    updatedAt: normalizeUtcTimestamp(row.updated_at),
+  };
+}
+
+export function loadDepartmentVoiceTemplates(db) {
+  const byMacro = new Map();
+  for (const tpl of DEFAULT_VOICE_TEMPLATES) {
+    byMacro.set(tpl.macro, {
+      id: tpl.id,
+      macro: tpl.macro,
+      trigger: tpl.trigger,
+      title: tpl.title,
+      specialty: tpl.specialty,
+      text: tpl.text,
+      scope: 'department',
+      builtin: true,
+      updatedAt: null,
+    });
+  }
+
+  try {
+    const rows = db
+      .prepare(
+        `SELECT id, macro, trigger_phrase, title, specialty, content, scope, updated_at
+         FROM doctor_voice_templates
+         WHERE profile_id = ? AND scope = 'department'
+         ORDER BY macro ASC`
+      )
+      .all(DEPARTMENT_TEMPLATE_PROFILE_ID);
+    for (const row of rows) {
+      const mapped = mapTemplateRow(row);
+      byMacro.set(mapped.macro, mapped);
+    }
+  } catch {
+    // Fallback gracefully if table missing
+  }
+
+  return Array.from(byMacro.values()).sort((a, b) => a.macro.localeCompare(b.macro));
+}
+
+function loadPersonalVoiceTemplates(db, profileId) {
+  const rows = db
+    .prepare(
+      `SELECT id, macro, trigger_phrase, title, specialty, content, scope, updated_at
+       FROM doctor_voice_templates
+       WHERE profile_id = ? AND scope = 'personal'
+       ORDER BY macro ASC`
+    )
+    .all(profileId);
+  return rows.map(mapTemplateRow);
+}
+
+function mergeDepartmentAndPersonalTemplates(deptTemplates, personalTemplates) {
+  const byMacro = new Map();
+  for (const t of deptTemplates) byMacro.set(t.macro, t);
+  for (const t of personalTemplates) byMacro.set(t.macro, t);
+  return Array.from(byMacro.values()).sort((a, b) => a.macro.localeCompare(b.macro));
+}
+
+export function computeTemplatesEtag(profileId, templates) {
+  const hash = crypto
+    .createHash('sha256')
+    .update(JSON.stringify(templates.map((t) => [t.id, t.macro, t.trigger, t.text, t.scope])))
+    .digest('hex')
+    .slice(0, 16);
+  return `"oosai-tpl-${profileId}-${hash}"`;
+}
+
+export function getDoctorProfileTemplates(db, config, profileIdRaw, profileToken, auth) {
+  const access = authorizeProfileAccess(db, config, profileIdRaw, profileToken, auth);
+  if (!access.ok) return access;
+
+  const { profile } = access;
+  const deptTemplates = loadDepartmentVoiceTemplates(db);
+  const personalTemplates = loadPersonalVoiceTemplates(db, profile.profile_id);
+  const templates = mergeDepartmentAndPersonalTemplates(deptTemplates, personalTemplates);
+  const etag = computeTemplatesEtag(profile.profile_id, templates);
+
+  return {
+    ok: true,
+    status: 200,
+    etag,
+    body: {
+      profileId: profile.profile_id,
+      etag,
+      departmentCount: deptTemplates.length,
+      personalCount: personalTemplates.length,
+      templates,
+    },
+  };
+}
+
+export function upsertDoctorProfileTemplate(db, config, profileIdRaw, profileToken, body = {}, auth, ipAddress) {
+  const access = authorizeProfileAccess(db, config, profileIdRaw, profileToken, auth);
+  if (!access.ok) return access;
+
+  const { profile } = access;
+  const checked = validateVoiceTemplate({ ...body, scope: 'personal' });
+  if (!checked.ok) {
+    return { ok: false, status: 400, code: checked.code, error: checked.error };
+  }
+
+  const tpl = checked.template;
+  const nowIso = new Date().toISOString();
+  let savedId = '';
+
+  try {
+    withImmediateTx(db, () => {
+      const existingByMacro = db
+        .prepare("SELECT id FROM doctor_voice_templates WHERE profile_id = ? AND macro = ? AND scope = 'personal'")
+        .get(profile.profile_id, tpl.macro);
+
+      if (!existingByMacro) {
+        const countRow = db
+          .prepare("SELECT COUNT(*) AS c FROM doctor_voice_templates WHERE profile_id = ? AND scope = 'personal'")
+          .get(profile.profile_id);
+        if (Number(countRow?.c || 0) >= MAX_PERSONAL_TEMPLATES) {
+          const err = new Error(`Cannot exceed ${MAX_PERSONAL_TEMPLATES} personal voice templates per profile`);
+          err.code = 'MAX_TEMPLATES_EXCEEDED';
+          throw err;
+        }
+      }
+
+      savedId =
+        existingByMacro?.id ||
+        `pers-${profile.profile_id}-${tpl.macro.slice(1)}-${crypto.randomBytes(4).toString('hex')}`;
+
+      db.prepare(`
+        INSERT INTO doctor_voice_templates
+          (id, profile_id, scope, macro, trigger_phrase, title, specialty, content, updated_at)
+        VALUES (?, ?, 'personal', ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(profile_id, macro) DO UPDATE SET
+          trigger_phrase = excluded.trigger_phrase,
+          title = excluded.title,
+          specialty = excluded.specialty,
+          content = excluded.content,
+          updated_at = excluded.updated_at
+      `).run(
+        savedId,
+        profile.profile_id,
+        tpl.macro,
+        tpl.trigger,
+        tpl.title,
+        tpl.specialty,
+        tpl.text,
+        nowIso
+      );
+
+      const finalRow = db
+        .prepare("SELECT id FROM doctor_voice_templates WHERE profile_id = ? AND macro = ?")
+        .get(profile.profile_id, tpl.macro);
+      if (finalRow?.id) savedId = finalRow.id;
+
+      db.prepare('UPDATE doctor_profiles SET last_seen_at = ?, updated_at = ? WHERE profile_id = ?').run(
+        nowIso,
+        nowIso,
+        profile.profile_id
+      );
+
+      writeAuditEvent(db, {
+        eventType: 'VOICE_TEMPLATE_UPDATED',
+        userId: auth?.userId ?? null,
+        username: auth?.sub ?? null,
+        doctorName: profile.display_name,
+        deviceId: auth?.deviceId ?? null,
+        workstationName: auth?.workstationName ?? null,
+        browserFamily: auth?.browserFamily ?? null,
+        ipAddress,
+        metadata: {
+          profileId: profile.profile_id,
+          scope: 'personal',
+          action: existingByMacro ? 'update' : 'create',
+        },
+      });
+    });
+  } catch (err) {
+    if (err.code === 'MAX_TEMPLATES_EXCEEDED') {
+      return { ok: false, status: 400, code: err.code, error: err.message };
+    }
+    throw err;
+  }
+
+  const deptTemplates = loadDepartmentVoiceTemplates(db);
+  const personalTemplates = loadPersonalVoiceTemplates(db, profile.profile_id);
+  const templates = mergeDepartmentAndPersonalTemplates(deptTemplates, personalTemplates);
+  const etag = computeTemplatesEtag(profile.profile_id, templates);
+  const savedTemplate = personalTemplates.find((t) => t.id === savedId) || { ...tpl, id: savedId, scope: 'personal' };
+
+  return {
+    ok: true,
+    status: 200,
+    etag,
+    body: {
+      ok: true,
+      profileId: profile.profile_id,
+      etag,
+      template: savedTemplate,
+      templates,
+    },
+  };
+}
+
+export function deleteDoctorProfileTemplate(db, config, profileIdRaw, templateIdRaw, profileToken, auth, ipAddress) {
+  const access = authorizeProfileAccess(db, config, profileIdRaw, profileToken, auth);
+  if (!access.ok) return access;
+
+  const { profile } = access;
+  const templateId = String(templateIdRaw || '').trim();
+  if (!templateId || templateId.length > 128) {
+    return { ok: false, status: 400, code: 'INVALID_TEMPLATE_ID', error: 'Invalid templateId' };
+  }
+
+  let deleted = false;
+  withImmediateTx(db, () => {
+    const info = db
+      .prepare("DELETE FROM doctor_voice_templates WHERE id = ? AND profile_id = ? AND scope = 'personal'")
+      .run(templateId, profile.profile_id);
+    if (Number(info.changes || 0) > 0) {
+      deleted = true;
+      writeAuditEvent(db, {
+        eventType: 'VOICE_TEMPLATE_UPDATED',
+        userId: auth?.userId ?? null,
+        username: auth?.sub ?? null,
+        doctorName: profile.display_name,
+        deviceId: auth?.deviceId ?? null,
+        workstationName: auth?.workstationName ?? null,
+        browserFamily: auth?.browserFamily ?? null,
+        ipAddress,
+        metadata: {
+          profileId: profile.profile_id,
+          scope: 'personal',
+          action: 'delete',
+        },
+      });
+    }
+  });
+
+  if (!deleted) {
+    return {
+      ok: false,
+      status: 404,
+      code: 'TEMPLATE_NOT_FOUND',
+      error: `Personal template "${templateId}" not found`,
+    };
+  }
+
+  const deptTemplates = loadDepartmentVoiceTemplates(db);
+  const personalTemplates = loadPersonalVoiceTemplates(db, profile.profile_id);
+  const templates = mergeDepartmentAndPersonalTemplates(deptTemplates, personalTemplates);
+  const etag = computeTemplatesEtag(profile.profile_id, templates);
+
+  return {
+    ok: true,
+    status: 200,
+    etag,
+    body: {
+      ok: true,
+      profileId: profile.profile_id,
+      deletedTemplateId: templateId,
+      etag,
+      templates,
+    },
+  };
+}
+
+export function listDepartmentTemplatesAdmin(db) {
+  const templates = loadDepartmentVoiceTemplates(db);
+  const builtinCount = templates.filter((t) => t.builtin).length;
+  const customCount = templates.length - builtinCount;
+  return {
+    templates,
+    builtinCount,
+    customCount,
+  };
+}
+
+export function upsertDepartmentTemplateAdmin(db, body = {}, actorOpts = {}) {
+  const checked = validateVoiceTemplate({ ...body, scope: 'department' });
+  if (!checked.ok) {
+    return { ok: false, status: 400, code: checked.code, error: checked.error };
+  }
+  const tpl = checked.template;
+  const nowIso = new Date().toISOString();
+  const actor = actorOpts.actor || 'admin';
+  let savedId = '';
+
+  withImmediateTx(db, () => {
+    const existing = db
+      .prepare("SELECT id FROM doctor_voice_templates WHERE profile_id = ? AND macro = ? AND scope = 'department'")
+      .get(DEPARTMENT_TEMPLATE_PROFILE_ID, tpl.macro);
+
+    savedId = existing?.id || `dept-custom-${tpl.macro.slice(1)}-${crypto.randomBytes(4).toString('hex')}`;
+    db.prepare(`
+      INSERT INTO doctor_voice_templates
+        (id, profile_id, scope, macro, trigger_phrase, title, specialty, content, updated_at)
+      VALUES (?, ?, 'department', ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(profile_id, macro) DO UPDATE SET
+        trigger_phrase = excluded.trigger_phrase,
+        title = excluded.title,
+        specialty = excluded.specialty,
+        content = excluded.content,
+        updated_at = excluded.updated_at
+    `).run(
+      savedId,
+      DEPARTMENT_TEMPLATE_PROFILE_ID,
+      tpl.macro,
+      tpl.trigger,
+      tpl.title,
+      tpl.specialty,
+      tpl.text,
+      nowIso
+    );
+
+    writeAuditEvent(db, {
+      eventType: 'VOICE_TEMPLATE_UPDATED',
+      userId: actorOpts.actorUserId ?? null,
+      username: actor,
+      doctorName: actorOpts.actorName || actor,
+      deviceId: actorOpts.deviceId ?? null,
+      workstationName: actorOpts.workstationName ?? null,
+      browserFamily: actorOpts.browserFamily ?? null,
+      ipAddress: actorOpts.ipAddress ?? null,
+      metadata: {
+        scope: 'department',
+        action: existing ? 'update' : 'create',
+      },
+    });
+  });
+
+  const all = loadDepartmentVoiceTemplates(db);
+  const template = all.find((t) => t.macro === tpl.macro) || { ...tpl, id: savedId };
+  return {
+    ok: true,
+    status: 200,
+    template,
+    templates: all,
+  };
+}
+
+export function deleteDepartmentTemplateAdmin(db, templateIdRaw, actorOpts = {}) {
+  const templateId = String(templateIdRaw || '').trim();
+  if (!templateId || templateId.length > 128) {
+    return { ok: false, status: 400, code: 'INVALID_TEMPLATE_ID', error: 'Invalid templateId' };
+  }
+  const actor = actorOpts.actor || 'admin';
+  let deleted = false;
+
+  withImmediateTx(db, () => {
+    const info = db
+      .prepare("DELETE FROM doctor_voice_templates WHERE id = ? AND profile_id = ? AND scope = 'department'")
+      .run(templateId, DEPARTMENT_TEMPLATE_PROFILE_ID);
+    if (Number(info.changes || 0) > 0) {
+      deleted = true;
+      writeAuditEvent(db, {
+        eventType: 'VOICE_TEMPLATE_UPDATED',
+        userId: actorOpts.actorUserId ?? null,
+        username: actor,
+        doctorName: actorOpts.actorName || actor,
+        deviceId: actorOpts.deviceId ?? null,
+        workstationName: actorOpts.workstationName ?? null,
+        browserFamily: actorOpts.browserFamily ?? null,
+        ipAddress: actorOpts.ipAddress ?? null,
+        metadata: {
+          scope: 'department',
+          action: 'delete',
+        },
+      });
+    }
+  });
+
+  if (!deleted) {
+    return {
+      ok: false,
+      status: 404,
+      code: 'TEMPLATE_NOT_FOUND',
+      error: `Custom department template "${templateId}" not found (built-in defaults cannot be deleted, only overridden)`,
+    };
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    deletedTemplateId: templateId,
+    templates: loadDepartmentVoiceTemplates(db),
   };
 }

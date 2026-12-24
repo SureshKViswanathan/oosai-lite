@@ -13,6 +13,7 @@
  */
 
 import { phoneticKey } from './catalogMatcher.js';
+import { createFormularyMatcher } from './formularyMatcher.js';
 import {
   DEFAULT_TERM_CORRECTIONS,
   MAX_PERSONAL_PROMPT_TERMS,
@@ -668,6 +669,8 @@ export function buildTerminologyIndex(
     policyTermCorrections = [],
     userTermCorrections = [],
     personalRules = [],
+    formularyMatcher = null,
+    formularyEntries = null,
   } = {}
 ) {
   const mode = TERMINOLOGY_MODES.includes(bundle?.config?.mode) ? bundle.config.mode : 'LOCAL_PACKS';
@@ -876,6 +879,13 @@ export function buildTerminologyIndex(
     exactCanonicalSet.add(term);
   }
 
+  const compiledFormularyMatcher =
+    formularyMatcher && typeof formularyMatcher.matchText === 'function'
+      ? formularyMatcher
+      : Array.isArray(formularyEntries) && formularyEntries.length > 0
+        ? createFormularyMatcher(formularyEntries)
+        : null;
+
   return {
     version: Number(bundle?.version || 0),
     mode,
@@ -894,6 +904,7 @@ export function buildTerminologyIndex(
     exactCanonicalSet,
     deleteMap,
     phoneticMap,
+    formularyMatcher: compiledFormularyMatcher,
   };
 }
 
@@ -985,6 +996,8 @@ export function runTerminologyEngine(rawText, index, options = {}) {
       autoApplied: [],
       suggestions: [],
       lasaProtected: [],
+      formularyApplied: [],
+      formularySuggestions: [],
       appliedCount: 0,
       latencyMs: 0,
     };
@@ -1040,6 +1053,8 @@ export function runTerminologyEngine(rawText, index, options = {}) {
       autoApplied,
       suggestions: [],
       lasaProtected,
+      formularyApplied: [],
+      formularySuggestions: [],
       appliedCount: autoApplied.length,
       latencyMs,
     };
@@ -1248,6 +1263,105 @@ export function runTerminologyEngine(rawText, index, options = {}) {
     }
   }
 
+  // ---- STAGE 1C: Optional Context-Anchor Indian Drug Formulary Matcher ----
+  const formularyApplied = [];
+  const formularySuggestions = [];
+  const activeFormularyMatcher =
+    options.formularyMatcher && typeof options.formularyMatcher.matchText === 'function'
+      ? options.formularyMatcher
+      : effectiveIndex.formularyMatcher && typeof effectiveIndex.formularyMatcher.matchText === 'function'
+        ? effectiveIndex.formularyMatcher
+        : Array.isArray(options.formularyEntries) && options.formularyEntries.length > 0
+          ? createFormularyMatcher(options.formularyEntries)
+          : null;
+
+  if (activeFormularyMatcher) {
+    const fRes = activeFormularyMatcher.matchText(stage1Text, {
+      specialty: options.specialty ?? null,
+      autoApplyThreshold: options.formularyAutoApplyThreshold ?? 0.90,
+      suggestThreshold: options.formularySuggestThreshold ?? 0.76,
+    });
+    if (fRes.applied.length > 0) {
+      // Shift prior Stage 1 offsets using pre-replacement coordinates reconstructed from fRes.applied
+      let cumDelta = 0;
+      const origReps = fRes.applied.map((a) => {
+        const origStart = a.start - cumDelta;
+        const origEnd = origStart + a.from.length;
+        const delta = a.to.length - a.from.length;
+        cumDelta += delta;
+        return { origStart, origEnd, delta };
+      });
+      const shiftFormOffset = (pos) => {
+        let shift = 0;
+        for (let r = 0; r < origReps.length; r++) {
+          if (origReps[r].origEnd <= pos) shift += origReps[r].delta;
+          else break;
+        }
+        return pos + shift;
+      };
+      for (let r = 0; r < stage1ProtectedRanges.length; r++) {
+        stage1ProtectedRanges[r][0] = shiftFormOffset(stage1ProtectedRanges[r][0]);
+        stage1ProtectedRanges[r][1] = shiftFormOffset(stage1ProtectedRanges[r][1]);
+      }
+      for (const a of autoApplied) {
+        if (typeof a.start === 'number' && typeof a.end === 'number') {
+          a.start = shiftFormOffset(a.start);
+          a.end = shiftFormOffset(a.end);
+        }
+      }
+      for (const s of suggestions) {
+        if (typeof s.start === 'number' && typeof s.end === 'number') {
+          s.start = shiftFormOffset(s.start);
+          s.end = shiftFormOffset(s.end);
+        }
+      }
+
+      stage1Text = fRes.text;
+      for (const fa of fRes.applied) {
+        stage1ProtectedRanges.push([fa.start, fa.end]);
+        formularyApplied.push(fa);
+        autoApplied.push({
+          from: fa.from,
+          to: fa.to,
+          confidence: fa.score,
+          stage: 'formulary',
+          packKey: 'indian-formulary-v2',
+          form: fa.form,
+          generic: fa.generic,
+          start: fa.start,
+          end: fa.end,
+        });
+      }
+    }
+
+    for (const fsug of fRes.suggestions) {
+      stage1ProtectedRanges.push([fsug.start, fsug.end]);
+      formularySuggestions.push(fsug);
+      const topCand = fsug.candidates?.[0];
+      if (topCand) {
+        const isLasa = Boolean(topCand.isLasa);
+        if (isLasa) {
+          lasaProtected.push({ from: fsug.from, to: topCand.brand, reason: 'FORMULARY_LASA_GUARD' });
+        }
+        suggestions.push({
+          id: `sug-${suggestions.length + 1}`,
+          from: fsug.from,
+          to: topCand.brand,
+          confidence: topCand.score,
+          stage: 'formulary',
+          lasaFlagged: isLasa,
+          reason: isLasa
+            ? 'ISMP LASA drug pair: review before applying'
+            : 'Indian formulary brand suggestion',
+          packKey: 'indian-formulary-v2',
+          candidates: fsug.candidates,
+          start: fsug.start,
+          end: fsug.end,
+        });
+      }
+    }
+  }
+
   // ---- STAGE 2 + STAGE 3: SymSpell + Metaphone Phonetic Fuzzy Matcher + LASA Guard ----
   if (effectiveIndex.canonicalEntries.length === 0) {
     const latencyMs = +((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0).toFixed(2);
@@ -1260,6 +1374,8 @@ export function runTerminologyEngine(rawText, index, options = {}) {
       autoApplied,
       suggestions,
       lasaProtected,
+      formularyApplied,
+      formularySuggestions,
       appliedCount: autoApplied.length,
       latencyMs,
     };
@@ -1277,6 +1393,8 @@ export function runTerminologyEngine(rawText, index, options = {}) {
       autoApplied,
       suggestions,
       lasaProtected,
+      formularyApplied,
+      formularySuggestions,
       appliedCount: autoApplied.length,
       latencyMs,
     };
@@ -1534,6 +1652,18 @@ export function runTerminologyEngine(rawText, index, options = {}) {
         s.end = shiftOffset(s.end);
       }
     }
+    for (const fa of formularyApplied) {
+      if (typeof fa.start === 'number' && typeof fa.end === 'number') {
+        fa.start = shiftOffset(fa.start);
+        fa.end = shiftOffset(fa.end);
+      }
+    }
+    for (const fsug of formularySuggestions) {
+      if (typeof fsug.start === 'number' && typeof fsug.end === 'number') {
+        fsug.start = shiftOffset(fsug.start);
+        fsug.end = shiftOffset(fsug.end);
+      }
+    }
 
     const parts = [];
     let cursor = 0;
@@ -1570,6 +1700,8 @@ export function runTerminologyEngine(rawText, index, options = {}) {
     autoApplied,
     suggestions,
     lasaProtected,
+    formularyApplied,
+    formularySuggestions,
     appliedCount: autoApplied.length,
     latencyMs,
   };
@@ -1577,6 +1709,7 @@ export function runTerminologyEngine(rawText, index, options = {}) {
 
 /**
  * High-level local transcript refiner supporting roaming per-doctor `personalRules`
+ * and optional v2.0 Indian Drug Formulary matching (`formularyMatcher` / `formularyEntries`)
  * with strict precedence:
  *   Personal Rules > User Local > Managed Policy > Hospital IT Specialty Packs > Built-in Rules
  * while preserving ISMP LASA and clinical negation safety guards across all modes.
@@ -1593,6 +1726,8 @@ export function refineTranscriptLocally(rawText, options = {}) {
       policyTermCorrections: opts.policyTermCorrections || [],
       userTermCorrections: opts.userTermCorrections || [],
       personalRules,
+      formularyMatcher: opts.formularyMatcher || null,
+      formularyEntries: opts.formularyEntries || null,
     });
   }
 
@@ -1603,5 +1738,19 @@ export function refineTranscriptLocally(rawText, options = {}) {
     autoApplyThreshold: opts.autoApplyThreshold,
     suggestThreshold: opts.suggestThreshold,
     extraContextWords: opts.extraContextWords,
+    formularyMatcher: opts.formularyMatcher || null,
+    formularyEntries: opts.formularyEntries || null,
+    specialty: opts.specialty ?? null,
+    formularyAutoApplyThreshold: opts.formularyAutoApplyThreshold,
+    formularySuggestThreshold: opts.formularySuggestThreshold,
   });
+}
+
+export const refineText = refineTranscriptLocally;
+
+export function apply(rawText, indexOrOptions = {}, maybeOptions = {}) {
+  if (indexOrOptions && typeof indexOrOptions === 'object' && 'exactLookup' in indexOrOptions) {
+    return runTerminologyEngine(rawText, indexOrOptions, maybeOptions);
+  }
+  return refineTranscriptLocally(rawText, indexOrOptions);
 }

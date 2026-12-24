@@ -94,7 +94,19 @@ import {
   createDoctorProfileAdmin,
   patchDoctorProfileAdmin,
   setAllowSelfServiceProfiles,
+  getDoctorProfileTemplates,
+  upsertDoctorProfileTemplate,
+  deleteDoctorProfileTemplate,
+  listDepartmentTemplatesAdmin,
+  upsertDepartmentTemplateAdmin,
+  deleteDepartmentTemplateAdmin,
 } from './doctorProfiles.js';
+import {
+  getFormularyPackCached,
+  getFormularyStats,
+  importHospitalFormulary,
+  searchFormulary,
+} from './formularyStore.js';
 import {
   UPDATE_PAGE_CSP,
   compareSemver,
@@ -265,6 +277,36 @@ function sendJson(res, status, data, extraHeaders = {}, corsHeaders = {}, { noSt
     ...extraHeaders,
   });
   res.end(payload);
+}
+
+function readTextBody(req, maxBytes = MAX_PACK_IMPORT_BODY) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    let settled = false;
+    req.on('data', (chunk) => {
+      if (settled) return;
+      total += chunk.length;
+      if (total > maxBytes) {
+        settled = true;
+        req.pause();
+        const kb = Math.round(maxBytes / 1024);
+        reject(Object.assign(new Error(`Request payload exceeds ${kb}KB limit`), { status: 413 }));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (settled) return;
+      settled = true;
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    });
+    req.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
+  });
 }
 
 function readJsonBody(req, maxBytes = MAX_JSON_BODY) {
@@ -556,19 +598,30 @@ export function createBackendServer(configOverrides = {}) {
         return;
       }
 
-      // Parse & scan JSON body for mutating endpoints
+      // Parse & scan JSON/CSV body for mutating endpoints
       let body = {};
       if (method === 'POST' || method === 'PUT' || method === 'PATCH') {
         const isPackImport =
-          method === 'POST' && /^\/api\/v1\/terminology\/packs\/[^/]+\/import$/.test(pathname);
+          method === 'POST' &&
+          (/^\/api\/v1\/terminology\/packs\/[^/]+\/import$/.test(pathname) ||
+            pathname === '/api/v1/formulary/import');
         const bodyLimit =
           pathname === '/api/v1/terminology/refine'
             ? MAX_REFINE_BODY
             : isPackImport
               ? MAX_PACK_IMPORT_BODY
               : MAX_JSON_BODY;
+        const rawCt = String(req.headers['content-type'] || '').toLowerCase();
+        const isRawCsvFormulary =
+          method === 'POST' &&
+          pathname === '/api/v1/formulary/import' &&
+          (rawCt.startsWith('text/csv') || rawCt.startsWith('text/plain'));
         try {
-          body = await readJsonBody(req, bodyLimit);
+          if (isRawCsvFormulary) {
+            body = { csv: await readTextBody(req, bodyLimit) };
+          } else {
+            body = await readJsonBody(req, bodyLimit);
+          }
         } catch (err) {
           const status = err.status || 400;
           const extra = status === 413 ? { Connection: 'close' } : {};
@@ -1280,6 +1333,212 @@ export function createBackendServer(configOverrides = {}) {
           return sendJson(res, r.status, { error: r.error, code: r.code }, {}, corsHeaders);
         }
         return sendJson(res, r.status, r.body, r.etag ? { ETag: r.etag } : {}, corsHeaders);
+      }
+
+      // 7c-2. Indian Pharmacy Brand Formulary Pack & Admin Import APIs
+      if (method === 'GET' && pathname === '/api/v1/formulary/pack') {
+        const specialty = url.searchParams.get('specialty') || null;
+        const cached = getFormularyPackCached(db, { specialty });
+        if (matchesIfNoneMatch(req.headers['if-none-match'], cached.etag)) {
+          const headers304 = mergeVaryHeaders(
+            {
+              ETag: cached.etag,
+              ...API_SECURITY_HEADERS,
+              ...NO_STORE_HEADERS,
+              ...corsHeaders,
+            },
+            'Accept-Encoding'
+          );
+          res.writeHead(304, headers304);
+          res.end();
+          return;
+        }
+        const enc = selectContentEncoding(req.headers['accept-encoding']);
+        const outBuf = enc === 'br' ? cached.brBuf : enc === 'gzip' ? cached.gzipBuf : cached.jsonBuf;
+        const headers200 = mergeVaryHeaders(
+          {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Content-Length': outBuf.length,
+            ...(enc !== 'identity' ? { 'Content-Encoding': enc } : {}),
+            ETag: cached.etag,
+            ...API_SECURITY_HEADERS,
+            ...NO_STORE_HEADERS,
+            ...corsHeaders,
+          },
+          'Accept-Encoding'
+        );
+        res.writeHead(200, headers200);
+        res.end(outBuf);
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/v1/formulary/stats') {
+        return sendJson(res, 200, getFormularyStats(db), {}, corsHeaders);
+      }
+
+      if (method === 'GET' && pathname === '/api/v1/formulary/search') {
+        if (auth.role !== 'ADMIN') {
+          return sendJson(
+            res,
+            403,
+            { error: 'Admin role required to browse hospital formulary', code: 'ADMIN_REQUIRED' },
+            {},
+            corsHeaders
+          );
+        }
+        const result = searchFormulary(db, {
+          q: url.searchParams.get('q') || '',
+          specialty: url.searchParams.get('specialty') || '',
+          form: url.searchParams.get('form') || '',
+          source: url.searchParams.get('source') || '',
+          limit: url.searchParams.get('limit') || 50,
+          offset: url.searchParams.get('offset') || 0,
+        });
+        return sendJson(res, 200, result, {}, corsHeaders);
+      }
+
+      if (method === 'POST' && pathname === '/api/v1/formulary/import') {
+        if (auth.role !== 'ADMIN') {
+          return sendJson(
+            res,
+            403,
+            { error: 'Admin role required to import hospital formulary', code: 'ADMIN_REQUIRED' },
+            {},
+            corsHeaders
+          );
+        }
+        const r = importHospitalFormulary(db, body, {
+          actor: auth.sub,
+          actorUserId: auth.userId,
+          actorName: auth.doctorName,
+          deviceId: auth.deviceId,
+          workstationName: auth.workstationName,
+          browserFamily: auth.browserFamily,
+          ipAddress,
+        });
+        return sendJson(
+          res,
+          r.status,
+          r.ok ? r : { error: r.error, code: r.code, ...(r.warnings ? { warnings: r.warnings } : {}) },
+          r.etag ? { ETag: r.etag } : {},
+          corsHeaders
+        );
+      }
+
+      // 7c-3. Voice Templates & Dot-Macros per Doctor Profile (merged Department + Personal)
+      const profileTemplatesMatch = /^\/api\/v1\/profiles\/([^/]+)\/templates$/.exec(pathname);
+      if (profileTemplatesMatch) {
+        let profileIdParam;
+        try {
+          profileIdParam = decodeURIComponent(profileTemplatesMatch[1]);
+        } catch {
+          return sendJson(res, 400, { error: 'Malformed profileId', code: 'INVALID_PROFILE_ID' }, {}, corsHeaders);
+        }
+        const profileToken = String(req.headers['x-oosai-profile-token'] || '').trim();
+
+        if (method === 'GET') {
+          const r = getDoctorProfileTemplates(db, config, profileIdParam, profileToken, auth);
+          if (!r.ok) {
+            return sendJson(res, r.status, { error: r.error, code: r.code }, {}, corsHeaders);
+          }
+          if (matchesIfNoneMatch(req.headers['if-none-match'], r.etag)) {
+            res.writeHead(304, {
+              ETag: r.etag,
+              ...API_SECURITY_HEADERS,
+              ...NO_STORE_HEADERS,
+              ...corsHeaders,
+            });
+            res.end();
+            return;
+          }
+          return sendJson(res, 200, r.body, { ETag: r.etag }, corsHeaders);
+        }
+
+        if (method === 'POST') {
+          const r = upsertDoctorProfileTemplate(db, config, profileIdParam, profileToken, body, auth, ipAddress);
+          if (!r.ok) {
+            return sendJson(res, r.status, { error: r.error, code: r.code }, {}, corsHeaders);
+          }
+          return sendJson(res, r.status, r.body, r.etag ? { ETag: r.etag } : {}, corsHeaders);
+        }
+      }
+
+      const profileTemplateDeleteMatch = /^\/api\/v1\/profiles\/([^/]+)\/templates\/([^/]+)$/.exec(pathname);
+      if (method === 'DELETE' && profileTemplateDeleteMatch) {
+        let profileIdParam;
+        let templateIdParam;
+        try {
+          profileIdParam = decodeURIComponent(profileTemplateDeleteMatch[1]);
+          templateIdParam = decodeURIComponent(profileTemplateDeleteMatch[2]);
+        } catch {
+          return sendJson(res, 400, { error: 'Malformed profileId or templateId', code: 'INVALID_PARAM' }, {}, corsHeaders);
+        }
+        const profileToken = String(req.headers['x-oosai-profile-token'] || '').trim();
+        const r = deleteDoctorProfileTemplate(
+          db,
+          config,
+          profileIdParam,
+          templateIdParam,
+          profileToken,
+          auth,
+          ipAddress
+        );
+        if (!r.ok) {
+          return sendJson(res, r.status, { error: r.error, code: r.code }, {}, corsHeaders);
+        }
+        return sendJson(res, r.status, r.body, r.etag ? { ETag: r.etag } : {}, corsHeaders);
+      }
+
+      // 7c-4. Admin Department Voice Templates Governance APIs (ADMIN role required)
+      if (pathname === '/api/v1/admin/templates' || pathname.startsWith('/api/v1/admin/templates/')) {
+        if (auth.role !== 'ADMIN') {
+          return sendJson(
+            res,
+            403,
+            { error: 'Admin role required to manage department voice templates', code: 'ADMIN_REQUIRED' },
+            {},
+            corsHeaders
+          );
+        }
+        const actorOpts = {
+          actor: auth.sub,
+          actorUserId: auth.userId,
+          actorName: auth.doctorName,
+          deviceId: auth.deviceId,
+          workstationName: auth.workstationName,
+          browserFamily: auth.browserFamily,
+          ipAddress,
+        };
+        if (method === 'GET' && pathname === '/api/v1/admin/templates') {
+          return sendJson(res, 200, listDepartmentTemplatesAdmin(db), {}, corsHeaders);
+        }
+        if (method === 'POST' && pathname === '/api/v1/admin/templates') {
+          const r = upsertDepartmentTemplateAdmin(db, body, actorOpts);
+          return sendJson(
+            res,
+            r.status,
+            r.ok ? r : { error: r.error, code: r.code },
+            {},
+            corsHeaders
+          );
+        }
+        const delTplMatch = /^\/api\/v1\/admin\/templates\/([^/]+)$/.exec(pathname);
+        if (method === 'DELETE' && delTplMatch) {
+          let templateIdParam;
+          try {
+            templateIdParam = decodeURIComponent(delTplMatch[1]);
+          } catch {
+            return sendJson(res, 400, { error: 'Malformed templateId', code: 'INVALID_TEMPLATE_ID' }, {}, corsHeaders);
+          }
+          const r = deleteDepartmentTemplateAdmin(db, templateIdParam, actorOpts);
+          return sendJson(
+            res,
+            r.status,
+            r.ok ? r : { error: r.error, code: r.code },
+            {},
+            corsHeaders
+          );
+        }
       }
 
       // 7d. IT Admin Doctor Profile Governance APIs (ADMIN role strictly required)

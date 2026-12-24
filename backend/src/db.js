@@ -317,6 +317,41 @@ function runSchemaMigrations(db) {
       published_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
       notes TEXT
     );
+
+    CREATE TABLE IF NOT EXISTS hospital_formulary (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      brand TEXT NOT NULL,
+      brand_lower TEXT NOT NULL,
+      generic TEXT NOT NULL DEFAULT '',
+      form TEXT NOT NULL DEFAULT 'tablet',
+      strengths_json TEXT NOT NULL DEFAULT '[]',
+      specialty TEXT NOT NULL DEFAULT 'general-medicine',
+      lasa_group TEXT,
+      aliases_json TEXT NOT NULL DEFAULT '[]',
+      source TEXT NOT NULL DEFAULT 'hospital',
+      active INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      UNIQUE(brand_lower, form)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_hospital_formulary_spec
+      ON hospital_formulary(specialty, active);
+
+    CREATE TABLE IF NOT EXISTS doctor_voice_templates (
+      id TEXT PRIMARY KEY,
+      profile_id TEXT NOT NULL DEFAULT '__department__',
+      scope TEXT NOT NULL DEFAULT 'personal',
+      macro TEXT NOT NULL,
+      trigger_phrase TEXT NOT NULL,
+      title TEXT NOT NULL DEFAULT '',
+      specialty TEXT NOT NULL DEFAULT 'general-medicine',
+      content TEXT NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      UNIQUE(profile_id, macro)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_doctor_voice_templates_profile
+      ON doctor_voice_templates(profile_id, scope);
   `);
 
   const termCfgCols = getColumnNames(db, 'terminology_config');
@@ -622,6 +657,7 @@ function seedTerminologyData(db, { terminologyDefaultMode = 'LOCAL_PACKS' } = {}
     db.exec('BEGIN IMMEDIATE');
     try {
       for (const pack of SEED_SPECIALTY_PACKS) {
+        if (pack.packKey === 'indian-formulary-v2') continue;
         insPack.run(
           pack.packKey,
           pack.displayName,

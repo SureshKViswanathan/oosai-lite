@@ -56,6 +56,12 @@ export function renderAdminDashboardHtml() {
       <button id="btnTabProfiles" class="tab-btn" type="button" data-main-tab="profiles">
         Doctor Profiles <span id="profilesCountBadge" class="tab-badge hidden">0</span>
       </button>
+      <button id="btnTabFormulary" class="tab-btn" type="button" data-main-tab="formulary">
+        Drug Formulary <span id="formularyCountBadge" class="tab-badge hidden">0</span>
+      </button>
+      <button id="btnTabTemplates" class="tab-btn" type="button" data-main-tab="templates">
+        Voice Templates <span id="templatesCountBadge" class="tab-badge hidden">0</span>
+      </button>
     </nav>
 
     <div id="tabPanelAudit">
@@ -509,6 +515,160 @@ export function renderAdminDashboardHtml() {
         </div>
       </div>
     </div><!-- /#tabPanelProfiles -->
+
+    <div id="tabPanelFormulary" class="hidden">
+      <div class="card section-gap">
+        <div class="card-header-bar">
+          <div>
+            <h3 class="card-title-inline">Indian Drug Formulary Manager</h3>
+            <div id="formularySummaryLine" class="hint">Loading offline Indian pharmacy formulary stats...</div>
+          </div>
+          <div class="bar-actions">
+            <span id="formularyVersionBadge" class="pill pill-muted">v2</span>
+            <button id="btnRefreshFormulary" class="ghost" type="button">Refresh Formulary</button>
+          </div>
+        </div>
+        <div id="formularyStatsChips" class="chips"></div>
+        <div id="formularyStudioMsg" class="action-msg"></div>
+      </div>
+
+      <div class="row">
+        <div class="card">
+          <h3 class="card-title">Search Formulary Brands &amp; Molecules</h3>
+          <form id="formularySearchForm" class="inline-form">
+            <input id="formularyQuery" placeholder="Search brand or molecule (e.g. Foracort, Asthalin, Telma)..." />
+            <select id="formularySpecFilter" aria-label="Filter by specialty">
+              <option value="">All Specialties</option>
+            </select>
+            <select id="formularyFormFilter" aria-label="Filter by dosage form">
+              <option value="">All Forms</option>
+              <option value="tablet">tablet</option>
+              <option value="capsule">capsule</option>
+              <option value="rotacaps">rotacaps</option>
+              <option value="inhaler">inhaler</option>
+              <option value="nasal_spray">nasal_spray</option>
+              <option value="respules">respules</option>
+              <option value="syrup">syrup</option>
+              <option value="drops">drops</option>
+              <option value="injection">injection</option>
+              <option value="ointment">ointment</option>
+              <option value="cream">cream</option>
+              <option value="gel">gel</option>
+              <option value="powder">powder</option>
+              <option value="sachet">sachet</option>
+            </select>
+            <button id="btnSearchFormulary" class="ghost" type="submit">Search</button>
+          </form>
+          <div class="table-wrap table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Brand</th>
+                  <th>Generic Molecule</th>
+                  <th>Form</th>
+                  <th>Strengths</th>
+                  <th>Specialty</th>
+                  <th>Safety / Source</th>
+                </tr>
+              </thead>
+              <tbody id="formularyTableBody"></tbody>
+            </table>
+          </div>
+          <div class="card-header-bar">
+            <span id="formularyPageInfo" class="hint">Showing 0 of 0</span>
+            <div class="bar-actions">
+              <button id="btnFormularyPrev" class="ghost" type="button" disabled>&larr; Prev</button>
+              <button id="btnFormularyNext" class="ghost" type="button" disabled>Next &rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Bulk CSV / JSON Hospital Formulary Upload</h3>
+          <div class="hint">
+            Upload hospital pharmacy CSV (<code>brand,generic,form,strengths,specialty,lasaGroup,aliases</code>) or JSON array.
+            ISMP LASA pairs are auto-protected and PHI rows are strictly rejected.
+          </div>
+          <form id="formularyImportForm" class="studio-form">
+            <textarea id="formularyImportText" rows="7" placeholder="brand,generic,form,strengths,specialty&#10;Foracort 200,Budesonide + Formoterol,rotacaps,200,pulmonology"></textarea>
+            <div class="bar-actions">
+              <input id="formularyImportFile" type="file" accept=".csv,.json,.txt" />
+              <button id="btnImportFormulary" type="submit">Import Formulary Entries</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div><!-- /#tabPanelFormulary -->
+
+    <div id="tabPanelTemplates" class="hidden">
+      <div class="card section-gap">
+        <div class="card-header-bar">
+          <div>
+            <h3 class="card-title-inline">Department Voice Templates &amp; Dot-Macros</h3>
+            <div id="templatesSummaryLine" class="hint">Loading department voice templates...</div>
+          </div>
+          <div class="bar-actions">
+            <button id="btnRefreshTemplates" class="ghost" type="button">Refresh Templates</button>
+          </div>
+        </div>
+        <div id="templatesStudioMsg" class="action-msg"></div>
+      </div>
+
+      <div class="row">
+        <div class="card">
+          <h3 class="card-title">Add / Override Department Voice Template</h3>
+          <div class="hint">Templates are available across all workstations via voice (<code>insert &lt;trigger&gt; template</code>) or dot-macro (<code>.macro</code>). Strictly non-PHI.</div>
+          <form id="deptTemplateForm" class="studio-form">
+            <div class="row-two">
+              <label class="filter-field">
+                <span>Dot-Macro (e.g. .chest)</span>
+                <input id="deptTplMacro" placeholder=".asthma" maxlength="25" />
+              </label>
+              <label class="filter-field">
+                <span>Spoken Trigger Phrase</span>
+                <input id="deptTplTrigger" placeholder="asthma plan" maxlength="80" />
+              </label>
+            </div>
+            <div class="row-two">
+              <label class="filter-field">
+                <span>Title</span>
+                <input id="deptTplTitle" placeholder="Bronchial Asthma OPD Action Plan" maxlength="100" />
+              </label>
+              <label class="filter-field">
+                <span>Specialty</span>
+                <input id="deptTplSpecialty" placeholder="pulmonology" maxlength="40" value="general-medicine" />
+              </label>
+            </div>
+            <label class="filter-field">
+              <span>Template Text</span>
+              <textarea id="deptTplText" rows="5" placeholder="Enter clinical examination or OPD advice template text (zero PHI)..."></textarea>
+            </label>
+            <div class="bar-actions">
+              <button id="btnSaveDeptTemplate" type="submit">Save Department Template</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Active Department Voice Templates</h3>
+          <div class="table-wrap table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Macro</th>
+                  <th>Spoken Trigger</th>
+                  <th>Specialty</th>
+                  <th>Preview</th>
+                  <th>Source</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="deptTemplatesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div><!-- /#tabPanelTemplates -->
   </section>
 </main>
 <script src="/admin/admin.js" defer></script>
@@ -875,6 +1035,9 @@ export function renderAdminDashboardJs() {
   let termPacksState = [];
   let doctorProfilesState = [];
   let allowSelfServiceProfilesState = true;
+  let formularyOffset = 0;
+  const FORMULARY_PAGE_SIZE = 50;
+  let deptTemplatesState = [];
 
   const localTimeZone = (function () {
     try {
@@ -2064,6 +2227,8 @@ export function renderAdminDashboardJs() {
       await fetchAuditLogsPage(false, { preserveActionMsg });
       refreshTerminologyStudio({ silent: true }).catch(() => {});
       refreshDoctorProfiles({ silent: true }).catch(() => {});
+      refreshFormularyStudio({ silent: true }).catch(() => {});
+      refreshDepartmentTemplates({ silent: true }).catch(() => {});
     } catch (err) {
       setActionMessage(err?.message || 'Failed to refresh dashboard data', true);
     } finally {
@@ -2159,17 +2324,26 @@ export function renderAdminDashboardJs() {
   }
 
   function switchMainTab(tab) {
-    activeMainTab = tab === 'terminology' ? 'terminology' : tab === 'profiles' ? 'profiles' : 'audit';
+    const allowed = ['audit', 'terminology', 'profiles', 'formulary', 'templates'];
+    activeMainTab = allowed.includes(tab) ? tab : 'audit';
     document.getElementById('tabPanelAudit').classList.toggle('hidden', activeMainTab !== 'audit');
     document.getElementById('tabPanelTerminology').classList.toggle('hidden', activeMainTab !== 'terminology');
     document.getElementById('tabPanelProfiles').classList.toggle('hidden', activeMainTab !== 'profiles');
+    document.getElementById('tabPanelFormulary').classList.toggle('hidden', activeMainTab !== 'formulary');
+    document.getElementById('tabPanelTemplates').classList.toggle('hidden', activeMainTab !== 'templates');
     document.getElementById('btnTabAudit').classList.toggle('active', activeMainTab === 'audit');
     document.getElementById('btnTabTerminology').classList.toggle('active', activeMainTab === 'terminology');
     document.getElementById('btnTabProfiles').classList.toggle('active', activeMainTab === 'profiles');
+    document.getElementById('btnTabFormulary').classList.toggle('active', activeMainTab === 'formulary');
+    document.getElementById('btnTabTemplates').classList.toggle('active', activeMainTab === 'templates');
     if (activeMainTab === 'terminology') {
       refreshTerminologyStudio();
     } else if (activeMainTab === 'profiles') {
       refreshDoctorProfiles();
+    } else if (activeMainTab === 'formulary') {
+      refreshFormularyStudio();
+    } else if (activeMainTab === 'templates') {
+      refreshDepartmentTemplates();
     }
   }
 
@@ -2748,7 +2922,299 @@ export function renderAdminDashboardJs() {
   document.getElementById('btnTabAudit').onclick = () => switchMainTab('audit');
   document.getElementById('btnTabTerminology').onclick = () => switchMainTab('terminology');
   document.getElementById('btnTabProfiles').onclick = () => switchMainTab('profiles');
+  document.getElementById('btnTabFormulary').onclick = () => switchMainTab('formulary');
+  document.getElementById('btnTabTemplates').onclick = () => switchMainTab('templates');
   document.getElementById('btnRefreshProfiles').onclick = () => refreshDoctorProfiles();
+
+  // ---- Indian Drug Formulary Manager UI ----
+  function setFormularyMsg(text, isErr) {
+    const el = document.getElementById('formularyStudioMsg');
+    if (!el) return;
+    el.className = isErr ? 'action-msg err-msg' : 'action-msg';
+    el.textContent = text || '';
+  }
+
+  async function loadFormularyPage(opts) {
+    const resetPage = Boolean(opts && opts.resetPage);
+    if (resetPage) formularyOffset = 0;
+    else if (opts && typeof opts.offset === 'number') formularyOffset = Math.max(0, opts.offset);
+
+    const q = document.getElementById('formularyQuery')?.value?.trim() || '';
+    const specialty = document.getElementById('formularySpecFilter')?.value || '';
+    const form = document.getElementById('formularyFormFilter')?.value || '';
+    const params = new URLSearchParams({
+      limit: String(FORMULARY_PAGE_SIZE),
+      offset: String(formularyOffset),
+    });
+    if (q) params.set('q', q);
+    if (specialty) params.set('specialty', specialty);
+    if (form) params.set('form', form);
+
+    const res = await apiFetch('/api/v1/formulary/search?' + params.toString());
+    if (!res.ok) return;
+    const data = await res.json();
+    const tbody = document.getElementById('formularyTableBody');
+    if (!tbody) return;
+
+    tbody.innerHTML =
+      (data.entries || [])
+        .map(
+          (e) =>
+            '<tr><td><strong>' +
+            esc(e.brand) +
+            '</strong></td><td>' +
+            esc(e.generic || '-') +
+            '</td><td><span class="badge info">' +
+            esc(e.form) +
+            '</span></td><td>' +
+            esc((e.strengths || []).join(', ') || '-') +
+            '</td><td>' +
+            esc(e.specialty) +
+            '</td><td>' +
+            (e.lasaGroup ? '<span class="badge warn">LASA</span> ' : '') +
+            '<span class="badge ' +
+            (e.source === 'hospital' ? 'ok' : 'info') +
+            '">' +
+            esc(e.source || 'baseline') +
+            '</span></td></tr>'
+        )
+        .join('') || '<tr><td colspan="6">No matching formulary entries</td></tr>';
+
+    const total = Number(data.total || 0);
+    const shownStart = total === 0 ? 0 : formularyOffset + 1;
+    const shownEnd = Math.min(total, formularyOffset + (data.entries || []).length);
+    const pageInfo = document.getElementById('formularyPageInfo');
+    if (pageInfo) {
+      pageInfo.textContent = 'Showing ' + shownStart + '-' + shownEnd + ' of ' + total + ' brands';
+    }
+    const prevBtn = document.getElementById('btnFormularyPrev');
+    const nextBtn = document.getElementById('btnFormularyNext');
+    if (prevBtn) prevBtn.disabled = formularyOffset <= 0;
+    if (nextBtn) nextBtn.disabled = formularyOffset + FORMULARY_PAGE_SIZE >= total;
+  }
+
+  async function refreshFormularyStudio(opts) {
+    const preserveMsg = Boolean(opts && opts.preserveMsg);
+    const silent = Boolean(opts && opts.silent);
+    try {
+      const statsRes = await apiFetch('/api/v1/formulary/stats');
+      if (!statsRes.ok) return;
+      const stats = await statsRes.json();
+
+      const badge = document.getElementById('formularyCountBadge');
+      if (badge) {
+        badge.textContent = String(stats.totalCount || 0);
+        badge.classList.toggle('hidden', Number(stats.totalCount || 0) <= 0);
+      }
+      const verBadge = document.getElementById('formularyVersionBadge');
+      if (verBadge) verBadge.textContent = 'Pack v' + esc(stats.version || 2);
+
+      const sumLine = document.getElementById('formularySummaryLine');
+      if (sumLine) {
+        sumLine.textContent =
+          (stats.totalCount || 0) +
+          ' active Indian pharmacy brands (' +
+          (stats.baselineCount || 0) +
+          ' baseline + ' +
+          (stats.hospitalOverrideCount || 0) +
+          ' hospital overrides) • ' +
+          (stats.lasaCount || 0) +
+          ' ISMP LASA-protected entries.';
+      }
+
+      const specSel = document.getElementById('formularySpecFilter');
+      if (specSel && stats.specialtyCounts) {
+        const curVal = specSel.value;
+        const specs = Object.keys(stats.specialtyCounts).sort();
+        specSel.innerHTML =
+          '<option value="">All Specialties</option>' +
+          specs
+            .map(
+              (s) =>
+                '<option value="' +
+                esc(s) +
+                '">' +
+                esc(s) +
+                ' (' +
+                esc(stats.specialtyCounts[s]) +
+                ')</option>'
+            )
+            .join('');
+        specSel.value = curVal;
+      }
+
+      const chipsEl = document.getElementById('formularyStatsChips');
+      if (chipsEl && stats.specialtyCounts) {
+        chipsEl.innerHTML = Object.entries(stats.specialtyCounts)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 10)
+          .map(([k, v]) => '<span class="chip info-chip">' + esc(k) + ': ' + esc(v) + '</span>')
+          .join('');
+      }
+
+      if (!silent) {
+        await loadFormularyPage({ resetPage: false });
+        if (!preserveMsg) setFormularyMsg('', false);
+      }
+    } catch (err) {
+      if (!silent) setFormularyMsg(err?.message || 'Failed to load formulary stats', true);
+    }
+  }
+
+  document.getElementById('btnRefreshFormulary').onclick = () => refreshFormularyStudio();
+  document.getElementById('formularySearchForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    await loadFormularyPage({ resetPage: true });
+  };
+  document.getElementById('formularySpecFilter').onchange = () => loadFormularyPage({ resetPage: true });
+  document.getElementById('formularyFormFilter').onchange = () => loadFormularyPage({ resetPage: true });
+  document.getElementById('btnFormularyPrev').onclick = () =>
+    loadFormularyPage({ offset: Math.max(0, formularyOffset - FORMULARY_PAGE_SIZE) });
+  document.getElementById('btnFormularyNext').onclick = () =>
+    loadFormularyPage({ offset: formularyOffset + FORMULARY_PAGE_SIZE });
+
+  document.getElementById('formularyImportFile').onchange = async (ev) => {
+    const f = ev.target.files?.[0];
+    if (!f) return;
+    document.getElementById('formularyImportText').value = await f.text();
+  };
+
+  document.getElementById('formularyImportForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const rawText = document.getElementById('formularyImportText').value.trim();
+    if (!rawText) {
+      setFormularyMsg('Paste CSV/JSON formulary entries or select a file first.', true);
+      return;
+    }
+    const res = await apiFetch('/api/v1/formulary/import', {
+      method: 'POST',
+      body: JSON.stringify({ text: rawText }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setFormularyMsg(
+      res.ok
+        ? 'Imported ' +
+            data.importedCount +
+            ' formulary entry(ies) (Pack v' +
+            data.version +
+            ', skipped: ' +
+            data.skippedCount +
+            ', LASA protected: ' +
+            data.lasaFlaggedCount +
+            ').'
+        : data.error || 'Formulary import failed',
+      !res.ok
+    );
+    if (res.ok) {
+      document.getElementById('formularyImportText').value = '';
+      const fIn = document.getElementById('formularyImportFile');
+      if (fIn) fIn.value = '';
+      await refreshFormularyStudio({ preserveMsg: true });
+    }
+  };
+
+  // ---- Department Voice Templates UI ----
+  function setTemplatesMsg(text, isErr) {
+    const el = document.getElementById('templatesStudioMsg');
+    if (!el) return;
+    el.className = isErr ? 'action-msg err-msg' : 'action-msg';
+    el.textContent = text || '';
+  }
+
+  function renderDeptTemplatesTable() {
+    const badge = document.getElementById('templatesCountBadge');
+    if (badge) {
+      badge.textContent = String(deptTemplatesState.length);
+      badge.classList.toggle('hidden', deptTemplatesState.length <= 0);
+    }
+    const tbody = document.getElementById('deptTemplatesBody');
+    if (!tbody) return;
+    tbody.innerHTML =
+      deptTemplatesState
+        .map(
+          (t) =>
+            '<tr><td><code>' +
+            esc(t.macro) +
+            '</code></td><td>' +
+            esc(t.trigger) +
+            '</td><td><span class="badge info">' +
+            esc(t.specialty) +
+            '</span></td><td class="details-cell">' +
+            esc(String(t.text || '').slice(0, 140)) +
+            (String(t.text || '').length > 140 ? '&hellip;' : '') +
+            '</td><td><span class="badge ' +
+            (t.builtin ? 'info' : 'ok') +
+            '">' +
+            (t.builtin ? 'built-in' : 'hospital') +
+            '</span></td><td>' +
+            (t.builtin
+              ? '<span class="meta-detail">Default</span>'
+              : '<button class="danger" type="button" data-del-dept-tpl="' + esc(t.id) + '">Delete</button>') +
+            '</td></tr>'
+        )
+        .join('') || '<tr><td colspan="6">No templates configured</td></tr>';
+
+    tbody.querySelectorAll('button[data-del-dept-tpl]').forEach((btn) => {
+      btn.onclick = async () => {
+        const id = btn.getAttribute('data-del-dept-tpl');
+        btn.disabled = true;
+        const r = await apiFetch('/api/v1/admin/templates/' + encodeURIComponent(id), { method: 'DELETE' });
+        const d = await r.json().catch(() => ({}));
+        setTemplatesMsg(r.ok ? 'Deleted custom department template.' : d.error || 'Delete failed', !r.ok);
+        await refreshDepartmentTemplates({ preserveMsg: true });
+      };
+    });
+  }
+
+  async function refreshDepartmentTemplates(opts) {
+    const preserveMsg = Boolean(opts && opts.preserveMsg);
+    const silent = Boolean(opts && opts.silent);
+    try {
+      const res = await apiFetch('/api/v1/admin/templates');
+      if (!res.ok) return;
+      const data = await res.json();
+      deptTemplatesState = data.templates || [];
+      const sumLine = document.getElementById('templatesSummaryLine');
+      if (sumLine) {
+        sumLine.textContent =
+          deptTemplatesState.length +
+          ' department voice template(s) (' +
+          (data.builtinCount || 0) +
+          ' built-in OPD/Radiology defaults, ' +
+          (data.customCount || 0) +
+          ' hospital overrides).';
+      }
+      renderDeptTemplatesTable();
+      if (!silent && !preserveMsg) setTemplatesMsg('', false);
+    } catch (err) {
+      if (!silent) setTemplatesMsg(err?.message || 'Failed to load department templates', true);
+    }
+  }
+
+  document.getElementById('btnRefreshTemplates').onclick = () => refreshDepartmentTemplates();
+  document.getElementById('deptTemplateForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const macro = document.getElementById('deptTplMacro').value.trim();
+    const trigger = document.getElementById('deptTplTrigger').value.trim();
+    const title = document.getElementById('deptTplTitle').value.trim();
+    const specialty = document.getElementById('deptTplSpecialty').value.trim() || 'general-medicine';
+    const text = document.getElementById('deptTplText').value.trim();
+    const res = await apiFetch('/api/v1/admin/templates', {
+      method: 'POST',
+      body: JSON.stringify({ macro, trigger, title, specialty, text }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setTemplatesMsg(data.error || 'Failed to save department template', true);
+      return;
+    }
+    document.getElementById('deptTplMacro').value = '';
+    document.getElementById('deptTplTrigger').value = '';
+    document.getElementById('deptTplTitle').value = '';
+    document.getElementById('deptTplText').value = '';
+    setTemplatesMsg('Saved department template "' + data.template.macro + '".', false);
+    await refreshDepartmentTemplates({ preserveMsg: true });
+  };
 
   document.getElementById('allowSelfServiceProfilesCheck').onchange = async (ev) => {
     const checked = Boolean(ev.target.checked);
