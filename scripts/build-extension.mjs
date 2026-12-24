@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -374,9 +375,17 @@ async function main() {
     await buildTarget(t, emrConfig);
   }
   const defaultZipsDir = path.join(DIST_BASE, 'zips');
-  if (fs.existsSync(defaultZipsDir)) {
-    writeReleaseMeta({ zipsDir: defaultZipsDir });
+  fs.mkdirSync(defaultZipsDir, { recursive: true });
+  try {
+    for (const t of TARGETS) {
+      const zipPath = path.join(defaultZipsDir, `oosai-lite-${t}.zip`);
+      fs.rmSync(zipPath, { force: true });
+      execFileSync('zip', ['-qr', zipPath, t], { cwd: DIST_BASE, stdio: 'pipe' });
+    }
+  } catch (err) {
+    console.warn(`[build:ext] Skipping zip packaging (${err?.message || err}); release-meta will reflect available zips.`);
   }
+  writeReleaseMeta({ zipsDir: defaultZipsDir });
 }
 
 if (process.argv[1] && process.argv[1].endsWith('build-extension.mjs')) {

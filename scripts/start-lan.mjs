@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { createBackendServer } from '../backend/src/server.js';
 import { createOneHealthSandbox } from './onehealth-sandbox.mjs';
 import { createUniversalTestSite } from '../tests/e2e/universal-test-site.mjs';
-import { buildTarget, resolveEmrMatchesConfig } from './build-extension.mjs';
+import { buildTarget, resolveEmrMatchesConfig, writeReleaseMeta } from './build-extension.mjs';
 import { isIntranetHost, normalizeAllowedDomainsList } from '../shared/networkGuard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -118,7 +118,19 @@ export async function buildPreconfiguredLanPackages({
     fs.rmSync(stagingRoot, { recursive: true, force: true });
   }
 
-  return { zips, serverUrl, allowedDomains, downloadDir };
+  // Also mirror release-formatted zips + release-meta.json so /update and windows.cmd work out of the box on LAN
+  const releaseZipsDir = path.join(downloadDir, 'release-zips');
+  fs.mkdirSync(releaseZipsDir, { recursive: true });
+  for (const target of targets) {
+    const srcZip = path.join(downloadDir, `oosai-lite-${target}-lan.zip`);
+    const dstZip = path.join(releaseZipsDir, `oosai-lite-${target}.zip`);
+    if (fs.existsSync(srcZip)) {
+      fs.copyFileSync(srcZip, dstZip);
+    }
+  }
+  writeReleaseMeta({ zipsDir: releaseZipsDir, buildTag: 'lan', quiet: true });
+
+  return { zips, serverUrl, allowedDomains, downloadDir, releaseZipsDir };
 }
 
 export function renderDownloadPortalHtml({
@@ -262,11 +274,13 @@ export async function startLanStack({
   enrollmentKey,
   targets = ['chrome', 'firefox', 'safari'],
 } = {}) {
+  const releaseZipsDir = path.join(downloadDir, 'release-zips');
   const backend = createBackendServer({
     host: bindHost,
     port: backendPort,
     dbPath,
     modelsDir,
+    extensionsDir: releaseZipsDir,
     ...(jwtSecret !== undefined ? { jwtSecret } : {}),
     ...(enrollmentKey !== undefined ? { workstationEnrollmentKey: enrollmentKey } : {}),
   });
