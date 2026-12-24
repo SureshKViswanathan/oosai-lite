@@ -629,14 +629,19 @@ describe('v2.0 UX: Adaptive Clean-Commit, Flush Safety, Amber Chips, Commands & 
     overlay.setLiveTypingStyle('direct-in-field');
     assert.equal(overlay.els.glassPreviewStrip.classList.contains('hidden'), true);
 
-    // Amber confidence chips render cleanly
+    // Amber confidence chips render cleanly (including underscore form formatting: nasal_spray -> nasal spray)
     overlay.showAmberConfidenceChips(
-      [{ from: 'photocaut', candidates: [{ brand: 'Foracort 200', form: 'Rotacaps', score: 0.85 }] }],
+      [
+        { from: 'photocaut', candidates: [{ brand: 'Foracort 200', form: 'Rotacaps', score: 0.85 }] },
+        { from: 'flowmist', candidates: [{ brand: 'Flomist', form: 'nasal_spray', score: 0.88 }] },
+      ],
       { targetEl: target, autoDismissMs: 0 }
     );
     assert.equal(overlay.els.amberChipBar.classList.contains('hidden'), false);
     assert.match(overlay.els.amberChipBar.innerHTML, /photocaut \?/);
     assert.match(overlay.els.amberChipBar.innerHTML, /Foracort 200/);
+    assert.match(overlay.els.amberChipBar.innerHTML, /Flomist nasal spray/);
+    assert.ok(!overlay.els.amberChipBar.innerHTML.includes('nasal_spray'), 'must replace underscores in dosage form labels');
     overlay.clearAmberConfidenceChips();
     assert.equal(overlay.els.amberChipBar.classList.contains('hidden'), true);
   });
@@ -748,6 +753,101 @@ describe('v2.0 UX: Adaptive Clean-Commit, Flush Safety, Amber Chips, Commands & 
     // Undo on contenteditable restores `.follow`!
     await app.applyTranscribedChunk('undo', 'voice-typing');
     assert.equal(ce.textContent, 'Plan: .follow');
+  });
+
+  it('Cross-branch contracts: shared voiceTemplates return shape, formulary autoApplyThreshold & getTopPromptTerms delegation, and personal template override', async () => {
+    const { createTemplateClient } = await import('../../extension/src/content/templateClient.js');
+    const { createFormularyClient } = await import('../../extension/src/content/formularyClient.js');
+
+    // 1. `shared/voiceTemplates.js` return shape (`{ matched, template: { text }, startIndex }`, NO top-level `.text`!)
+    let voiceCmdCalls = 0;
+    let dotMacroCalls = 0;
+    const sharedVoiceMod = {
+      DEFAULT_VOICE_TEMPLATES: [
+        { id: 'dept-chest', macro: '.chest', trigger: 'normal chest', text: 'Dept chest clear.', scope: 'department' },
+      ],
+      resolveVoiceTemplateByName(name, tpls) {
+        return tpls.find((t) => t.trigger === name.toLowerCase() || t.macro === name.toLowerCase()) || null;
+      },
+      matchVoiceTemplateCommand(rawText, tpls) {
+        voiceCmdCalls += 1;
+        if (/normal chest/i.test(rawText)) {
+          const tpl = tpls.find((t) => t.macro === '.chest');
+          return { matched: true, template: tpl, remainderBefore: '', remainderAfter: '' };
+        }
+        return { matched: false, template: null };
+      },
+      matchDotMacroAtCaret(before, tpls) {
+        dotMacroCalls += 1;
+        const idx = before.lastIndexOf('.chest');
+        if (idx >= 0 && idx + 6 === before.length) {
+          const tpl = tpls.find((t) => t.macro === '.chest');
+          return { matched: true, macro: '.chest', startIndex: idx, template: tpl };
+        }
+        return { matched: false, macro: '', startIndex: -1, template: null };
+      },
+    };
+    const tc = createTemplateClient({
+      voiceTemplatesMod: sharedVoiceMod,
+      initialTemplates: [
+        { id: 'pers-chest', macro: '.chest', trigger: 'normal chest', text: 'Custom personal chest exam.', scope: 'personal' },
+      ],
+    });
+
+    const cmdHit = tc.matchVoiceCommand('insert normal chest template');
+    assert.equal(voiceCmdCalls, 1, 'must delegate to shared/voiceTemplates.js matchVoiceTemplateCommand');
+    assert.equal(cmdHit?.text, 'Custom personal chest exam.');
+
+    const dotHit = tc.matchDotMacroAtCaret('Findings: .chest');
+    assert.equal(dotMacroCalls, 1, 'must delegate to shared/voiceTemplates.js matchDotMacroAtCaret');
+    assert.equal(dotHit?.startOffset, 10, 'must read startIndex from shared/voiceTemplates.js');
+    assert.equal(dotHit?.replaceLength, 6);
+    assert.equal(dotHit?.text, 'Custom personal chest exam.');
+
+    // Personal override of `.chest` must win in parseV2DictationActions!
+    const parsedOverride = contentMod.parseV2DictationActions('insert normal chest template', { templateClient: tc });
+    assert.equal(parsedOverride.actions[0]?.type, 'insert_template');
+    assert.equal(parsedOverride.actions[0]?.template?.text, 'Custom personal chest exam.');
+
+    // 2. `shared/formularyMatcher.js` `autoApplyThreshold` & `getTopPromptTerms` delegation
+    const seenOpts = [];
+    const fc = createFormularyClient({
+      matcherFactory: () => ({
+        size: 7799,
+        matchText(text, opts = {}) {
+          seenOpts.push({ text, opts });
+          if (opts.autoApplyThreshold > 1) {
+            return {
+              text,
+              applied: [],
+              suggestions: [{ from: 'foracart', start: 4, end: 12, candidates: [{ brand: 'Foracort', form: 'rotacaps', score: 0.94, isLasa: false }] }],
+              elapsedMs: 1.1,
+            };
+          }
+          return { text, applied: [{ from: 'foracart', to: 'Foracort' }], suggestions: [], elapsedMs: 1.0 };
+        },
+        getTopPromptTerms(spec, lim) {
+          return ['Foracort', 'Asthalin', 'Montek LC', 'Flomist'].slice(0, lim);
+        },
+      }),
+    });
+    assert.deepEqual(fc.getTopPromptTerms('pulmonology', 3), ['Foracort', 'Asthalin', 'Montek LC']);
+
+    const overlay = createFakeOverlay();
+    const app = new contentMod.OosaiUniversalContentApp({
+      overlay,
+      formularyClient: fc,
+      templateClient: tc,
+      sendRuntimeMessage: async () => ({ ok: true }),
+    });
+    const refined = await app._refineTextWithTerminology('Take foracart 200', {
+      localOnly: true,
+      lowConfidenceWords: [{ word: 'foracart', confidence: 0.42 }],
+    });
+    const lcCall = seenOpts.find((c) => c.text === 'Tab foracart');
+    assert.ok(lcCall, 'must probe lowConfidenceWords against formulary matcher');
+    assert.equal(lcCall.opts.autoApplyThreshold, 1.05, 'must pass autoApplyThreshold > 1 so lowConfidenceWords emit suggestions');
+    assert.ok(refined.amberSuggestions.some((s) => s.from === 'foracart' && s.candidates[0]?.brand === 'Foracort'));
   });
 });
 
@@ -943,6 +1043,24 @@ describe('v2.0 Service Worker Routes, Prefs Forwarding & <= 135 KB Chrome Bundle
     assert.equal(cpuStepDown.ok, true);
     assert.equal(cpuStepDown.profileId, 'v2-standard-cpu');
     assert.equal(cpuStepDown.modelId, 'onnx-community/whisper-small');
+  });
+
+  it('SECURITY: locked enterprise managed v1 modelProfile cannot be bypassed by user-stored v2ModelProfile', async () => {
+    // User previously saved v2-pro-webgpu in local storage
+    await swDispatch({ type: 'SAVE_USER_PREFS', prefs: { modelProfile: 'v2-pro-webgpu' } });
+
+    // Enterprise IT policy locks workstation to v1 standard-cpu
+    swManagedStore = { modelProfile: 'standard-cpu', lockModelProfile: true };
+    const optState = await swDispatch({ type: 'GET_OPTIONS_STATE' });
+    assert.equal(optState.ok, true);
+    assert.equal(optState.modelProfileLocked, true);
+    assert.equal(optState.modelProfile, 'standard-cpu', 'user v2ModelProfile MUST NOT override locked managed v1 profile');
+
+    // Conversely, when IT itself sets managed v2-pro-webgpu, it IS respected
+    swManagedStore = { modelProfile: 'v2-pro-webgpu', lockModelProfile: true };
+    const optV2Managed = await swDispatch({ type: 'GET_OPTIONS_STATE' });
+    assert.equal(optV2Managed.ok, true);
+    assert.equal(optV2Managed.modelProfile, 'v2-pro-webgpu');
   });
 });
 

@@ -239,6 +239,10 @@ export function createTemplateClient({
   }
 
   function matchByName(rawName) {
+    if (typeof sharedMod?.resolveVoiceTemplateByName === 'function') {
+      const hit = sharedMod.resolveVoiceTemplateByName(rawName, mergedTemplates);
+      if (hit && hit.text) return hit;
+    }
     const cleaned = normKey(rawName)
       .replace(/^insert\s+/i, '')
       .replace(/\btemplate\b/gi, '')
@@ -268,7 +272,19 @@ export function createTemplateClient({
     if (!text) return null;
     if (typeof sharedMod?.matchVoiceTemplateCommand === 'function') {
       const hit = sharedMod.matchVoiceTemplateCommand(text, mergedTemplates);
-      if (hit && hit.text) return hit;
+      const resolvedText = hit?.text || hit?.template?.text || '';
+      if (hit && hit.matched !== false && resolvedText) {
+        const tpl = hit.template || null;
+        return {
+          template: tpl,
+          id: hit.id ?? tpl?.id,
+          macro: hit.macro || tpl?.macro || '',
+          trigger: hit.trigger || tpl?.trigger || '',
+          text: resolvedText,
+          ...(hit.remainderBefore ? { remainderBefore: hit.remainderBefore } : {}),
+          ...(hit.remainderAfter ? { remainderAfter: hit.remainderAfter } : {}),
+        };
+      }
     }
     const stripped = text.replace(/[.!?]+$/g, '').trim();
     // Patterns: "insert normal chest template", "insert template normal chest", "insert asthma plan", "normal chest template"
@@ -296,14 +312,21 @@ export function createTemplateClient({
     if (!before) return null;
     if (typeof sharedMod?.matchDotMacroAtCaret === 'function') {
       const hit = sharedMod.matchDotMacroAtCaret(before, mergedTemplates);
-      if (hit && hit.text) {
-        const macroLen = Number(hit.replaceLength ?? hit.macro?.length ?? 0);
+      const resolvedText = hit?.text || hit?.template?.text || '';
+      if (hit && hit.matched !== false && resolvedText) {
+        const macro = hit.macro || hit.template?.macro || '';
+        const startOffset = Number.isFinite(Number(hit.startIndex))
+          ? Number(hit.startIndex)
+          : Number.isFinite(Number(hit.startOffset))
+            ? Number(hit.startOffset)
+            : Math.max(0, before.length - macro.length);
+        const macroLen = Number(hit.replaceLength ?? (macro ? macro.length : Math.max(0, before.length - startOffset)));
         return {
-          macro: hit.macro || hit.template?.macro || '',
-          startOffset: Number.isFinite(hit.startOffset) ? hit.startOffset : Math.max(0, before.length - macroLen),
+          macro,
+          startOffset,
           replaceLength: macroLen,
           template: hit.template || null,
-          text: hit.text,
+          text: resolvedText,
         };
       }
     }

@@ -2286,9 +2286,10 @@ export class DictationOverlay {
           const lasaBadge = it.isLasa ? '<span class="quickfix-lasa">LASA</span>' : '';
           const candsHtml = it.candidates
             .map((c, cIdx) => {
-              const title = [c.generic, c.form].filter(Boolean).join(' \u2022 ') || c.brand;
-              const pillLbl = c.form && !c.brand.toLowerCase().includes(c.form.split('/')[0].trim().toLowerCase())
-                ? `${c.brand} ${c.form.split('/')[0].trim()}`
+              const cleanForm = c.form ? c.form.split('/')[0].replace(/_/g, ' ').trim() : '';
+              const title = [c.generic, cleanForm].filter(Boolean).join(' \u2022 ') || c.brand;
+              const pillLbl = cleanForm && !c.brand.toLowerCase().includes(cleanForm.toLowerCase())
+                ? `${c.brand} ${cleanForm}`
                 : c.brand;
               return (
                 `<button type="button" class="amber-cand-btn" data-testid="oosai-amber-candidate" ` +

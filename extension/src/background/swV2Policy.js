@@ -34,11 +34,15 @@ const clampB = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 2
 export async function loadV2Prefs(mOv) {
   const [m = {}, s = {}] = await Promise.all([mOv || storageManagedGet(null).catch(() => ({})), sget(V2_PREFS_KEY)]);
   const mNs = asB(m?.noiseSuppression), mLlm = asB(m?.clinicalLlmEnabled);
+  const mProf = String(m?.modelProfile || '').trim();
+  const mLocksProf = m?.lockModelProfile === true || m?.lockModelProfile === 'true' || !!String(m?.sttModel ?? '').trim() || (!!mProf && mProf !== 'auto');
+  const v2ModelProfileFromManaged = isV2ProfileId(mProf);
   return {
     liveTypingStyle: sanitizeLiveTypingStyle(sanitizeLiveTypingStyle(m?.liveTypingStyle, '') || s?.liveTypingStyle),
     noiseSuppression: mNs ?? (s?.noiseSuppression !== undefined ? !!s.noiseSuppression : true),
     clinicalLlmEnabled: mLlm ?? !!s?.clinicalLlmEnabled,
-    v2ModelProfile: isV2ProfileId(m?.modelProfile) ? String(m.modelProfile).trim() : isV2ProfileId(s?.v2ModelProfile) ? s.v2ModelProfile : '',
+    v2ModelProfile: v2ModelProfileFromManaged ? mProf : mLocksProf ? '' : isV2ProfileId(s?.v2ModelProfile) ? s.v2ModelProfile : '',
+    v2ModelProfileFromManaged,
     v2BudgetMB: clampB(m?.maxClientModelBudgetMB) ?? clampB(s?.maxClientModelBudgetMB),
   };
 }
@@ -59,7 +63,9 @@ export async function saveV2Prefs(p = {}) {
 
 export const mergeV2Config = (base = {}, v2 = {}) => ({
   ...base,
-  modelProfile: base.modelProfileLocked ? (isV2ProfileId(v2.v2ModelProfile) ? v2.v2ModelProfile : base.modelProfile) : v2.v2ModelProfile || base.modelProfile || 'auto',
+  modelProfile: base.modelProfileLocked
+    ? (v2.v2ModelProfileFromManaged && isV2ProfileId(v2.v2ModelProfile) ? v2.v2ModelProfile : base.modelProfile)
+    : v2.v2ModelProfile || base.modelProfile || 'auto',
   maxClientModelBudgetMB: v2.v2BudgetMB > Number(base.maxClientModelBudgetMB || 0) ? v2.v2BudgetMB : base.maxClientModelBudgetMB,
   liveTypingStyle: v2.liveTypingStyle || DEFAULT_LIVE_TYPING_STYLE,
   noiseSuppression: v2.noiseSuppression !== undefined ? !!v2.noiseSuppression : true,

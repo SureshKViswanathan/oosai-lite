@@ -201,14 +201,18 @@ export function replaceSpanInInput(
  * `shared/dictationCommands.js` once merged while providing full pre-merge coverage.
  */
 export function parseV2DictationActions(rawText, { templateClient = null, termCorrections = [] } = {}) {
-  const base = parseDictationCommands(String(rawText || ''), { termCorrections });
+  const base = parseDictationCommands(String(rawText || ''), {
+    termCorrections,
+    ...(typeof templateClient?.getTemplates === 'function' ? { templates: templateClient.getTemplates() } : {}),
+  });
   const actions = [];
   let extraCommands = 0;
 
   for (const act of base.actions || []) {
     if (act.type === 'insert_template' || act.type === DictationActionType.INSERT_TEMPLATE) {
-      const tpl = act.template?.text ? act.template : templateClient?.matchByName?.(act.name || act.trigger || '');
-      actions.push({ type: 'insert_template', name: act.name || tpl?.trigger || '', template: tpl || act.template || null });
+      const lookupKey = act.name || act.trigger || act.template?.macro || act.template?.trigger || '';
+      const tpl = templateClient?.matchByName?.(lookupKey) || act.template || null;
+      actions.push({ type: 'insert_template', name: act.name || tpl?.trigger || '', template: tpl });
       continue;
     }
     if (act.type !== DictationActionType.TEXT) {
@@ -971,6 +975,7 @@ export class OosaiUniversalContentApp {
         const word = typeof lc === 'string' ? lc.trim() : String(lc?.word || lc?.text || '').trim();
         if (!word || word.length < 4 || seenAmber.has(word.toLowerCase())) continue;
         const probe = this.formularyClient.matchText(`Tab ${word}`, {
+          autoApplyThreshold: 1.05,
           autoThreshold: 1.05,
           suggestThreshold: 0.72,
           specialty: this.specialtyRouting?.primaryPack || '',

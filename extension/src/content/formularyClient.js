@@ -193,7 +193,7 @@ export function createFallbackFormularyMatcher(entries = FALLBACK_INDIAN_FORMULA
         return { text: input, applied: [], suggestions: [], elapsedMs: 0 };
       }
 
-      const autoThreshold = Number(opts.autoThreshold ?? 0.9);
+      const autoThreshold = Number(opts.autoApplyThreshold ?? opts.autoThreshold ?? 0.9);
       const suggestThreshold = Number(opts.suggestThreshold ?? 0.74);
       const hasClinicalAnchor = CLINICAL_ANCHOR_RE.test(input);
       let working = input;
@@ -506,6 +506,13 @@ export function createFormularyClient({
   }
 
   function getTopPromptTerms(specialty = '', limit = 30) {
+    if (!matcher) rebuildMatcher();
+    if (typeof matcher?.getTopPromptTerms === 'function') {
+      try {
+        const delegated = matcher.getTopPromptTerms(specialty || null, limit);
+        if (Array.isArray(delegated) && delegated.length > 0) return delegated.slice(0, limit);
+      } catch {}
+    }
     const sp = String(specialty || '').trim().toLowerCase();
     const primary = [];
     const fallback = [];
