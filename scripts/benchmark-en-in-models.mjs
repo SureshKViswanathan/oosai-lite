@@ -1307,26 +1307,28 @@ async function main() {
 
   const clipsById = new Map(manifest.clips.map((c) => [c.id, c]));
 
-  // Precompute real production Whisper prompt + Zipformer hotwords per specialty.
-  // Keep prompt concise (~110-155 tokens, well inside Whisper's 224-token window) so flagship specialty
-  // formulary brands (incl. cross-specialty ENT/Pulmo like Flomist) are NEVER truncated out!
-  const CLINICAL_CORE_PROMPT =
-    'Indian OP clinical dictation: Cardiovascular system, S1 S2 heard, normal, no murmurs. Respiratory system, bilateral air entry equal, wheeze, rhonchi. Chest X-ray PA view, CBC with AEC, total serum IgE, SpO2, BP, HbA1c, L4-L5 disc desiccation. Tablet, Capsule, Syrup, Injection, Rotacaps, Inhaler, Respules, nasal spray, puffs, SOS, mg, ml, mcg.';
+  // Precompute REAL production Whisper prompt + Zipformer hotwords per specialty using
+  // production `buildSpecialtyWhisperPrompt` (zero hardcoded benchmark sentences!) + `mergeFormularyPromptTerms`.
   const promptBySpecialty = new Map();
   const hotwordsBySpecialty = new Map();
   for (const sp of new Set(manifest.clips.map((c) => c.specialty))) {
+    const packKeys = specialtyToPackKeys(sp);
     const topBrands = formularyMatcher.getTopPromptTerms(sp, 28);
-    const fullPrompt = mergeFormularyPromptTerms(CLINICAL_CORE_PROMPT, topBrands, {
+    const baseProdPrompt = buildSpecialtyWhisperPrompt(
+      termBundle,
+      packKeys,
+      DEFAULT_TERM_CORRECTIONS,
+      560,
+      { formularyPromptTerms: topBrands }
+    );
+    const fullPrompt = mergeFormularyPromptTerms(baseProdPrompt, topBrands, {
       maxTerms: 28,
-      maxTotalTokens: 165,
+      maxTotalTokens: 180,
     });
     promptBySpecialty.set(sp, fullPrompt);
     hotwordsBySpecialty.set(sp, [
       ...topBrands,
-      'S1 S2 heard', 'Rotacaps', 'Inhaler', 'Respules', 'nasal spray', 'SOS',
-      'allergic rhinitis', 'bronchial asthma', 'pleural effusion', 'costophrenic',
-      'cardiomegaly', 'pneumothorax', 'bronchiectasis', 'lymphadenopathy', 'HbA1c',
-      'SpO2', 'CBC', 'AEC', 'total serum IgE', 'PA view',
+      'Rotacaps', 'Inhaler', 'Respules', 'nasal spray', 'SOS', 'SpO2', 'HbA1c', 'CBC', 'AEC', 'IgE', 'PA view',
     ]);
   }
 

@@ -642,12 +642,17 @@ if (captureMode) {
     });
   }
 
+  function defaultStreamVariantForModel(streamModelId) {
+    return /moonshine/i.test(String(streamModelId || '')) ? 'cpu-q8' : 'cpu-int8';
+  }
+
   async function ensureStreamInitialized(backendUrl, options = {}, { force = false } = {}) {
     const cleanBackend = String(backendUrl || '').replace(/\/+$/, '');
+    const resolvedStreamModelId = options.streamModelId || options.modelId || DEFAULT_STREAM_MODEL_ID;
     const initPayload = {
       backendUrl: cleanBackend,
-      modelId: options.streamModelId || options.modelId || DEFAULT_STREAM_MODEL_ID,
-      variantKey: options.streamVariant || options.variantKey || 'cpu-int8',
+      modelId: resolvedStreamModelId,
+      variantKey: options.streamVariant || options.variantKey || defaultStreamVariantForModel(resolvedStreamModelId),
       budgetMB: options.budgetMB,
       pinnedModelIds: options.pinnedModelIds,
       skipCache: Boolean(options.skipCache),
@@ -770,7 +775,7 @@ if (captureMode) {
             cleanBackend,
             {
               streamModelId: nextStreamModelId,
-              streamVariant: msg.streamVariant || 'cpu-int8',
+              streamVariant: msg.streamVariant || defaultStreamVariantForModel(nextStreamModelId),
               budgetMB: msg.budgetMB,
               pinnedModelIds: nextPinnedModelIds,
               skipCache: Boolean(msg.skipCache),
@@ -999,11 +1004,12 @@ if (captureMode) {
           const streamingOnly = Boolean(msg.streamingOnly);
           let streamRes = null;
           if (wantStream) {
+            const targetStreamId = msg.streamModelId || DEFAULT_STREAM_MODEL_ID;
             streamRes = await ensureStreamInitialized(
               msg.backendUrl,
               {
-                streamModelId: msg.streamModelId || DEFAULT_STREAM_MODEL_ID,
-                streamVariant: msg.streamVariant || 'cpu-int8',
+                streamModelId: targetStreamId,
+                streamVariant: msg.streamVariant || defaultStreamVariantForModel(targetStreamId),
                 budgetMB: msg.budgetMB,
                 pinnedModelIds: msg.pinnedModelIds,
                 skipCache: msg.skipCache,
@@ -1263,9 +1269,10 @@ if (captureMode) {
           const streamingOnly = Boolean(msg.streamingOnly);
           const wantPolish = Boolean(wantLiveStream && !streamingOnly && msg.enableWhisperPolishOnPause !== false);
           if (wantLiveStream) {
+            const targetStreamId = msg.streamModelId || DEFAULT_STREAM_MODEL_ID;
             ensureStreamInitialized(msg.backendUrl, {
-              streamModelId: msg.streamModelId || DEFAULT_STREAM_MODEL_ID,
-              streamVariant: msg.streamVariant || 'cpu-int8',
+              streamModelId: targetStreamId,
+              streamVariant: msg.streamVariant || defaultStreamVariantForModel(targetStreamId),
               budgetMB: msg.budgetMB,
               pinnedModelIds: msg.pinnedModelIds,
               hotwords: msg.hotwords,

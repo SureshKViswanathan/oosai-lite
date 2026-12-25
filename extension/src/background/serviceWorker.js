@@ -579,7 +579,7 @@ async function whisperPrompt(cfg, sender, { overridePackKey = '', customPrompt =
   if (!b || b.config?.mode === 'OFF') return buildWhisperVocabularyPrompt(cfg.effectiveTermCorrections, 320, { personalRules });
   const id = await getOrCreateDeviceIdentity(cfg.workstationName || '').catch(() => null);
   const rt = resolveSpecialtyRouting(b, { ...parseUrl(sender?.url || sender?.tab?.url || ''), workstationName: cfg.workstationName || id?.workstationName || '', title: sender?.tab?.title || '', overridePackKey });
-  return buildSpecialtyWhisperPrompt(b, rt, cfg.effectiveTermCorrections, 260, { personalRules, formularyPromptTerms });
+  return buildSpecialtyWhisperPrompt(b, rt, cfg.effectiveTermCorrections, 560, { personalRules, formularyPromptTerms });
 }
 
 async function buildLex(sender, cfg, ov = '') {
@@ -629,7 +629,7 @@ async function ensureSessionFast(ms = 1200, opts = {}) {
 
 const formSummary = (p) => ({ version: Number(p?.version || 0), count: Number(p?.count || 0), etag: String(p?.etag || ''), syncedAt: p?.syncedAt || null });
 const devFallback = (s, cfg, id) => s?.device || { deviceId: id.deviceId, workstationName: cfg.workstationName || id.workstationName, browserFamily: id.browserFamily, browserVersion: id.browserVersion };
-const streamOpts = (eff, ov = {}) => ({ enableLiveStreaming: !!(ov.enableLiveStreaming ?? eff.enableLiveStreaming), enableWhisperPolishOnPause: !!(ov.enableWhisperPolishOnPause ?? eff.enableWhisperPolishOnPause), streamingOnly: !!eff.streamingOnly, streamModelId: ov.streamModelId || eff.streamModel || DEF_STREAM, streamVariant: eff.streamVariant || 'cpu-int8' });
+const streamOpts = (eff, ov = {}) => { const sm = ov.streamModelId || eff.streamModel || DEF_STREAM; return { enableLiveStreaming: !!(ov.enableLiveStreaming ?? eff.enableLiveStreaming), enableWhisperPolishOnPause: !!(ov.enableWhisperPolishOnPause ?? eff.enableWhisperPolishOnPause), streamingOnly: !!eff.streamingOnly, streamModelId: sm, streamVariant: ov.streamVariant || (/moonshine/i.test(sm) ? 'cpu-q8' : eff.streamVariant || 'cpu-int8') }; };
 const modelCfg = (cfg, eff, fp, pre = '') => {
   const k = (n) => (pre ? `${pre}${n[0].toUpperCase()}${n.slice(1)}` : n);
   return { [k('sttModel')]: eff.sttModel, [k('sttVariant')]: eff.sttVariant, [k('streamModel')]: eff.streamModel || null, [k('enableLiveStreaming')]: !!eff.enableLiveStreaming, [k('enableWhisperPolishOnPause')]: !!eff.enableWhisperPolishOnPause, [k('streamingOnly')]: !!eff.streamingOnly, [k('nerModel')]: eff.nerModel, effectiveProfileId: eff.profileId, formularySummary: formSummary(fp), ...(pre ? {} : { defaultMode: cfg.defaultMode, whisperModel: cfg.whisperModel, modelProfile: cfg.modelProfile, enableMedicalExtraction: cfg.enableMedicalExtraction, enableSemanticLinking: cfg.enableSemanticLinking, maxClientModelBudgetMB: cfg.maxClientModelBudgetMB, micProfile: cfg.micProfile, liveTypingStyle: cfg.liveTypingStyle, noiseSuppression: cfg.noiseSuppression, clinicalLlmEnabled: cfg.clinicalLlmEnabled }) };

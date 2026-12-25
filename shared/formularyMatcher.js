@@ -154,6 +154,16 @@ export const CLINICAL_ANCHOR_FORMS = Object.freeze({
     'ml',
     'gm',
     'iu',
+    'milligrams',
+    'milligram',
+    'micrograms',
+    'microgram',
+    'milliliters',
+    'milliliter',
+    'millilitres',
+    'millilitre',
+    'grams',
+    'gram',
     'units',
     'puffs',
     'puff',
@@ -864,6 +874,7 @@ function generateDeletes1(str) {
 }
 
 const HYPHEN_SUFFIX_FORM_RE = /^(.+?)-(rotacaps?|rotocaps?|inhalers?|respules?|rispules?|tablets?|capsules?|syrups?|drops?|sprays?)$/i;
+const ATTACHED_UNIT_TOKEN_RE = /^(\d+(?:\.\d+)?)(mg|mcg|ml|gm|iu)$/i;
 
 function tokenizeWithSpans(text) {
   const tokens = [];
@@ -872,7 +883,9 @@ function tokenizeWithSpans(text) {
   while ((m = re.exec(text)) !== null) {
     const raw = m[0];
     const start = m.index;
-    const hf = HYPHEN_SUFFIX_FORM_RE.exec(raw);
+    const hf = raw.includes('-') ? HYPHEN_SUFFIX_FORM_RE.exec(raw) : null;
+    const c0 = raw.charCodeAt(0);
+    const au = !hf && c0 >= 48 && c0 <= 57 ? ATTACHED_UNIT_TOKEN_RE.exec(raw) : null;
     if (hf && hf[1].length >= 2) {
       // Split trailing hyphenated dosage form (e.g. "Dual-Arne-Respules" -> ["Dual-Arne", "Respules"])
       // so the form acts as a clean suffix anchor!
@@ -881,6 +894,14 @@ function tokenizeWithSpans(text) {
       const tailStart = start + head.length + 1;
       tokens.push({ raw: head, lower: head.toLowerCase(), start, end: start + head.length });
       tokens.push({ raw: tail, lower: tail.toLowerCase(), start: tailStart, end: tailStart + tail.length });
+    } else if (au) {
+      // Split attached numeric+unit token (e.g. "40mg" -> ["40", "mg"], "5ml" -> ["5", "ml"])
+      // preserving exact original character spans so brands like "Pan 40" match "fan 40mg" cleanly!
+      const numPart = au[1];
+      const unitPart = au[2];
+      const unitStart = start + numPart.length;
+      tokens.push({ raw: numPart, lower: numPart.toLowerCase(), start, end: unitStart });
+      tokens.push({ raw: unitPart, lower: unitPart.toLowerCase(), start: unitStart, end: unitStart + unitPart.length });
     } else {
       tokens.push({
         raw,
@@ -900,9 +921,12 @@ function hasSentenceBreakBetween(text, tokA, tokB) {
 
 function hasPrefixAnchorBreakBetween(text, tokA, tokB) {
   const between = text.slice(tokA.end, tokB.start);
-  // Allow optional single ASR comma right after a strong dosage-form prefix (e.g. "Continue tablet, Pyronom 50 mcg")
-  if (/[.;:!?\n()[\]]/.test(between)) return true;
-  if (between.includes(',') && !CLINICAL_ANCHOR_FORMS.PREFIX_FORM_ANCHORS[tokA.lower]) return true;
+  // Allow optional single ASR comma or colon right after a strong dosage-form prefix
+  // (e.g. "Continue tablet, Pyronom 50 mcg", "Continue tablet: Theronome 50 micrograms")
+  if (/[.;!?\n()[\]]/.test(between)) return true;
+  if ((between.includes(',') || between.includes(':')) && !CLINICAL_ANCHOR_FORMS.PREFIX_FORM_ANCHORS[tokA.lower]) {
+    return true;
+  }
   return false;
 }
 
@@ -1104,6 +1128,14 @@ export function createFormularyMatcher(rawEntries = []) {
 
   const entries = [];
   const exactBrandLowerSet = new Set();
+  const exactGenericWordSet = new Set([
+    'antacid', 'antacids', 'antibiotic', 'antibiotics', 'analgesic', 'analgesics',
+    'antipyretic', 'antihistamine', 'antihypertensive', 'anticoagulant', 'antiplatelet',
+    'bronchodilator', 'corticosteroid', 'steroid', 'steroids', 'diuretic', 'laxative',
+    'mucolytic', 'probiotic', 'saline', 'multivitamin', 'electrolyte', 'calcium',
+    'folic', 'potassium', 'magnesium', 'insulin', 'oxygen', 'vitamin', 'vitamins',
+    'hydration', 'gargles', 'inhalation',
+  ]);
   const exactNormMap = new Map(); // indianNorm -> idx[]
   const exactAliasMap = new Map(); // aliasCompact -> idx[]
   const dmMap = new Map(); // dm code -> idx[]
@@ -1147,6 +1179,11 @@ export function createFormularyMatcher(rawEntries = []) {
     entries.push(prepared);
     exactBrandLowerSet.add(brandLower);
     exactBrandLowerSet.add(brandCompact);
+    if (entry.generic) {
+      for (const gw of entry.generic.toLowerCase().split(/[^a-z]+/)) {
+        if (gw.length >= 5) exactGenericWordSet.add(gw);
+      }
+    }
 
     addPosting(exactNormMap, brandIndian, idx, 64);
     addPosting(exactNormMap, brandCompact, idx, 64);
@@ -1448,8 +1485,18 @@ export function createFormularyMatcher(rawEntries = []) {
     const slotCompact = slotLower.replace(/[^a-z0-9]/g, '');
     if (slotCompact.length < 3) return null;
 
-    // If the slot is ALREADY an exact canonical brand name in the formulary, do NOT rewrite!
+    // If the slot is ALREADY an exact canonical brand name or an exact generic INN/drug-class name, do NOT rewrite!
     if (exactBrandLowerSet.has(slotLower) || exactBrandLowerSet.has(slotCompact)) {
+      return { alreadyExact: true };
+    }
+    const slotTokens =
+      slotLower.includes(' ') || slotLower.includes('-')
+        ? slotLower.split(/[\s-]+/).filter(Boolean)
+        : [slotLower];
+    if (
+      exactGenericWordSet.has(slotLower) ||
+      (slotTokens.length === 2 && isNumericToken(slotTokens[1]) && exactGenericWordSet.has(slotTokens[0]))
+    ) {
       return { alreadyExact: true };
     }
 
@@ -1457,7 +1504,6 @@ export function createFormularyMatcher(rawEntries = []) {
     if (slotIndian.length < 3) return null;
 
     const slotNums = extractNumbers(slotRaw);
-    const slotTokens = slotLower.split(/[\s-]+/).filter(Boolean);
     const slotTokenCount = slotTokens.length;
     const scoreCtx = { ...ctx, slotTokenCount, slotTokens };
     const queryForCollect =
@@ -1616,10 +1662,10 @@ export function createFormularyMatcher(rawEntries = []) {
       let adjacentStrength = sa.strengthValue || null;
       const anchorTokLower = tokens[anchorTok]?.lower || '';
       const isStrengthUnit = Boolean(
-        sa.strengthValue || /^(?:mg|mcg|gm|iu)$/.test(anchorTokLower)
+        sa.strengthValue || /^(?:mg|mcg|gm|iu|milligrams?|micrograms?|grams?)$/.test(anchorTokLower)
       );
       const isVolumeOrCountUnit = Boolean(
-        sa.isVolumeUnit || /^(?:ml|puffs?|sprays?|drops?|tabs?|tablets?|caps?|capsules?)$/.test(anchorTokLower)
+        sa.isVolumeUnit || /^(?:ml|milliliters?|millilitres?|puffs?|sprays?|drops?|tabs?|tablets?|caps?|capsules?)$/.test(anchorTokLower)
       );
 
       // Skip optional numeric strength / dose directly before suffix anchor (e.g. "200 rotacaps", "2 puffs", "500 mg")
@@ -1633,7 +1679,7 @@ export function createFormularyMatcher(rawEntries = []) {
         for (let spanLen = 3; spanLen >= 2; spanLen--) {
           const st = slotEndTok - spanLen + 1;
           if (st >= 0 && !hasSentenceBreakBetween(input, tokens[st], tokens[slotEndTok])) {
-            const pref = st > 0 && !hasSentenceBreakBetween(input, tokens[st - 1], tokens[st])
+            const pref = st > 0 && !hasPrefixAnchorBreakBetween(input, tokens[st - 1], tokens[st])
               ? matchPrefixAnchorEndingAt(tokens, input, st - 1)
               : null;
             if (!PREFIX_ACTION_SET.has(tokens[st].lower) && !CLINICAL_ANCHOR_FORMS.PREFIX_FORM_ANCHORS[tokens[st].lower]) {
@@ -1729,17 +1775,17 @@ export function createFormularyMatcher(rawEntries = []) {
           if (suffixByTok.has(nextTok)) {
             suffixAnchor = suffixByTok.get(nextTok);
             const ntLower = tokens[nextTok].lower;
-            isStrengthUnit = Boolean(suffixAnchor?.strengthValue || /^(?:mg|mcg|gm|iu)$/.test(ntLower));
+            isStrengthUnit = Boolean(suffixAnchor?.strengthValue || /^(?:mg|mcg|gm|iu|milligrams?|micrograms?|grams?)$/.test(ntLower));
             isVolumeOrCountUnit = Boolean(
-              suffixAnchor?.isVolumeUnit || /^(?:ml|puffs?|sprays?|drops?|tabs?|tablets?|caps?|capsules?)$/.test(ntLower)
+              suffixAnchor?.isVolumeUnit || /^(?:ml|milliliters?|millilitres?|puffs?|sprays?|drops?|tabs?|tablets?|caps?|capsules?)$/.test(ntLower)
             );
           } else if (isNumericToken(tokens[nextTok].lower)) {
             adjacentStrength = extractTokenNumericPrefix(tokens[nextTok].lower);
             if (nextTok + 1 < tokens.length && suffixByTok.has(nextTok + 1)) {
               suffixAnchor = suffixByTok.get(nextTok + 1);
               const uLower = tokens[nextTok + 1].lower;
-              isStrengthUnit = /^(?:mg|mcg|gm|iu)$/.test(uLower);
-              isVolumeOrCountUnit = /^(?:ml|puffs?|sprays?|drops?|tabs?|tablets?|caps?|capsules?)$/.test(uLower);
+              isStrengthUnit = /^(?:mg|mcg|gm|iu|milligrams?|micrograms?|grams?)$/.test(uLower);
+              isVolumeOrCountUnit = /^(?:ml|milliliters?|millilitres?|puffs?|sprays?|drops?|tabs?|tablets?|caps?|capsules?)$/.test(uLower);
             }
           }
         }

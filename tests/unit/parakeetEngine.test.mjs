@@ -365,6 +365,71 @@ describe('Parakeet-TDT-0.6B-v2 Engine — TDT Duration-Skip Decoding, Timestamps
     await engine.dispose();
   });
 
+  it('handles padded time-major [1, T_padded, D] layouts and syncs sttEngine device/variant/cpu-int8 fallback cleanly', async () => {
+    // 1. Padded time-major [1, 10, 16] with decoder inputMetadata + [1, 60, 1024] without metadata
+    for (const [dims, encLen, meta, expDim] of [
+      [[1, 10, 16], 6, [{ name: 'encoder_outputs', shape: [1, 16, 1] }], 16],
+      [[1, 60, 1024], 58, undefined, 1024],
+    ]) {
+      let seenDims = null;
+      const eng = new ParakeetTdtEngine({
+        modelLoader: async (rel) => {
+          if (rel === 'vocab.txt') return new TextEncoder().encode('▁ok 0\n<blk> 1\n');
+          if (rel === 'config.json') return new TextEncoder().encode(JSON.stringify({ vocab_size: 2, blank_idx: 1, durations: [0, 1] }));
+          return new Uint8Array([1]);
+        },
+        sessionFactory: async ({ role }) => ({
+          inputMetadata: role === 'decoder_joint' ? meta : undefined,
+          run: async (feeds) => {
+            if (role === 'preprocessor') {
+              return { features: { data: new Float32Array(128 * 10), dims: [1, 128, 10] }, features_length: { data: BigInt64Array.from([10n]), dims: [1] } };
+            }
+            if (role === 'encoder') {
+              return { outputs: { data: new Float32Array(dims[1] * dims[2]).fill(0.5), dims }, encoded_lengths: { data: BigInt64Array.from([BigInt(encLen)]), dims: [1] } };
+            }
+            if (!seenDims) seenDims = feeds.encoder_outputs.dims;
+            return {
+              outputs: { data: new Float32Array([0.1, 5.0, 0.1, 5.0]), dims: [1, 1, 1, 4] },
+              output_states_1: { data: new Float32Array(2 * 640), dims: [2, 1, 640] },
+              output_states_2: { data: new Float32Array(2 * 640), dims: [2, 1, 640] },
+            };
+          },
+          release: async () => {},
+        }),
+      });
+      await eng.init('', { device: 'wasm', skipWarmup: true });
+      await eng.transcribe(new Float32Array(16000));
+      assert.deepEqual(seenDims, [1, expDim, 1]);
+      await eng.dispose();
+    }
+
+    // 2. When WebGPU Parakeet encoder throws, sttEngine falls back to Parakeet cpu-int8 BEFORE whisper-small!
+    const harness = makeMockParakeetHarness({ encodedFrames: 4, warmupDelayMs: 10 });
+    const seenProviders = [];
+    await initWasmStt('http://127.0.0.1:8787', {
+      modelId: PARAKEET_MODEL_ID,
+      variantKey: 'webgpu-int8',
+      device: 'webgpu',
+      parakeetModelLoader: harness.modelLoader,
+      parakeetSessionFactory: async (args) => {
+        if (args.role === 'encoder') {
+          seenProviders.push(args.executionProviders.join(','));
+          if (args.executionProviders.includes('webgpu')) {
+            throw new Error('Simulated WebGPU encoder failure');
+          }
+        }
+        return harness.sessionFactory(args);
+      },
+    });
+    const rt = getSttRuntimeInfo();
+    assert.equal(rt.modelId, PARAKEET_MODEL_ID, 'Must fall back to Parakeet cpu-int8 before degrading to whisper-small');
+    assert.equal(rt.runtimeBackend, 'wasm');
+    assert.equal(rt.variantKey, 'cpu-int8');
+    assert.equal(rt.degradedFromWebGpu, true);
+    assert.deepEqual(seenProviders, ['webgpu', 'wasm']);
+    await disposeSttPipeline();
+  });
+
   it('merges up to 40 specialty formularyPromptTerms cleanly inside Whisper 224-token prompt guard', () => {
     const fiftyBrands = Array.from({ length: 50 }, (_, i) => `Brand${i + 1}`);
     const merged = mergeFormularyPromptTerms('Pulmonology dictation: Foracort', fiftyBrands, {

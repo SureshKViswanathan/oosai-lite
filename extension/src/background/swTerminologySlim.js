@@ -63,10 +63,12 @@ export function buildSpecialtyWhisperPrompt(bundle, routing, extra = [], maxChar
   const ks = Array.isArray(routing) ? routing : routing?.activePackKeys || ['general-medicine', 'hospital-masters', 'custom-hospital'];
   const byK = new Map(bundle.packs.map((p) => [p.packKey || p.pack_key, p]));
   const seen = new Set(), terms = [], push = (t) => { const c = String(t || '').trim(); if (c && !seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); terms.push(c); } };
-  personal.forEach(push); fTerms.slice(0, 20).forEach(push);
+  personal.forEach(push);
+  if (fTerms.length) { fTerms.slice(0, 28).forEach(push); 'Tablet,Capsule,Syrup,Injection,Rotacaps,Inhaler,Respules,nasal spray,puffs,SOS,SpO2,BP,HbA1c,CBC,AEC,IgE,PA view'.split(',').forEach(push); }
   for (const k of ks) { const p = byK.get(k); if (p && p.enabled !== false && p.enabled !== 0) (p.promptTerms || p.prompt_terms || []).forEach(push); }
   normalizeTermCorrectionList(extra).forEach((r) => push(r.to));
-  const pre = `${(!Array.isArray(routing) && routing?.primaryDisplayName) || byK.get(ks[0])?.displayName || 'Clinical'} clinical dictation: `;
+  const nm = (!Array.isArray(routing) && routing?.primaryDisplayName) || byK.get(ks[0])?.displayName || 'Clinical';
+  const pre = fTerms.length ? `${nm} clinical dictation. Standard medical English examination, investigations, and prescriptions including ` : `${nm} clinical dictation: `;
   let out = pre;
   for (const t of terms) { const sep = out.length === pre.length ? '' : ', '; if (out.length + sep.length + t.length + 1 > maxChars) break; out += sep + t; }
   return out === pre ? buildWhisperVocabularyPrompt(DEFAULT_TERM_CORRECTIONS, maxChars, { personalTerms: personal }) : `${out}.`;

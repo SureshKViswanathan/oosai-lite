@@ -641,7 +641,10 @@ function computeProjectedSelection({
   const sttBytes = isStreamOnly ? 0 : getFilesForVariant(sttModelId, sttVariant)?.approxBytes || 0;
   const isRequiredStreamProfile = isStreamOnly || effectiveProfileId === 'streaming-hybrid';
   const wantStream = isRequiredStreamProfile || enableLiveStreaming !== false;
-  const streamFullBytes = getFilesForVariant(DEFAULT_STREAMING_MODEL_ID, 'cpu-int8')?.approxBytes || 0;
+  const profileStreamModelId = profile.streamModel || DEFAULT_STREAMING_MODEL_ID;
+  const profileStreamVariant =
+    profile.streamVariant || (/moonshine/i.test(profileStreamModelId) ? 'cpu-q8' : 'cpu-int8');
+  const streamFullBytes = getFilesForVariant(profileStreamModelId, profileStreamVariant)?.approxBytes || 0;
   const vadBytes = getFilesForVariant('silero-vad')?.approxBytes || 0;
   const defaultBioNerId = 'onnx-community/biomedical-ner-all-ONNX';
   const activeNerId =

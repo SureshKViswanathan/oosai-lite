@@ -548,8 +548,9 @@ async function createSttPipeline(cleanBackend, plan, threads, opts = {}) {
 
 async function loadPipelineWithThreadFallback(cleanBackend, plan, desiredThreads, opts) {
   if (plan.device !== 'wasm') {
-    activeThreads = 1;
-    return createSttPipeline(cleanBackend, plan, 1, opts);
+    const passThreads = plan.modelId === PARAKEET_MODEL_ID ? desiredThreads : 1;
+    activeThreads = passThreads;
+    return createSttPipeline(cleanBackend, plan, passThreads, opts);
   }
 
   try {
@@ -630,16 +631,18 @@ function buildCandidateLoadPlans(desiredModel, opts = {}) {
     });
   }
 
-  // CPU WASM (q8) fallbacks
-  if (spec?.variants?.['cpu-q8']) {
-    const cpuVar = spec.variants['cpu-q8'];
-    pushPlan({
-      modelId: spec.id,
-      variantKey: 'cpu-q8',
-      device: 'wasm',
-      dtype: cpuVar.dtype || 'q8',
-      useExternalData: cpuVar.useExternalData ?? false,
-    });
+  // CPU WASM (q8 / int8) fallbacks
+  for (const cpuKey of ['cpu-int8', 'cpu-q8']) {
+    const cpuVar = spec?.variants?.[cpuKey];
+    if (cpuVar && cpuVar.device === 'wasm') {
+      pushPlan({
+        modelId: spec.id,
+        variantKey: cpuKey,
+        device: 'wasm',
+        dtype: cpuVar.dtype || 'q8',
+        useExternalData: cpuVar.useExternalData ?? false,
+      });
+    }
   }
 
   const cpuFallbackLadder =
@@ -776,10 +779,14 @@ export async function initWasmStt(backendUrl, optionsOrProgress = null) {
           abortErr.code = 'ABORT_ERR';
           throw abortErr;
         }
-        if (triedWebGpu && plan.device === 'wasm') {
+        const effectiveDevice =
+          pipe?.isParakeet && pipe?.engine?.device ? pipe.engine.device : plan.device;
+        const effectiveVariantKey =
+          pipe?.isParakeet && pipe?.engine?.variantKey ? pipe.engine.variantKey : plan.variantKey;
+        if (triedWebGpu && effectiveDevice === 'wasm') {
           degradedFromWebGpu = true;
-          degradedReason = webgpuFailureReason || 'webgpu-init-failed';
-        } else if (plan.device === 'webgpu') {
+          degradedReason = webgpuFailureReason || (pipe?.isParakeet ? 'webgpu-encoder-stepdown' : 'webgpu-init-failed');
+        } else if (effectiveDevice === 'webgpu') {
           degradedFromWebGpu = false;
           degradedReason = null;
         } else if (!opts.forceWasmFallback && !degradedFromWebGpu) {
@@ -788,8 +795,9 @@ export async function initWasmStt(backendUrl, optionsOrProgress = null) {
         webgpuDeviceLost = false;
         activePipeRef = pipe;
         activeModelId = plan.modelId;
-        activeVariantKey = plan.variantKey;
-        activeDevice = plan.device;
+        activeVariantKey = effectiveVariantKey;
+        activeDevice = effectiveDevice;
+        activeThreads = effectiveDevice === 'wasm' ? Math.max(1, activeThreads) : 1;
         activeDtype = plan.dtype;
         const spec = getModelSpec(plan.modelId);
         activeModelType = String(pipe?.model?.config?.model_type || 'whisper').toLowerCase();

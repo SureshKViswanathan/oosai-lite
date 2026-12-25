@@ -548,10 +548,40 @@ export class ParakeetTdtEngine {
       let timeStride = encodedLen;
       let isTimeMajor = false;
       if (encDims.length === 3) {
-        if (encodedLen > 0 && encDims[1] >= encodedLen && encDims[2] < encodedLen) {
+        const meta = this.decoderJointSession?.inputMetadata;
+        let expectedHiddenDim = null;
+        if (Array.isArray(meta)) {
+          const encMeta = meta.find((m) => m?.name === 'encoder_outputs') || meta[0];
+          const shape = encMeta?.shape || encMeta?.dimensions;
+          if (Array.isArray(shape) && Number.isInteger(shape[1]) && shape[1] > 0) {
+            expectedHiddenDim = shape[1];
+          }
+        } else if (meta && typeof meta === 'object') {
+          const encMeta = meta.encoder_outputs || Object.values(meta)[0];
+          const shape = encMeta?.shape || encMeta?.dimensions;
+          if (Array.isArray(shape) && Number.isInteger(shape[1]) && shape[1] > 0) {
+            expectedHiddenDim = shape[1];
+          }
+        }
+
+        if (expectedHiddenDim !== null) {
+          if (encDims[2] === expectedHiddenDim && encDims[1] !== expectedHiddenDim) {
+            isTimeMajor = true;
+          } else if (encDims[1] === expectedHiddenDim) {
+            isTimeMajor = false;
+          } else if (encodedLen > 0 && encDims[2] < encodedLen && encDims[1] >= encodedLen) {
+            isTimeMajor = true;
+          }
+        } else if (encodedLen > 0 && encDims[1] >= encodedLen && encDims[2] < encodedLen) {
           isTimeMajor = true;
+        } else if (encDims[2] === 1024 && encDims[1] !== 1024) {
+          isTimeMajor = true;
+        }
+
+        if (isTimeMajor) {
           hiddenDim = encDims[2];
           timeStride = encDims[1];
+          if (encodedLen <= 0 || encodedLen > timeStride) encodedLen = timeStride;
         } else {
           hiddenDim = encDims[1];
           timeStride = Number(encDims[2]) || encodedLen;
@@ -568,7 +598,7 @@ export class ParakeetTdtEngine {
       if (opts.checkEncoderHealth && encData && encData.length > 0) {
         let hasFiniteNonZero = false;
         let hasNaN = false;
-        const sampleCap = Math.min(encData.length, 4096);
+        const sampleCap = Math.min(encData.length, 32768);
         for (let i = 0; i < sampleCap; i++) {
           const v = encData[i];
           if (Number.isNaN(v) || !Number.isFinite(v)) {

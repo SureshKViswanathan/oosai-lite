@@ -181,6 +181,16 @@ describe('AudioConditioner (80 Hz HPF, Clinic Denoiser, Smooth AGC, Soft Limiter
       computeRms(outOn) < computeRms(outOff) * 0.5,
       `Expected denoiser to suppress steady clinic noise by >50%: on=${computeRms(outOn)} off=${computeRms(outOff)}`
     );
+
+    // Speech-gate hangover: immediately after active speech, a quiet consonant frame must NOT be slammed to 0.18x
+    const condHang = new AudioConditioner({ sampleRate: 16000, noiseSuppression: true, agcEnabled: false });
+    for (let f = 0; f < 10; f++) condHang.processFrame(makeSine(180, 16000, 512, 0.01));
+    condHang.processFrame(makeSine(600, 16000, 512, 0.12)); // active vowel
+    const consonantOut = condHang.processFrame(makeSine(2400, 16000, 512, 0.012)); // immediate quiet fricative
+    assert.ok(
+      computeRms(consonantOut) > 0.006,
+      `Expected speech-gate hangover to preserve immediate post-vowel fricative, got ${computeRms(consonantOut)}`
+    );
   });
 
   it('getHealthSnapshot() transitions accurately across too_quiet, good, noisy, and clipping states', () => {

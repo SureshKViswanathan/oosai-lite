@@ -14,6 +14,7 @@ import {
 } from '../../shared/formularyMatcher.js';
 import {
   apply,
+  buildSpecialtyWhisperPrompt,
   buildTerminologyIndex,
   refineText,
   refineTranscriptLocally,
@@ -284,6 +285,79 @@ describe('Context-Anchor Phonetic Indian Drug Formulary Matcher', () => {
     assert.match(zifiRes.text, /\bZifi 100 mg\b/);
     const fourRes = MATCHER.matchText('Start 4 core 200 rotocaps twice daily.', { specialty: 'pulmonology' });
     assert.match(fourRes.text, /\bForacort 200 Rotacaps\b/);
+  });
+
+  it('protects generic INN drug names, drug classes, clinical prose, radiology dimensions, and cross-region spine levels from false rewrites', () => {
+    const idx = buildTerminologyIndex(null, { formularyMatcher: MATCHER });
+
+    // Generic INN prescriptions & drug classes MUST NEVER silently rewrite into proprietary brand names
+    const protectedSentences = [
+      'Start antacid syrup 10 ml before food.',
+      'Continue pantoprazole 40 mg before breakfast.',
+      'Start azithromycin 500 mg once daily.',
+      'Start telmisartan 40 mg once daily.',
+      'Start clopidogrel 75 mg once daily.',
+      // Stage 1B clinical prose & radiology dimension safety guards
+      'Switch from syrup to tablets after discharge.',
+      'Switch from syrup to tablets once daily.',
+      'SpO2 started to drop to 88 percent.',
+      'Blood pressure began to drop after nitroglycerin.',
+      'Patient is allergic to drops and sensitive to sprays.',
+      'Patient unable to spray nasal medication properly.',
+      'Converted to capsules once fever subsided.',
+      'CT chest shows mass 12 x 15 at right lower lobe.',
+      'Lesion 2 x 10 at apex of lung.',
+      'Heart rate 70-80 at rest.',
+      'Take 5-10 daily for three days.',
+    ];
+    for (const s of protectedSentences) {
+      const r = runTerminologyEngine(s, idx, { formularyMatcher: MATCHER, specialty: 'general-medicine' });
+      assert.equal(r.text, s, `Clinical safety false rewrite: "${s}" -> "${r.text}"`);
+    }
+
+    // Positive Stage 1B clinical normalization (valid dosing / FDC / spine / stutter / auscultation cases)
+    assert.equal(
+      runTerminologyEngine('Prescribe Asthalin Inhaler to puffs SOS.', idx, { formularyMatcher: MATCHER }).text,
+      'Prescribe Asthalin Inhaler 2 puffs SOS.'
+    );
+    assert.equal(
+      runTerminologyEngine('Prescribe Asthalin Inhaler to Pops SOS and Levolin Inhaler 2 POS SOS.', idx, { formularyMatcher: MATCHER }).text,
+      'Prescribe Asthalin Inhaler 2 puffs SOS and Levolin Inhaler 2 puffs SOS.'
+    );
+    assert.equal(
+      runTerminologyEngine('Continue Tablet Janumet 50-500 twice daily.', idx, { formularyMatcher: MATCHER }).text,
+      'Continue Tablet Janumet 50/500 twice daily.'
+    );
+    assert.equal(
+      runTerminologyEngine('MRI shows T9 L1 disc herniation and L4-liter 5-disc bulge.', idx, { formularyMatcher: MATCHER }).text,
+      'MRI shows T9-L1 disc herniation and L4-L5 disc bulge.'
+    );
+    assert.equal(
+      runTerminologyEngine('Post PCI follow up, S1, S2 herd, normal, cholethiasis ruled out.', idx, { formularyMatcher: MATCHER }).text,
+      'Post PCI follow up, S1 S2 heard, normal, cholelithiasis ruled out.'
+    );
+    assert.equal(
+      runTerminologyEngine('No no no chest pain.', idx, { formularyMatcher: MATCHER }).text,
+      'No chest pain.'
+    );
+    // Glued unit tokens ("40mg"), spoken full units ("micrograms"), and colon after form prefix ("tablet:")
+    assert.match(
+      MATCHER.matchText('Continue tablet: Theronome 50 micrograms empty stomach.', { specialty: 'diabetology' }).text,
+      /\bThyronorm 50 micrograms\b/
+    );
+    assert.match(
+      MATCHER.matchText('Start capsule fan 40mg once daily.', { specialty: 'pediatrics' }).text,
+      /\bPan 40mg\b/
+    );
+
+    // Production buildSpecialtyWhisperPrompt actually includes formularyPromptTerms when provided
+    const mockBundle = {
+      packs: [{ packKey: 'general-medicine', displayName: 'General Medicine', enabled: true, promptTerms: ['SpO2', 'HbA1c'] }],
+    };
+    const prompt = buildSpecialtyWhisperPrompt(mockBundle, ['general-medicine'], [], 560, {
+      formularyPromptTerms: MATCHER.getTopPromptTerms('pulmonology', 20),
+    });
+    assert.ok(prompt.includes('Foracort') && prompt.includes('Flomist') && prompt.includes('Asthalin'));
   });
 
   it('meets < 5 ms per-utterance latency budget on the full 5,000+ brand formulary', () => {

@@ -2276,14 +2276,26 @@ export function renderAdminDashboardJs() {
             entries.length + ' local model repo(s) SHA-256 verified (' +
             (totalBytes / (1024 * 1024)).toFixed(1) + ' MB total on intranet server).';
           if (chips) {
-            const hasMoonshineBase = Boolean(models['onnx-community/moonshine-base-ONNX']);
-            const hasParakeet = Boolean(models['istupakov/parakeet-tdt-0.6b-v2-onnx']);
-            const hasTurbo = Boolean(models['onnx-community/whisper-large-v3-turbo']);
-            const hasSmall = Boolean(models['onnx-community/whisper-small']);
+            const hasFile = (repoId, rel) => Boolean(models[repoId]?.files?.[rel]?.bytes > 0);
+            const hasCore =
+              hasFile('onnx-community/silero-vad', 'onnx/model.onnx') &&
+              hasFile('onnx-community/biomedical-ner-all-ONNX', 'onnx/model_quantized.onnx');
+            const hasMoonshineBase =
+              hasFile('onnx-community/moonshine-base-ONNX', 'onnx/encoder_model_quantized.onnx') &&
+              hasFile('onnx-community/moonshine-base-ONNX', 'onnx/decoder_model_merged_quantized.onnx');
+            const hasParakeet =
+              hasFile('istupakov/parakeet-tdt-0.6b-v2-onnx', 'encoder-model.int8.onnx') &&
+              hasFile('istupakov/parakeet-tdt-0.6b-v2-onnx', 'decoder_joint-model.int8.onnx');
+            const hasTurboCompact =
+              hasFile('onnx-community/whisper-large-v3-turbo', 'onnx/encoder_model_q4f16.onnx') &&
+              hasFile('onnx-community/whisper-large-v3-turbo', 'onnx/decoder_model_merged_q4f16.onnx');
+            const hasSmall =
+              hasFile('onnx-community/whisper-small', 'onnx/encoder_model_quantized.onnx') &&
+              hasFile('onnx-community/whisper-small', 'onnx/decoder_model_merged_quantized.onnx');
             const defs = [
-              { id: 'v2-en-in-cpu', label: 'v2-en-in-cpu (Parakeet-TDT-0.6B + Moonshine Base, ~747 MB)', ok: hasParakeet && hasMoonshineBase },
-              { id: 'v2-en-in-webgpu', label: 'v2-en-in-webgpu (Whisper Large-v3-Turbo + Moonshine Base, ~673 MB)', ok: hasTurbo && hasMoonshineBase },
-              { id: 'v2-lite-cpu', label: 'v2-lite-cpu (Whisper Small + Moonshine Base, ~372 MB)', ok: hasSmall && hasMoonshineBase },
+              { id: 'v2-en-in-cpu', label: 'v2-en-in-cpu (Parakeet-TDT-0.6B + Moonshine Base, ~747 MB)', ok: hasCore && hasParakeet && hasMoonshineBase },
+              { id: 'v2-en-in-webgpu', label: 'v2-en-in-webgpu (Whisper Large-v3-Turbo + Moonshine Base, ~673 MB)', ok: hasCore && hasTurboCompact && hasMoonshineBase },
+              { id: 'v2-lite-cpu', label: 'v2-lite-cpu (Whisper Small + Moonshine Base, ~372 MB)', ok: hasCore && hasSmall && hasMoonshineBase },
             ];
             chips.innerHTML = defs
               .map((p) => '<span class="badge ' + (p.ok ? 'ok' : 'warn') + '">' + esc(p.label) + (p.ok ? ' &bull; Ready' : ' &bull; Missing') + '</span>')

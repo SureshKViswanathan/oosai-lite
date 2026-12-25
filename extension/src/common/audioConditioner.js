@@ -110,6 +110,7 @@ export class AudioConditioner {
     this._noiseFloorRms = 0.004;
     this._noiseFloorInitialized = false;
     this._gateGain = 1.0;
+    this._gateHoldFrames = 0;
     this._agcGain = 1.0;
 
     // Health telemetry rolling statistics
@@ -221,12 +222,21 @@ export class AudioConditioner {
     const snrDb = clamp(20 * Math.log10(Math.max(snrLinear, 1e-4)), -10, 60);
 
     // Stage 2: Lightweight toggleable clinic spectral-floor / soft-knee noise gate
+    // Includes a 3-frame (~96 ms) speech hangover & fast 0.85 attack so unvoiced fricatives/plosives
+    // (/f/, /s/, /th/, /t/, /p/, /k/ in drug brands like Flomist/Asthalin) are NEVER clipped after pauses.
     const prevGateGain = this._gateGain;
     let targetGateGain = 1.0;
     let rumbleSubtractCoeff = 0;
     if (this.noiseSuppression) {
-      // Soft knee between 1.35x and 2.8x noise floor; preserves gentle floor (0.18) so VAD sees natural ambient
-      if (snrLinear <= 1.35) {
+      if (snrLinear >= 2.2) {
+        this._gateHoldFrames = 3;
+      } else if (this._gateHoldFrames > 0) {
+        this._gateHoldFrames -= 1;
+      }
+
+      if (this._gateHoldFrames > 0) {
+        targetGateGain = 1.0;
+      } else if (snrLinear <= 1.35) {
         targetGateGain = 0.18;
         // Additional low-band rumble subtraction when signal is low-frequency dominated
         if (lowBandRms > frameRms * 0.65) {
@@ -239,9 +249,10 @@ export class AudioConditioner {
       } else {
         targetGateGain = 1.0;
       }
-      const gateCoeff = targetGateGain > prevGateGain ? 0.55 : 0.22;
+      const gateCoeff = targetGateGain > prevGateGain ? 0.85 : 0.22;
       this._gateGain = prevGateGain + gateCoeff * (targetGateGain - prevGateGain);
     } else {
+      this._gateHoldFrames = 0;
       this._gateGain = 1.0;
     }
 

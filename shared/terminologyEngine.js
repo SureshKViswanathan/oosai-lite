@@ -516,12 +516,15 @@ export function buildSpecialtyWhisperPrompt(
   if (Array.isArray(opts.personalTerms)) personalInput.push(...opts.personalTerms);
   if (Array.isArray(opts.personalRules)) personalInput.push(...opts.personalRules);
   const personalTargets = extractPersonalPromptTerms(personalInput, MAX_PERSONAL_PROMPT_TERMS);
+  const formularyTerms = Array.isArray(opts.formularyPromptTerms)
+    ? opts.formularyPromptTerms.map((t) => String(t || '').trim()).filter(Boolean)
+    : [];
 
   if (!bundle || !Array.isArray(bundle.packs) || bundle.packs.length === 0) {
     return buildWhisperVocabularyPrompt(
       extraTerms && extraTerms.length > 0 ? extraTerms : DEFAULT_TERM_CORRECTIONS,
       maxChars,
-      { personalTerms: personalTargets }
+      { personalTerms: [...personalTargets, ...formularyTerms].slice(0, MAX_PERSONAL_PROMPT_TERMS) }
     );
   }
 
@@ -552,6 +555,14 @@ export function buildSpecialtyWhisperPrompt(
   // Prepend up to 30 unique personal target words at the front of the Whisper prompt budget
   for (const pt of personalTargets) pushTerm(pt);
 
+  // Include specialty formulary drug brands + generalizable clinical dosage-form vocabulary when provided
+  if (formularyTerms.length > 0) {
+    for (const ft of formularyTerms.slice(0, 28)) pushTerm(ft);
+    for (const unit of ['Tablet', 'Capsule', 'Syrup', 'Injection', 'Rotacaps', 'Inhaler', 'Respules', 'nasal spray', 'puffs', 'SOS', 'SpO2', 'BP', 'HbA1c', 'CBC', 'AEC', 'IgE', 'PA view']) {
+      pushTerm(unit);
+    }
+  }
+
   for (const key of activeKeys) {
     const p = packByKey.get(key);
     if (!p || p.enabled === false || p.enabled === 0) continue;
@@ -567,7 +578,12 @@ export function buildSpecialtyWhisperPrompt(
     pushTerm(item.to);
   }
 
-  const prefix = `${primaryDisplayName} clinical dictation: `;
+  // Punctuated sentence prefix when formulary prompting is active prevents Whisper from mimicking
+  // colon-heavy keyword lists (e.g. dropping periods or inserting "tablet:" mid-prescription).
+  const prefix =
+    formularyTerms.length > 0
+      ? `${primaryDisplayName} clinical dictation. Standard medical English examination, investigations, and prescriptions including `
+      : `${primaryDisplayName} clinical dictation: `;
   let prompt = prefix;
   for (const term of terms) {
     const sep = prompt.length === prefix.length ? '' : ', ';
@@ -1212,8 +1228,14 @@ export function runTerminologyEngine(rawText, index, options = {}) {
     const shiftOff = (origPos) => {
       let shift = 0;
       for (let r = 0; r < reps.length; r++) {
-        if (reps[r].end <= origPos) shift += reps[r].to.length - (reps[r].end - reps[r].start);
-        else break;
+        const rep = reps[r];
+        if (rep.end <= origPos) {
+          shift += rep.to.length - (rep.end - rep.start);
+        } else if (rep.start < origPos) {
+          return rep.start + shift + rep.to.length;
+        } else {
+          break;
+        }
       }
       return origPos + shift;
     };
@@ -1265,10 +1287,10 @@ export function runTerminologyEngine(rawText, index, options = {}) {
       'regex-spo2'
     );
   }
-  // Cardiac auscultation ("S1-S2 HERD", "S1S2 heard", "S1S2HRD", "S1S2H" -> "S1 S2 heard")
-  if (/\bs\s*1[\s-]*s\s*2/i.test(stage1Text)) {
+  // Cardiac auscultation ("S1-S2 HERD", "S1, S2 herd", "S1S2 heard", "S1S2HRD", "S1S2H" -> "S1 S2 heard")
+  if (/\bs\s*1[\s,-]*s\s*2/i.test(stage1Text)) {
     applyStage1bRegexPass(
-      /\bS\s*1[\s-]*S\s*2[\s-]*(?:heard|herd|hrd|h)\b/gi,
+      /\bS\s*1[\s,-]*S\s*2[\s,-]*(?:heard|herd|hrd|h)\b/gi,
       () => 'S1 S2 heard',
       'regex-auscultation'
     );
@@ -1282,17 +1304,23 @@ export function runTerminologyEngine(rawText, index, options = {}) {
       'regex-bp'
     );
   }
-  // Spinal level mishearing ("L4 liter 5 disc" -> "L4-L5 disc")
-  if (/\b[CTL][1-9]\s+(?:liter|el|l)\s*[1-9]\s+(?:disc|disk|vertebra|level)\b/i.test(stage1Text)) {
+  // Spinal level mishearing ("L4 liter 5 disc", "L4-liter 5-disc" -> "L4-L5 disc", "T12 L1 disc" -> "T12-L1 disc")
+  // Preserves each anatomical region letter cleanly so cross-region levels (e.g. T9 L1, T12 L1, L5 S1) are NEVER altered!
+  if (/\b[CTLS]\d{1,2}[\s-]+(?:liter|el|[CTLS])[\s-]*\d{1,2}[\s-]+(?:disc|disk|vertebra|level)\b/i.test(stage1Text)) {
     applyStage1bRegexPass(
-      /\b([CTL])([1-9])\s+(?:liter|el|l)\s*([1-9])(?=\s+(?:disc|disk|vertebra|level)\b)/gi,
-      (m) => `${m[1].toUpperCase()}${m[2]}-${m[1].toUpperCase()}${m[3]}`,
+      /\bL([1-4])[\s-]+(?:liter|el)[\s-]*([2-5])[\s-]+(disc|disk|vertebra|level)\b/gi,
+      (m) => (Number(m[2]) === Number(m[1]) + 1 ? `L${m[1]}-L${m[2]} ${m[3]}` : m[0]),
+      'regex-spine-level'
+    );
+    applyStage1bRegexPass(
+      /\b([CTLS])(\d{1,2})\s+([CTLS])(\d{1,2})(?=\s+(?:disc|disk|vertebra|level)\b)/gi,
+      (m) => `${m[1].toUpperCase()}${m[2]}-${m[3].toUpperCase()}${m[4]}`,
       'regex-spine-level'
     );
   }
-  // Immediate negation stutter deduplication ("no no nocturnal" -> "no nocturnal") — preserves negation polarity!
+  // Immediate negation stutter deduplication ("no no nocturnal" / "no no no chest pain" -> "no ...") — preserves negation polarity!
   if (/\bno\s+no\b/i.test(stage1Text)) {
-    applyStage1bRegexPass(/\b(no)\s+no\b/gi, (m) => m[1], 'regex-stutter', { allowNegationStutter: true });
+    applyStage1bRegexPass(/\b(no)(?:\s+no)+\b/gi, (m) => m[1], 'regex-stutter', { allowNegationStutter: true });
   }
   // Anatomical GI colon & biopsy phonetic repairs (runs AFTER dictationCommands so never becomes ":")
   if (/\b(?:ascending|transverse|descending|sigmoid)\s+column\b/i.test(stage1Text)) {
@@ -1302,22 +1330,33 @@ export function runTerminologyEngine(rawText, index, options = {}) {
       'regex-gi-colon'
     );
   }
-  if (/\b(?:biosee|biocy|biocee)\b/i.test(stage1Text)) {
-    applyStage1bRegexPass(/\b(?:biosee|biocy|biocee)\b/gi, () => 'biopsy', 'regex-clinical-phonetic');
+  if (/\b(?:biosee|biocy|biocee|biasy)\b/i.test(stage1Text)) {
+    applyStage1bRegexPass(/\b(?:biosee|biocy|biocee|biasy)\b/gi, () => 'biopsy', 'regex-clinical-phonetic');
   }
-  // Spoken homophone "to" before clinical dosing units ("to puffs" -> "2 puffs", "to sprays" -> "2 sprays")
-  if (/\bto\s+(?:puffs?|sprays?|tablets?|tabs?|capsules?|caps?|drops?)\b/i.test(stage1Text)) {
+  if (/\bcholethiasis\b/i.test(stage1Text)) {
+    applyStage1bRegexPass(/\bcholethiasis\b/gi, () => 'cholelithiasis', 'regex-clinical-phonetic');
+  }
+  // Spoken homophone "to" before PLURAL clinical dosing units followed by frequency/route cues
+  // ("Inhaler to puffs SOS" -> "2 puffs SOS", "nasal spray to sprays once daily" -> "2 sprays once daily")
+  // Strictly blocks singular infinitive verbs ("started to drop", "unable to spray") and transition/allergy prose ("switch to tablets", "allergic to drops")!
+  if (/\bto\s+(?:puffs|sprays|tablets|tabs|capsules|caps|drops)\s+(?:sos|bd|od|tds|qid|hs|prn|stat|once|twice|thrice|daily|at\s+(?:night|bedtime)|before|after|every|in\s+each|each\s+nostril)\b/i.test(stage1Text)) {
+    const DOSE_TO_BLOCK_PRE_RE =
+      /\b(?:switch(?:ed|ing)?|shift(?:ed|ing)?|convert(?:ed|ing)?|chang(?:e|ed|ing)|transition(?:ed|ing)?|allergic|allergy|sensitive|sensitivity|intoleran(?:t|ce)|refractory|resistant|response|responding|adverse|due|prior|compared|related|unable|able|from|began|started|starting|continues|continuing)\b/i;
     applyStage1bRegexPass(
-      /\bto\s+(puffs?|sprays?|tablets?|tabs?|capsules?|caps?|drops?)\b/gi,
-      (m) => `2 ${m[1].toLowerCase()}`,
+      /\bto\s+(puffs|sprays|tablets|tabs|capsules|caps|drops)(?=\s+(?:sos|bd|od|tds|qid|hs|prn|stat|once|twice|thrice|daily|at\s+(?:night|bedtime)|before|after|every|in\s+each|each\s+nostril)\b)/gi,
+      (m) => {
+        const pre = stage1Text.slice(Math.max(0, m.index - 32), m.index);
+        if (DOSE_TO_BLOCK_PRE_RE.test(pre)) return m[0];
+        return `2 ${m[1].toLowerCase()}`;
+      },
       'regex-dose-num'
     );
   }
-  // Garbled puff homophones immediately between count and frequency ("2 FOX SOS", "2 POFS SOS" -> "2 puffs SOS")
-  if (/\b\d+\s+(?:pofs|pox|fox)\s+(?:sos|bd|od|tds)\b/i.test(stage1Text)) {
+  // Garbled puff homophones immediately between count ("2" / "to") and frequency ("2 FOX SOS", "2 POS SOS", "to Pops SOS" -> "2 puffs SOS")
+  if (/\b(?:to|\d+)\s+(?:pofs|pox|fox|pos|pops)\s+(?:sos|bd|od|tds)\b/i.test(stage1Text)) {
     applyStage1bRegexPass(
-      /\b(\d+)\s+(?:pofs|pox|fox)\s+(SOS|BD|OD|TDS)\b/gi,
-      (m) => `${m[1]} puffs ${m[2].toUpperCase()}`,
+      /\b(?:(to)|(\d+))\s+(?:pofs|pox|fox|pos|pops)\s+(SOS|BD|OD|TDS)\b/gi,
+      (m) => `${m[1] ? '2' : m[2]} puffs ${m[3].toUpperCase()}`,
       'regex-dose-unit'
     );
   }
@@ -1330,10 +1369,23 @@ export function runTerminologyEngine(rawText, index, options = {}) {
     );
   }
   // FDC strength ratio ("50-500 twice", "50 x 500 twice", "50 by 500 twice" -> "50/500 twice")
-  if (/\b\d{1,3}\s*(?:x|by|-)\s*\d{2,4}\s+(?:once|twice|thrice|od|bd|tds|hs|daily|at)\b/i.test(stage1Text)) {
+  // Strictly requires dosing frequency (never bare "at apex"/"at rest"), plausible FDC strength values,
+  // and blocks radiology dimensions ("mass 12 x 15") and vital/dose ranges ("Heart rate 70-80", "Take 5-10 daily")!
+  if (/\b\d{1,3}\s*(?:x|by|-)\s*\d{2,4}\s+(?:once|twice|thrice|od|bd|tds|qid|hs|daily|at\s+(?:night|bedtime|breakfast|lunch|dinner))\b/i.test(stage1Text)) {
+    const FDC_BLOCK_PRE_RE =
+      /\b(?:mass|lesion|nodule|cyst|ulcer|size|measur(?:ing|es|ed)|dimension|heart\s+rate|pulse|hr|rr|bp|blood\s+pressure|glucose|sugar|hb|age|weight|height|walk(?:ing)?|take|for|between|from)\s*$/i;
     applyStage1bRegexPass(
-      /\b(\d{1,3})\s*(?:x|by|-)\s*(\d{2,4})(?=\s+(?:once|twice|thrice|od|bd|tds|hs|daily|at)\b)/gi,
-      (m) => `${m[1]}/${m[2]}`,
+      /\b(\d{1,3})\s*(x|by|-)\s*(\d{2,4})(?=\s+(?:once|twice|thrice|od|bd|tds|qid|hs|daily|at\s+(?:night|bedtime|breakfast|lunch|dinner))\b)/gi,
+      (m) => {
+        const a = Number(m[1]);
+        const sep = m[2].toLowerCase();
+        const b = Number(m[3]);
+        const pre = stage1Text.slice(Math.max(0, m.index - 32), m.index);
+        if (FDC_BLOCK_PRE_RE.test(pre)) return m[0];
+        if (sep === '-' && a < b && b - a <= 30) return m[0];
+        if (!(b >= 100 || (a >= 100 && b >= 25))) return m[0];
+        return `${m[1]}/${m[3]}`;
+      },
       'regex-fdc-ratio'
     );
   }
