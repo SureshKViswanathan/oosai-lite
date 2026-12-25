@@ -125,6 +125,25 @@ export function renderAdminDashboardHtml() {
       </div>
     </div>
 
+    <div class="card section-gap">
+      <div class="card-header-bar">
+        <div>
+          <h3 class="card-title-inline">Mirrored Local AI Models &amp; Verified en-IN Profiles</h3>
+          <div id="mirroredModelsSummaryLine" class="hint">Checking local intranet model mirror (/api/v1/models/manifest.json)...</div>
+        </div>
+        <div class="bar-actions">
+          <span class="badge ok">100% In-Browser &bull; 0 Audio TX</span>
+        </div>
+      </div>
+      <div id="verifiedEnInProfilesChips" class="chips"></div>
+      <div class="table-wrap table-scroll">
+        <table>
+          <thead><tr><th>Model ID</th><th>License</th><th>Files</th><th>Mirror Size</th></tr></thead>
+          <tbody id="mirroredModelsBody"><tr><td colspan="4">Loading mirrored models...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-header-bar">
         <div>
@@ -2224,7 +2243,59 @@ export function renderAdminDashboardJs() {
         syncSelectOptions(document.getElementById('filterBrowser'), sum.filterOptions.browsers, 1);
       }
 
+      async function refreshMirroredModels() {
+        const body = document.getElementById('mirroredModelsBody');
+        const summary = document.getElementById('mirroredModelsSummaryLine');
+        const chips = document.getElementById('verifiedEnInProfilesChips');
+        if (!body || !summary) return;
+        try {
+          const r = await fetch('/api/v1/models/manifest.json', { credentials: 'same-origin' });
+          if (!r.ok) {
+            summary.textContent = 'Model manifest not yet generated (run npm run setup:models -- --profile v2-en-in).';
+            body.innerHTML = '<tr><td colspan="4">No local manifest found</td></tr>';
+            return;
+          }
+          const manifest = await r.json();
+          const models = manifest?.models || {};
+          const entries = Object.entries(models);
+          let totalBytes = 0;
+          const rows = entries.map(([id, info]) => {
+            const files = info?.files || {};
+            const fList = Object.values(files);
+            const bytes = fList.reduce((acc, f) => acc + Number(f?.bytes || 0), 0);
+            totalBytes += bytes;
+            return (
+              '<tr><td><code>' + esc(id) + '</code></td><td>' +
+              esc(info?.license || '-') + '</td><td>' +
+              esc(fList.length) + '</td><td>' +
+              esc((bytes / (1024 * 1024)).toFixed(1) + ' MB') + '</td></tr>'
+            );
+          });
+          body.innerHTML = rows.join('') || '<tr><td colspan="4">No mirrored models indexed</td></tr>';
+          summary.textContent =
+            entries.length + ' local model repo(s) SHA-256 verified (' +
+            (totalBytes / (1024 * 1024)).toFixed(1) + ' MB total on intranet server).';
+          if (chips) {
+            const hasMoonshineBase = Boolean(models['onnx-community/moonshine-base-ONNX']);
+            const hasParakeet = Boolean(models['istupakov/parakeet-tdt-0.6b-v2-onnx']);
+            const hasTurbo = Boolean(models['onnx-community/whisper-large-v3-turbo']);
+            const hasSmall = Boolean(models['onnx-community/whisper-small']);
+            const defs = [
+              { id: 'v2-en-in-cpu', label: 'v2-en-in-cpu (Parakeet-TDT-0.6B + Moonshine Base, ~747 MB)', ok: hasParakeet && hasMoonshineBase },
+              { id: 'v2-en-in-webgpu', label: 'v2-en-in-webgpu (Whisper Large-v3-Turbo + Moonshine Base, ~673 MB)', ok: hasTurbo && hasMoonshineBase },
+              { id: 'v2-lite-cpu', label: 'v2-lite-cpu (Whisper Small + Moonshine Base, ~372 MB)', ok: hasSmall && hasMoonshineBase },
+            ];
+            chips.innerHTML = defs
+              .map((p) => '<span class="badge ' + (p.ok ? 'ok' : 'warn') + '">' + esc(p.label) + (p.ok ? ' &bull; Ready' : ' &bull; Missing') + '</span>')
+              .join(' ');
+          }
+        } catch {
+          summary.textContent = 'Unable to inspect /api/v1/models/manifest.json.';
+        }
+      }
+
       await fetchAuditLogsPage(false, { preserveActionMsg });
+      refreshMirroredModels().catch(() => {});
       refreshTerminologyStudio({ silent: true }).catch(() => {});
       refreshDoctorProfiles({ silent: true }).catch(() => {});
       refreshFormularyStudio({ silent: true }).catch(() => {});

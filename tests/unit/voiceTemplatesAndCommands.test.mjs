@@ -261,6 +261,8 @@ describe('Expanded Dictation Commands & Strict Anatomical Colon Guard (shared/di
       'Colonoscopy up to cecum, colon normal.',
       'Colon unremarkable.',
       'Bowel prep adequate. Colon normal.',
+      'Mass noted in the ascending colon with suspected colon cancer requiring colon biopsy.',
+      'Mass noted in the ascending colon with suspected colon cancer requiring colon biosee.',
     ];
 
     for (const sentence of anatomicalCases) {

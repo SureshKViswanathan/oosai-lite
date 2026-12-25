@@ -72,10 +72,10 @@ case "$CMD" in
         ;;
       lite|streaming|streaming-hybrid|streaming-cpu|standard|standard-cpu|accent|accent-cpu|pro|pro-webgpu-fp16|pro-webgpu-fp32|all)
         ;;
-      v2-lite|v2-lite-cpu|v2-standard|v2-standard-cpu|v2-accent|v2-accent-webgpu|v2-pro|v2-pro-webgpu)
+      v2-en-in|v2-en-in-cpu|v2-en-in-webgpu|v2-lite|v2-lite-cpu|v2-standard|v2-standard-cpu|v2-accent|v2-accent-webgpu|v2-pro|v2-pro-webgpu)
         ;;
       *)
-        echo "[model-init] ERROR: Invalid OOSAI_AUTO_PROVISION_MODELS='${RAW_PROFILE}'. Expected off|v2-lite|v2-standard|v2-accent|v2-pro|lite|streaming|streaming-hybrid|streaming-cpu|standard|accent|pro|all." >&2
+        echo "[model-init] ERROR: Invalid OOSAI_AUTO_PROVISION_MODELS='${RAW_PROFILE}'. Expected off|v2-en-in|v2-en-in-cpu|v2-en-in-webgpu|v2-lite|v2-standard|v2-accent|v2-pro|lite|streaming|streaming-hybrid|streaming-cpu|standard|accent|pro|all." >&2
         exit 1
         ;;
     esac

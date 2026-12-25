@@ -57,10 +57,12 @@
     },
     "modelProfile": {
       "title": "Client AI Model Profile",
-      "description": "Hardware/accuracy tier for local STT + NER models ('auto' selects best fit within budget; v2 profiles include 'v2-pro-webgpu', 'v2-accent-webgpu', 'v2-standard-cpu', 'v2-lite-cpu'; legacy v1 profiles remain supported).",
+      "description": "Hardware/accuracy tier for local STT + NER models ('auto' selects best fit within budget; v2 profiles include 'v2-en-in-cpu', 'v2-en-in-webgpu', 'v2-pro-webgpu', 'v2-accent-webgpu', 'v2-standard-cpu', 'v2-lite-cpu'; legacy v1 profiles remain supported).",
       "type": "string",
       "enum": [
         "auto",
+        "v2-en-in-cpu",
+        "v2-en-in-webgpu",
         "v2-pro-webgpu",
         "v2-accent-webgpu",
         "v2-standard-cpu",

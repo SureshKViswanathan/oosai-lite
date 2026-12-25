@@ -299,6 +299,72 @@ describe('Parakeet-TDT-0.6B-v2 Engine — TDT Duration-Skip Decoding, Timestamps
     assert.equal(whisperCalls[0].genOpts.task, 'transcribe', 'Multilingual Whisper MUST lock task: "transcribe"');
   });
 
+  it('respects padded encoder timeStride (encDims[2] > encodedLen) and auto-falls back when WebGPU encoder emits NaN/zero', async () => {
+    const paddedHarness = makeMockParakeetHarness({
+      encodedFrames: 4,
+      warmupDelayMs: 20,
+      steps: [
+        { tokenId: 0, durIdx: 1, highConfidence: true },
+        { tokenId: 1, durIdx: 1, highConfidence: true },
+        { tokenId: 2, durIdx: 2, highConfidence: true },
+      ],
+    });
+    const baseFactory = paddedHarness.sessionFactory;
+    let encCall = 0;
+    const strideAndNanFactory = async (args) => {
+      const sess = await baseFactory(args);
+      if (args.role !== 'encoder') return sess;
+      const isWebGpu = args.executionProviders.includes('webgpu');
+      return {
+        async run(feeds) {
+          encCall++;
+          if (isWebGpu) {
+            // Simulate Metal WebGPU MatMulInteger degenerate all-zero/NaN output during warmup
+            return {
+              outputs: { data: new Float32Array(4 * 8).fill(NaN), dims: [1, 4, 8] },
+              encoded_lengths: { data: BigInt64Array.from([4n]), dims: [1] },
+            };
+          }
+          // Simulate padded ONNX tensor [1, hiddenDim=4, timeStride=8] with encodedLen=4
+          const hiddenDim = 4;
+          const timeStride = 8;
+          const encodedLen = 4;
+          const data = new Float32Array(hiddenDim * timeStride);
+          for (let d = 0; d < hiddenDim; d++) {
+            for (let t = 0; t < encodedLen; t++) {
+              data[d * timeStride + t] = d === 0 ? t : 0.25 * (d + 1);
+            }
+          }
+          return {
+            outputs: { data, dims: [1, hiddenDim, timeStride] },
+            encoded_lengths: { data: BigInt64Array.from([BigInt(encodedLen)]), dims: [1] },
+          };
+        },
+        async release() {},
+      };
+    };
+
+    const engine = new ParakeetTdtEngine({
+      sessionFactory: strideAndNanFactory,
+      modelLoader: paddedHarness.modelLoader,
+      nowFn: paddedHarness.nowFn,
+      webgpuSpeedGuardMaxMs: 2500,
+    });
+    const initRes = await engine.init('http://127.0.0.1:8787', {
+      device: 'webgpu',
+      variantKey: 'webgpu-int8',
+    });
+    assert.equal(initRes.ok, true);
+    assert.equal(initRes.device, 'wasm', 'Degenerate WebGPU INT8 encoder MUST auto-step down to WASM INT8');
+    assert.ok(encCall >= 2);
+
+    paddedHarness.beginRealInference();
+    const res = await engine.transcribe(new Float32Array(5120).fill(0.1));
+    assert.equal(res.text, 'Start Foracort');
+    assert.deepEqual(paddedHarness.observedFrames, [0, 1, 2], 'Must index encData using padded timeStride, not encodedLen');
+    await engine.dispose();
+  });
+
   it('merges up to 40 specialty formularyPromptTerms cleanly inside Whisper 224-token prompt guard', () => {
     const fiftyBrands = Array.from({ length: 50 }, (_, i) => `Brand${i + 1}`);
     const merged = mergeFormularyPromptTerms('Pulmonology dictation: Foracort', fiftyBrands, {

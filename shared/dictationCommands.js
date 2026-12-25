@@ -49,7 +49,13 @@ const PERIOD_FALSE_POST_RE =
 
 // Strict anatomical false-positive guard for "colon": NEVER turn anatomical colon into ":"!
 const COLON_FALSE_PRE_RE =
-  /\b(?:ascending|descending|transverse|sigmoid|right|left|entire|whole|distal|proximal|mid|upper|lower|large|small|redundant|dilated|distended|normal|abnormal|healthy|inflamed|ischemic|irritable|spastic|toxic|mega|hepatic|splenic|recto|ileo|ceco|cecum|rectum|bowel|subtotal|total|partial|unprepped|prepped|perforated|obstructed|resected|resecting|diverticular|ulcerative|malignant|benign|involving|affecting|and|or|in|of|the|a|an|this|that|his|her|their|patient's|into|from|within|through|along|around|near|via|to|at|with|without)\s*$/i;
+  /\b(?:ascending|descending|transverse|sigmoid|right|left|entire|whole|distal|proximal|mid|upper|lower|large|small|redundant|dilated|distended|normal|abnormal|healthy|inflamed|ischemic|irritable|spastic|toxic|mega|hepatic|splenic|recto|ileo|ceco|cecum|rectum|bowel|subtotal|total|partial|unprepped|prepped|perforated|obstructed|resected|resecting|diverticular|ulcerative|malignant|benign|involving|affecting|requiring|needs|needing|showing|suggesting|suspecting|demonstrating|revealing|evaluating|assessing|examining|inspecting|visualizing|biopsying|regarding|about|over|under|across|beyond|and|or|in|of|the|a|an|this|that|his|her|their|patient's|into|from|within|through|along|around|near|via|to|at|for|on|with|without)\s*$/i;
+
+const COLON_ANATOMICAL_UTTERANCE_RE =
+  /\b(?:ascending|descending|transverse|sigmoid)\s+colon\b|\b(?:colonoscopy|colectomy|colorectal|colonic)\b|\bcolon\s+(?:cancer|carcinoma|polyp|polyps|mass|masses|lesion|biopsy|resection|wall|lumen|mucosa)\b/i;
+
+const COLON_HEADING_PRE_RE =
+  /\b(?:findings|impression|diagnosis|plan|advice|history|vitals|examination|medications|investigations|technique|comparison|indication|note|summary|assessment|allergies|complaints|prescription|rx|treatment|follow[\s-]?up|systemic|local|chief\s+complaints?)\s*$/i;
 
 const COLON_FALSE_POST_RE =
   /^\s*(?:cancer|cancers|carcinoma|adenocarcinoma|adenoma|neoplasm|malignancy|metastasis|tumor|tumour|polyp|polyps|polyposis|mass|masses|lesion|lesions|biopsy|biopsies|resection|resections|surgery|perforation|obstruction|stricture|dilation|dilatation|distension|distention|spasm|volvulus|ischemia|colitis|fistula|abscess|ulcer|ulceration|stent|anastomosis|decompression|bleeding|bleed|hemorrhage|haemorrhage|inflammation|wall|lumen|mucosa|length|diameter|caliber|calibre|patency|motility|diverticula|diverticulosis|diverticulitis|loop|loops|segment|segments|flexure|transit|prep|preparation|cleansing|screening|surveillance|is|are|was|were|appear|appears|show|shows|showed|demonstrate|demonstrates|reveal|reveals|have|has|had|contain|contains|filled|and)\b/i;
@@ -227,6 +233,9 @@ function shouldSkipColonCommand(raw, matchStart, matchEnd) {
   const after = raw.slice(matchEnd, Math.min(raw.length, matchEnd + 42));
   if (COLON_FALSE_PRE_RE.test(before)) return true;
   if (COLON_FALSE_POST_RE.test(after)) return true;
+  if (COLON_ANATOMICAL_UTTERANCE_RE.test(raw) && !COLON_HEADING_PRE_RE.test(before)) {
+    return true;
+  }
   if ((matchStart === 0 || /[,;.!?\n]\s*$/.test(before)) && /^\s*[A-Za-z0-9]/.test(after)) {
     return true;
   }

@@ -21,10 +21,12 @@ let optProfileListCache = [];
 let pendingOptPinProfile = null;
 
 const V2_PROFILE_EST_MB = {
-  'v2-pro-webgpu': { sttModel: 'istupakov/parakeet-tdt-0.6b-v2-onnx', totalMB: 890, requiresWebGpu: true },
-  'v2-accent-webgpu': { sttModel: 'onnx-community/whisper-large-v3-turbo', totalMB: 795, requiresWebGpu: true },
-  'v2-standard-cpu': { sttModel: 'onnx-community/whisper-small', totalMB: 480, requiresWebGpu: false },
-  'v2-lite-cpu': { sttModel: 'onnx-community/whisper-small', totalMB: 390, requiresWebGpu: false },
+  'v2-en-in-cpu': { sttModel: 'istupakov/parakeet-tdt-0.6b-v2-onnx', totalMB: 747, requiresWebGpu: false },
+  'v2-en-in-webgpu': { sttModel: 'onnx-community/whisper-large-v3-turbo', totalMB: 673, requiresWebGpu: true },
+  'v2-pro-webgpu': { sttModel: 'istupakov/parakeet-tdt-0.6b-v2-onnx', totalMB: 845, requiresWebGpu: true },
+  'v2-accent-webgpu': { sttModel: 'onnx-community/whisper-large-v3-turbo', totalMB: 770, requiresWebGpu: true },
+  'v2-standard-cpu': { sttModel: 'onnx-community/whisper-small', totalMB: 470, requiresWebGpu: false },
+  'v2-lite-cpu': { sttModel: 'onnx-community/whisper-small', totalMB: 372, requiresWebGpu: false },
 };
 const CLINICAL_LLM_EXTRA_MB = 360;
 
@@ -106,6 +108,7 @@ function updateGpuSpeedWarningUi() {
   const isProWebGpu =
     selectedProfile === 'pro-webgpu-fp16' ||
     selectedProfile === 'pro-webgpu-fp32' ||
+    selectedProfile === 'v2-en-in-webgpu' ||
     selectedProfile === 'v2-pro-webgpu' ||
     selectedProfile === 'v2-accent-webgpu';
   const adapterLabel = getHardwareAdapterLabel(hw);
@@ -1102,6 +1105,7 @@ async function switchSttModelWithPrefs(clampedPrefs, { clampNote = '', triggerLa
     const forceWebGpuRetry =
       clampedPrefs.modelProfile === 'pro-webgpu-fp16' ||
       clampedPrefs.modelProfile === 'pro-webgpu-fp32' ||
+      clampedPrefs.modelProfile === 'v2-en-in-webgpu' ||
       clampedPrefs.modelProfile === 'v2-pro-webgpu' ||
       clampedPrefs.modelProfile === 'v2-accent-webgpu';
     const res = await sendRuntimeMessage({

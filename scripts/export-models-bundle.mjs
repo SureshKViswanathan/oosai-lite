@@ -216,7 +216,7 @@ async function main() {
   const opts = parseExportArgs(process.argv.slice(2));
   if (opts.help) {
     console.log(
-      'Usage: node scripts/export-models-bundle.mjs --profile=v2-standard|v2-pro --out=<path.tar.gz> [--models-dir=<path>] [--with-sapbert] [--dry-run]'
+      'Usage: node scripts/export-models-bundle.mjs --profile=v2-en-in|v2-en-in-cpu|v2-en-in-webgpu|v2-standard|v2-pro --out=<path.tar.gz> [--models-dir=<path>] [--with-sapbert] [--dry-run]'
     );
     return;
   }

@@ -90,11 +90,15 @@ export const CLINICAL_ANCHOR_FORMS = Object.freeze({
     rotacaps: 'rotacaps',
     rotacap: 'rotacaps',
     rotocaps: 'rotacaps',
+    rotocap: 'rotacaps',
+    rotocats: 'rotacaps',
     'rhota caps': 'rotacaps',
     'rhota cap': 'rotacaps',
     'rota caps': 'rotacaps',
     'rota cap': 'rotacaps',
     'roto caps': 'rotacaps',
+    'rotor caps': 'rotacaps',
+    'rotor cap': 'rotacaps',
     inhaler: 'inhaler',
     inhalers: 'inhaler',
     'in haler': 'inhaler',
@@ -111,8 +115,11 @@ export const CLINICAL_ANCHOR_FORMS = Object.freeze({
     sprays: 'nasal_spray',
     respules: 'respules',
     respule: 'respules',
+    rispules: 'respules',
+    respuls: 'respules',
     'res pules': 'respules',
     'rest pules': 'respules',
+    'risk fuels': 'respules',
     drops: 'drops',
     drop: 'drops',
     'eye drops': 'drops',
@@ -179,7 +186,11 @@ export const CLINICAL_ANCHOR_FORMS = Object.freeze({
     'rota caps': 'Rotacaps',
     'rota cap': 'Rotacaps',
     'roto caps': 'Rotacaps',
+    'rotor caps': 'Rotacaps',
+    'rotor cap': 'Rotacaps',
     rotocaps: 'Rotacaps',
+    rotocap: 'Rotacaps',
+    rotocats: 'Rotacaps',
     "nasal's prey": 'nasal spray',
     'nasals prey': 'nasal spray',
     'nasal sprey': 'nasal spray',
@@ -189,8 +200,11 @@ export const CLINICAL_ANCHOR_FORMS = Object.freeze({
     'and halo': 'Inhaler',
     'in halo': 'Inhaler',
     'an halo': 'Inhaler',
+    rispules: 'Respules',
+    respuls: 'Respules',
     'res pules': 'Respules',
     'rest pules': 'Respules',
+    'risk fuels': 'Respules',
     'as so as': 'SOS',
   }),
 });
@@ -319,6 +333,8 @@ const BUILTIN_LASA_MAP = new Map([
   ['aldomet', 'aldactone-aldomet'],
   ['morphine', 'morphine-hydromorphone'],
   ['hydromorphone', 'morphine-hydromorphone'],
+  ['acitrom', 'acitrom-azithromycin'],
+  ['warfarin', 'warfarin-high-alert'],
 ]);
 
 const FORM_SYNONYMS = {
@@ -426,50 +442,53 @@ export function normalizeFormularyEntry(raw) {
  * Collapses spaces/hyphens and normalizes common Indian-English / Whisper phoneme conflations.
  */
 function toIndianPhoneticNorm(str) {
-  let s = String(str ?? '')
+  const words = String(str ?? '')
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
-  if (!s) return '';
-  s = s
-    .replace(/ph/g, 'f')
-    .replace(/th/g, 't')
-    .replace(/dh/g, 'd')
-    .replace(/bh/g, 'b')
-    .replace(/kh/g, 'k')
-    .replace(/gh/g, 'g')
-    .replace(/ck/g, 'k')
-    .replace(/qu/g, 'k')
-    .replace(/q/g, 'k')
-    .replace(/wh/g, 'v')
-    .replace(/wr/g, 'r')
-    .replace(/kn/g, 'n')
-    .replace(/ow/g, 'o')
-    .replace(/ou/g, 'o')
-    .replace(/au/g, 'o')
-    .replace(/aw/g, 'o')
-    .replace(/oo/g, 'u')
-    .replace(/ee/g, 'i')
-    .replace(/ea/g, 'i')
-    .replace(/ie/g, 'i')
-    .replace(/ei/g, 'i')
-    .replace(/ae/g, 'e')
-    .replace(/oe/g, 'o')
-    .replace(/ai/g, 'e')
-    .replace(/y/g, 'i')
-    .replace(/c(?=[ei])/g, 's')
-    .replace(/c/g, 'k')
-    .replace(/x/g, 'ks')
-    .replace(/sh/g, 's')
-    .replace(/zh/g, 's')
-    .replace(/z/g, 's')
-    .replace(/w/g, 'v')
-    .replace(/([a-z])\1+/g, '$1');
-
-  // Drop silent trailing 'e' on longer words (e.g. Asthylene -> astilin, Zerodole -> serodol)
-  if (s.length > 4 && s.endsWith('e') && !/[aeiou]e$/.test(s)) {
-    s = s.slice(0, -1);
-  }
-  return s;
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length === 0) return '';
+  const normWords = words.map((w) => {
+    let s = w
+      .replace(/ph/g, 'f')
+      .replace(/th/g, 't')
+      .replace(/dh/g, 'd')
+      .replace(/bh/g, 'b')
+      .replace(/kh/g, 'k')
+      .replace(/gh/g, 'g')
+      .replace(/ck/g, 'k')
+      .replace(/qu/g, 'k')
+      .replace(/q/g, 'k')
+      .replace(/wh/g, 'v')
+      .replace(/wr/g, 'r')
+      .replace(/kn/g, 'n')
+      .replace(/ow/g, 'o')
+      .replace(/ou/g, 'o')
+      .replace(/au/g, 'o')
+      .replace(/aw/g, 'o')
+      .replace(/oo/g, 'u')
+      .replace(/ee/g, 'i')
+      .replace(/ea/g, 'i')
+      .replace(/ie/g, 'i')
+      .replace(/ei/g, 'i')
+      .replace(/ae/g, 'e')
+      .replace(/oe/g, 'o')
+      .replace(/ai/g, 'e')
+      .replace(/y/g, 'i')
+      .replace(/c(?=[ei])/g, 's')
+      .replace(/c/g, 'k')
+      .replace(/x/g, 'ks')
+      .replace(/sh/g, 's')
+      .replace(/zh/g, 'z')
+      .replace(/w/g, 'v')
+      .replace(/([a-z])\1+/g, '$1');
+    if (s.length > 4 && s.endsWith('e') && !/[aeiou]e$/.test(s)) {
+      s = s.slice(0, -1);
+    }
+    return s;
+  });
+  return normWords.join('').replace(/([a-z])\1+/g, '$1');
 }
 
 /**
@@ -656,7 +675,7 @@ function doubleMetaphone(raw) {
         i++;
         break;
       case 'z':
-        pri += 'S';
+        pri += i === 0 ? 'Z' : 'S';
         alt += 'S';
         i += next === 'z' ? 2 : 1;
         break;
@@ -677,12 +696,12 @@ function isDigit(ch) {
   return ch >= '0' && ch <= '9';
 }
 
-function indianSubCost(ca, cb, isInitial) {
+function indianSubCost(ca, cb, isInitial, isFinal) {
   if (ca === cb) return 0;
   // Digits NEVER softly substitute into different digits or letters!
   if (isDigit(ca) || isDigit(cb)) return 1.8;
 
-  if (isVowel(ca) && isVowel(cb)) return 0.22;
+  if (isVowel(ca) && isVowel(cb)) return 0.25;
   if (isVowel(ca) || isVowel(cb)) return 0.90;
 
   const pair = ca < cb ? ca + cb : cb + ca;
@@ -690,6 +709,10 @@ function indianSubCost(ca, cb, isInitial) {
   if (pair === 'dt') return isInitial ? 0.30 : 0.20;
   if (pair === 'gk') return isInitial ? 0.30 : 0.22;
   if (pair === 'fv') return 0.22;
+  // Voiced/unvoiced sibilant z <-> s (kept distinct so Zifi beats Cefi and Pantocid beats Pantazee)
+  if (pair === 'sz') return isInitial ? 0.42 : 0.24;
+  // Indian-English aspirated bilabial p <-> ph/f (e.g. Pantocid <-> Phantocid/Fantosid, Pan <-> fan)
+  if (pair === 'fp') return isInitial ? 0.28 : 0.24;
   if (pair === 'bp') return isInitial ? 0.32 : 0.25;
   if (pair === 'lr') return 0.30;
   if (pair === 'mn') return 0.30;
@@ -697,7 +720,10 @@ function indianSubCost(ca, cb, isInitial) {
   if (pair === 'rt' || pair === 'dr') return isInitial ? 0.55 : 0.34;
   // Voiceless stop confusions (e.g. Asthalin <-> as clean: t <-> k)
   if (pair === 'kt') return isInitial ? 0.50 : 0.38;
-  if (pair === 'pt' || pair === 'kp') return 0.65;
+  if (pair === 'pt') return 0.65;
+  // Unreleased word-final voiceless stop confusion (p <-> k, e.g. betal up -> Betaloc),
+  // whereas syllable-onset interior k vs p stays distinct (separates Amlokind vs Amlopin!)
+  if (pair === 'kp') return isFinal ? 0.50 : 1.0;
   // Sibilant / affricate proximity
   if (pair === 'js' || pair === 'st') return 0.55;
   return 1.0;
@@ -712,6 +738,14 @@ function indianDelInsCost(str, idx) {
   if (ch === 'r' && idx > 0 && isVowel(str[idx - 1])) {
     const next = str[idx + 1] || '';
     if (!next || !isVowel(next)) return 0.22;
+  }
+  // Post-nasal word-final coronal stop deletion (nd -> n, nt -> n, e.g. Amlokind -> Amlokin, Asthakind -> Asthakin)
+  if (idx === str.length - 1 && str.length >= 6 && (ch === 'd' || ch === 't') && str[idx - 1] === 'n') {
+    return 0.22;
+  }
+  // Word-final coronal consonant reduction (e.g. Rosuvas -> Rozuva)
+  if (idx === str.length - 1 && str.length >= 7 && (ch === 'd' || ch === 's')) {
+    return 0.45;
   }
   return 1.15;
 }
@@ -781,7 +815,7 @@ export function indianPhoneticDistance(aRaw, bRaw) {
     const delCostA = indianDelInsCost(a, i - 1);
     for (let j = 1; j <= n; j++) {
       const cb = b[j - 1];
-      const sub = dpPrev[j - 1] + indianSubCost(ca, cb, i === 1 && j === 1);
+      const sub = dpPrev[j - 1] + indianSubCost(ca, cb, i === 1 && j === 1, i === m && j === n);
       const del = dpPrev[j] + delCostA;
       const ins = dpCurr[j - 1] + indianDelInsCost(b, j - 1);
       dpCurr[j] = sub < del ? (sub < ins ? sub : ins) : del < ins ? del : ins;
@@ -829,17 +863,32 @@ function generateDeletes1(str) {
   return out;
 }
 
+const HYPHEN_SUFFIX_FORM_RE = /^(.+?)-(rotacaps?|rotocaps?|inhalers?|respules?|rispules?|tablets?|capsules?|syrups?|drops?|sprays?)$/i;
+
 function tokenizeWithSpans(text) {
   const tokens = [];
   const re = /[A-Za-z0-9]+(?:[-'][A-Za-z0-9]+)*/g;
   let m;
   while ((m = re.exec(text)) !== null) {
-    tokens.push({
-      raw: m[0],
-      lower: m[0].toLowerCase(),
-      start: m.index,
-      end: m.index + m[0].length,
-    });
+    const raw = m[0];
+    const start = m.index;
+    const hf = HYPHEN_SUFFIX_FORM_RE.exec(raw);
+    if (hf && hf[1].length >= 2) {
+      // Split trailing hyphenated dosage form (e.g. "Dual-Arne-Respules" -> ["Dual-Arne", "Respules"])
+      // so the form acts as a clean suffix anchor!
+      const head = hf[1];
+      const tail = hf[2];
+      const tailStart = start + head.length + 1;
+      tokens.push({ raw: head, lower: head.toLowerCase(), start, end: start + head.length });
+      tokens.push({ raw: tail, lower: tail.toLowerCase(), start: tailStart, end: tailStart + tail.length });
+    } else {
+      tokens.push({
+        raw,
+        lower: raw.toLowerCase(),
+        start,
+        end: start + raw.length,
+      });
+    }
   }
   return tokens;
 }
@@ -847,6 +896,14 @@ function tokenizeWithSpans(text) {
 function hasSentenceBreakBetween(text, tokA, tokB) {
   const between = text.slice(tokA.end, tokB.start);
   return /[.,;:!?\n()[\]]/.test(between);
+}
+
+function hasPrefixAnchorBreakBetween(text, tokA, tokB) {
+  const between = text.slice(tokA.end, tokB.start);
+  // Allow optional single ASR comma right after a strong dosage-form prefix (e.g. "Continue tablet, Pyronom 50 mcg")
+  if (/[.;:!?\n()[\]]/.test(between)) return true;
+  if (between.includes(',') && !CLINICAL_ANCHOR_FORMS.PREFIX_FORM_ANCHORS[tokA.lower]) return true;
+  return false;
 }
 
 function hasHardBreakBetween(text, tokA, tokB) {
@@ -977,7 +1034,9 @@ function matchSuffixAnchorAt(tokens, text, idx) {
   }
 
   // Check attached unit token like "200mcg", "500mg", "5ml"
-  if (/^\d+(?:\.\d+)?(?:mg|mcg|ml|gm|iu)$/.test(l0)) {
+  const attachedUnitMatch = /^(\d+(?:\.\d+)?)(mg|mcg|ml|gm|iu)$/.exec(l0);
+  if (attachedUnitMatch) {
+    const isVol = attachedUnitMatch[2] === 'ml';
     return {
       length: 1,
       form: null,
@@ -985,7 +1044,8 @@ function matchSuffixAnchorAt(tokens, text, idx) {
       isDosage: true,
       isGarbled: false,
       normalizedText: null,
-      strengthValue: extractTokenNumericPrefix(l0),
+      strengthValue: isVol ? null : attachedUnitMatch[1].replace(/\.0+$/, ''),
+      isVolumeUnit: isVol,
       start: t0.start,
       end: t0.end,
     };
@@ -1164,10 +1224,12 @@ export function createFormularyMatcher(rawEntries = []) {
       }
     }
 
-    // 3. Double-Metaphone primary, alt, and delete-1
+    // 3. Double-Metaphone primary, alt, and delete-1 (plus Indian-English initial F <-> P probe)
     const [qPri, qAlt] = doubleMetaphone(slotRaw);
     if (qPri.length >= 2) {
       addList(dmMap.get(qPri), 45);
+      if (qPri[0] === 'F') addList(dmMap.get('P' + qPri.slice(1)), 38);
+      else if (qPri[0] === 'P') addList(dmMap.get('F' + qPri.slice(1)), 28);
       if (qPri.length >= 4 && qPri.length <= 9) {
         for (const d1 of generateDeletes1(qPri)) {
           addList(dmMap.get(d1), 16);
@@ -1176,6 +1238,7 @@ export function createFormularyMatcher(rawEntries = []) {
     }
     if (qAlt && qAlt !== qPri && qAlt.length >= 2) {
       addList(dmMap.get(qAlt), 40);
+      if (qAlt[0] === 'F') addList(dmMap.get('P' + qAlt.slice(1)), 32);
     }
 
     // 4. Indian-English acoustic bigrams (catches non-rhotic / consonant-shift garbles)
@@ -1219,32 +1282,54 @@ export function createFormularyMatcher(rawEntries = []) {
   }
 
   function scoreCandidate(slotRaw, slotCompact, slotIndian, slotNums, entry, ctx) {
+    // Allow leading spoken numeral "4" -> "for" phonetic rescue ONLY for 2+ token slots against non-numeric brands
+    // (e.g. "4 core" before "200 Rotacaps" -> "Foracort") without ever mutating numeric dosage strengths!
+    let effSlotRaw = slotRaw;
+    let effSlotIndian = slotIndian;
+    let effSlotNums = slotNums;
+    if (
+      entry.brandNums.length === 0 &&
+      slotNums.length === 1 &&
+      slotNums[0] === '4' &&
+      /^4\s+[a-z]/i.test(slotRaw) &&
+      entry.brandIndian.startsWith('for')
+    ) {
+      effSlotRaw = slotRaw.replace(/^4\b/, 'for');
+      effSlotIndian = toIndianPhoneticNorm(effSlotRaw);
+      effSlotNums = [];
+    }
+
     // Hard safety guard: NEVER mutate numeric strength / suffix digits to a different number
     // (e.g. "Glycomet GP1" != "Glycomet GP2", "Telma 40" != "Telma 20", "Augmentin 625" != "Augmentin 375")
-    if (slotNums.length > 0 && entry.brandNums.length > 0) {
-      if (slotNums.length !== entry.brandNums.length) return 0;
-      for (let i = 0; i < slotNums.length; i++) {
-        if (slotNums[i] !== entry.brandNums[i]) return 0;
+    if (effSlotNums.length > 0 && entry.brandNums.length > 0) {
+      if (effSlotNums.length !== entry.brandNums.length) return 0;
+      for (let i = 0; i < effSlotNums.length; i++) {
+        if (effSlotNums[i] !== entry.brandNums[i]) return 0;
       }
-    } else if (slotNums.length > 0 && entry.brandNums.length === 0) {
+    } else if (effSlotNums.length > 0 && entry.brandNums.length === 0) {
       return 0;
-    } else if (slotNums.length === 0 && entry.brandNums.length > 0) {
+    } else if (effSlotNums.length === 0 && entry.brandNums.length > 0) {
+      return 0;
+    }
+
+    // Short 3-char slot guard: prevent stray 3-letter words ("Pox" -> "Opox") from fuzzy-rewriting
+    if (slotCompact.length === 3 && entry.brandCompact.length >= 4 && !ctx.hasStrongFormAnchor) {
       return 0;
     }
 
     // Fast length-diff cutoff before DP (unless alias matches)
-    const lenDiff = Math.abs(slotIndian.length - entry.brandIndian.length);
+    const lenDiff = Math.abs(effSlotIndian.length - entry.brandIndian.length);
     let aliasExactHit = false;
     let aliasBestSim = 0;
     for (let i = 0; i < entry.aliasNorms.length; i++) {
       const al = entry.aliasNorms[i];
-      if (al.compact === slotCompact || al.indian === slotIndian) {
+      if (al.compact === slotCompact || al.indian === effSlotIndian) {
         aliasExactHit = true;
         aliasBestSim = 0.985;
         break;
       }
-      if (Math.abs(slotIndian.length - al.indian.length) <= 3) {
-        const alSim = 1 - indianPhoneticDistance(slotRaw, al.raw);
+      if (Math.abs(effSlotIndian.length - al.indian.length) <= 3) {
+        const alSim = 1 - indianPhoneticDistance(effSlotRaw, al.raw);
         if (alSim > aliasBestSim) aliasBestSim = alSim;
       }
     }
@@ -1254,21 +1339,24 @@ export function createFormularyMatcher(rawEntries = []) {
     }
 
     // Exact Indian-phonetic equivalence (e.g. "flow mist" === "Flomist", "for a court" === "Foracort", "montec lc" === "Montek LC")
-    const exactPhoneticHit = slotIndian === entry.brandIndian;
+    const exactPhoneticHit = effSlotIndian === entry.brandIndian;
     let sim;
     if (exactPhoneticHit) {
       sim = 0.99;
     } else {
-      const distBrand = indianPhoneticDistance(slotRaw, entry.brand);
+      const distBrand = indianPhoneticDistance(effSlotRaw, entry.brand);
+      if (slotCompact.length === 3 && distBrand > 0.16 && !aliasExactHit) {
+        return 0;
+      }
       const acousticSim = 1 - distBrand;
-      const normEditSim = fastNormEditSim(slotIndian, entry.brandIndian);
+      const normEditSim = fastNormEditSim(effSlotIndian, entry.brandIndian);
       // Blend acoustic similarity (85%) with normalized edit similarity (15%) for sharp top-1 vs top-2 separation
       sim = 0.85 * acousticSim + 0.15 * normEditSim;
 
       // Slight length-ratio guard to prevent very short tokens matching long brand names
       const lenRatio =
-        Math.min(slotIndian.length, entry.brandIndian.length) /
-        Math.max(1, slotIndian.length, entry.brandIndian.length);
+        Math.min(effSlotIndian.length, entry.brandIndian.length) /
+        Math.max(1, effSlotIndian.length, entry.brandIndian.length);
       if (lenRatio < 0.55) {
         sim *= lenRatio / 0.55;
       }
@@ -1276,10 +1364,29 @@ export function createFormularyMatcher(rawEntries = []) {
 
     if (aliasBestSim > sim) sim = aliasBestSim;
 
-    // Double-Metaphone alignment bonus (for non-exact phonetic hits)
-    if (!exactPhoneticHit && !aliasExactHit && sim >= 0.72) {
-      const [qPri, qAlt] = doubleMetaphone(slotRaw);
-      if (qPri && (qPri === entry.dmPri || qPri === entry.dmAlt || (qAlt && (qAlt === entry.dmPri || qAlt === entry.dmAlt)))) {
+    // Orthographic / initial-letter & shared-prefix tie-breaker (separates Ziffy->Zifi over Cefi, Betaloc over Betacap, Pantocid over Pantazee)
+    if (sim >= 0.75) {
+      const rawInit = effSlotRaw.trim().toLowerCase()[0];
+      const brandInit = entry.brandLower[0];
+      if (rawInit && brandInit && rawInit === brandInit) {
+        sim += 0.025;
+      }
+      const rawComp = effSlotRaw.toLowerCase().replace(/[^a-z0-9]/g, '');
+      sim += 0.02 * fastNormEditSim(rawComp, entry.brandCompact);
+      if (effSlotIndian.length >= 5 && entry.brandIndian.length >= 5) {
+        const p0a = effSlotIndian[0];
+        const p0b = entry.brandIndian[0];
+        const initEquiv = p0a === p0b || (p0a === 'f' && p0b === 'p') || (p0a === 'p' && p0b === 'f');
+        if (initEquiv && effSlotIndian.slice(1, 5) === entry.brandIndian.slice(1, 5)) {
+          sim += 0.02;
+        }
+      }
+    }
+
+    // Double-Metaphone alignment bonus (symmetric across exact & non-exact hits so exact matches keep full gap!)
+    if (sim >= 0.72) {
+      const [qPri, qAlt] = doubleMetaphone(effSlotRaw);
+      if (qPri && (qPri === entry.dmPri || (qAlt && qAlt === entry.dmAlt && qPri[0] === entry.dmPri[0]))) {
         sim += 0.025;
       }
     }
@@ -1301,14 +1408,25 @@ export function createFormularyMatcher(rawEntries = []) {
     }
 
     // FDC active-ingredient suffix guard: if candidate has a 1-2 letter FDC suffix (e.g. "Becosules Z", "Telma H",
-    // "Atorva F") while a single-word spoken slot lacks it (and didn't hit an alias), penalize so plain brand wins cleanly!
-    if (!aliasExactHit && entry.trailingFdcSuffix && ctx.slotTokenCount === 1) {
-      sim -= 0.12;
+    // "Clopilet A", "Atorva F") while the spoken slot's last token does NOT match that suffix, penalize cleanly!
+    if (!aliasExactHit && entry.trailingFdcSuffix) {
+      const slotToks = ctx.slotTokens || [];
+      const lastSlotTok = slotToks.length >= 2 ? slotToks[slotToks.length - 1] : '';
+      const lastIsFdcLike = /^[a-z]{1,2}$/.test(lastSlotTok);
+      if (ctx.slotTokenCount === 1 || (lastSlotTok !== entry.trailingFdcSuffix && (!lastIsFdcLike || entry.trailingFdcSuffix.length === 1))) {
+        sim -= 0.12;
+      }
     }
 
-    // Adjacent numeric strength confirmation bonus (e.g. "200" after "photocaut" confirms Foracort's strengths ["100","200","400"])
-    if (ctx.adjacentStrength && entry.strengthSet.has(ctx.adjacentStrength)) {
-      sim += 0.025;
+    // Adjacent numeric strength confirmation & CRITICAL strength-mismatch safety guard:
+    // Only apply mismatch penalty on mass/potency units (mg/mcg/gm/iu) or standalone potency numbers
+    // (NEVER on volume doses like "5 ml" or count nouns like "1 tab", "2 puffs"!).
+    if (ctx.adjacentStrength && entry.strengthSet.size > 0) {
+      if (entry.strengthSet.has(ctx.adjacentStrength)) {
+        sim += 0.03;
+      } else if (ctx.isStrengthUnit || (!ctx.isVolumeOrCountUnit && Number(ctx.adjacentStrength) >= 20)) {
+        sim -= 0.16;
+      }
     }
 
     // Specialty bonus (small tie-breaker, never overrides acoustic accuracy)
@@ -1339,9 +1457,18 @@ export function createFormularyMatcher(rawEntries = []) {
     if (slotIndian.length < 3) return null;
 
     const slotNums = extractNumbers(slotRaw);
-    const slotTokenCount = slotLower.split(/[\s-]+/).filter(Boolean).length;
-    const scoreCtx = { ...ctx, slotTokenCount };
-    const candIndices = collectCandidates(slotRaw, slotCompact, slotIndian, ctx.preferredForm);
+    const slotTokens = slotLower.split(/[\s-]+/).filter(Boolean);
+    const slotTokenCount = slotTokens.length;
+    const scoreCtx = { ...ctx, slotTokenCount, slotTokens };
+    const queryForCollect =
+      slotNums.length === 1 && slotNums[0] === '4' && /^4\s+[a-z]/i.test(slotRaw)
+        ? slotRaw.replace(/^4\b/, 'for')
+        : slotRaw;
+    const queryIndianForCollect =
+      queryForCollect !== slotRaw ? toIndianPhoneticNorm(queryForCollect) : slotIndian;
+    const queryCompactForCollect =
+      queryForCollect !== slotRaw ? queryForCollect.toLowerCase().replace(/[^a-z0-9]/g, '') : slotCompact;
+    const candIndices = collectCandidates(queryForCollect, queryIndianForCollect, queryCompactForCollect, ctx.preferredForm);
     if (candIndices.length === 0) return null;
 
     // Keep best scoring form entry per unique brand name
@@ -1487,6 +1614,13 @@ export function createFormularyMatcher(rawEntries = []) {
 
       let slotEndTok = anchorTok - 1;
       let adjacentStrength = sa.strengthValue || null;
+      const anchorTokLower = tokens[anchorTok]?.lower || '';
+      const isStrengthUnit = Boolean(
+        sa.strengthValue || /^(?:mg|mcg|gm|iu)$/.test(anchorTokLower)
+      );
+      const isVolumeOrCountUnit = Boolean(
+        sa.isVolumeUnit || /^(?:ml|puffs?|sprays?|drops?|tabs?|tablets?|caps?|capsules?)$/.test(anchorTokLower)
+      );
 
       // Skip optional numeric strength / dose directly before suffix anchor (e.g. "200 rotacaps", "2 puffs", "500 mg")
       if (
@@ -1516,7 +1650,15 @@ export function createFormularyMatcher(rawEntries = []) {
         slotEndTok -= 1;
       }
 
-      if (slotEndTok < 0 || hasSentenceBreakBetween(input, tokens[slotEndTok], tokens[slotEndTok + 1])) continue;
+      // Allow optional single ASR comma immediately before a strong suffix form anchor (e.g. "dual-arm, respules")
+      if (
+        slotEndTok < 0 ||
+        (sa.isStrongForm
+          ? hasHardBreakBetween(input, tokens[slotEndTok], tokens[slotEndTok + 1])
+          : hasSentenceBreakBetween(input, tokens[slotEndTok], tokens[slotEndTok + 1]))
+      ) {
+        continue;
+      }
 
       for (let spanLen = 3; spanLen >= 1; spanLen--) {
         const st = slotEndTok - spanLen + 1;
@@ -1531,13 +1673,15 @@ export function createFormularyMatcher(rawEntries = []) {
         }
         // Check if there is a prefix anchor immediately before `st`
         const pref =
-          st > 0 && !hasSentenceBreakBetween(input, tokens[st - 1], tokens[st])
+          st > 0 && !hasPrefixAnchorBreakBetween(input, tokens[st - 1], tokens[st])
             ? matchPrefixAnchorEndingAt(tokens, input, st - 1)
             : null;
 
         addWindow(st, slotEndTok, {
           preferredForm: sa.form || pref?.form || null,
           adjacentStrength,
+          isStrengthUnit,
+          isVolumeOrCountUnit,
           hasStrongAnchor: Boolean(sa.isStrongForm || sa.isDosage || pref?.isStrongForm),
           hasStrongFormAnchor: Boolean(sa.isStrongForm || pref?.isStrongForm || sa.form),
           suffixAnchor: sa,
@@ -1551,7 +1695,7 @@ export function createFormularyMatcher(rawEntries = []) {
       if (!pref) continue;
       const startTok = i + 1;
       if (startTok >= tokens.length) continue;
-      if (hasSentenceBreakBetween(input, tokens[i], tokens[startTok])) continue;
+      if (hasPrefixAnchorBreakBetween(input, tokens[i], tokens[startTok])) continue;
       // If next token is itself a form prefix (e.g. "Start Tablet ..."), let the form prefix iteration handle it!
       if (pref.isActionOnly && CLINICAL_ANCHOR_FORMS.PREFIX_FORM_ANCHORS[tokens[startTok].lower]) {
         continue;
@@ -1578,14 +1722,24 @@ export function createFormularyMatcher(rawEntries = []) {
         // Peek ahead for an adjacent suffix anchor or numeric strength right after endTok
         let suffixAnchor = null;
         let adjacentStrength = null;
+        let isStrengthUnit = false;
+        let isVolumeOrCountUnit = false;
         const nextTok = endTok + 1;
         if (nextTok < tokens.length && !hasSentenceBreakBetween(input, tokens[endTok], tokens[nextTok])) {
           if (suffixByTok.has(nextTok)) {
             suffixAnchor = suffixByTok.get(nextTok);
+            const ntLower = tokens[nextTok].lower;
+            isStrengthUnit = Boolean(suffixAnchor?.strengthValue || /^(?:mg|mcg|gm|iu)$/.test(ntLower));
+            isVolumeOrCountUnit = Boolean(
+              suffixAnchor?.isVolumeUnit || /^(?:ml|puffs?|sprays?|drops?|tabs?|tablets?|caps?|capsules?)$/.test(ntLower)
+            );
           } else if (isNumericToken(tokens[nextTok].lower)) {
             adjacentStrength = extractTokenNumericPrefix(tokens[nextTok].lower);
             if (nextTok + 1 < tokens.length && suffixByTok.has(nextTok + 1)) {
               suffixAnchor = suffixByTok.get(nextTok + 1);
+              const uLower = tokens[nextTok + 1].lower;
+              isStrengthUnit = /^(?:mg|mcg|gm|iu)$/.test(uLower);
+              isVolumeOrCountUnit = /^(?:ml|puffs?|sprays?|drops?|tabs?|tablets?|caps?|capsules?)$/.test(uLower);
             }
           }
         }
@@ -1593,6 +1747,8 @@ export function createFormularyMatcher(rawEntries = []) {
         addWindow(startTok, endTok, {
           preferredForm: suffixAnchor?.form || pref.form || null,
           adjacentStrength,
+          isStrengthUnit,
+          isVolumeOrCountUnit,
           hasStrongAnchor: Boolean(pref.isStrongForm || suffixAnchor?.isStrongForm || suffixAnchor?.isDosage),
           hasStrongFormAnchor: Boolean(pref.isStrongForm || suffixAnchor?.isStrongForm || suffixAnchor?.form),
           suffixAnchor,
@@ -1634,7 +1790,10 @@ export function createFormularyMatcher(rawEntries = []) {
         {
           preferredForm: win.preferredForm,
           adjacentStrength: win.adjacentStrength,
+          isStrengthUnit: Boolean(win.isStrengthUnit),
+          isVolumeOrCountUnit: Boolean(win.isVolumeOrCountUnit),
           hasStrongAnchor: win.hasStrongAnchor,
+          hasStrongFormAnchor: win.hasStrongFormAnchor,
           specialty: normSpec,
         },
         suggestThreshold
@@ -1654,6 +1813,12 @@ export function createFormularyMatcher(rawEntries = []) {
         continue;
       }
 
+      // Count only non-numeric tokens for multi-word length tie-break so absorbing a trailing strength
+      // ("betal up 25" -> Betacap 25) does not unfairly beat a higher-scoring brand ("betal up" -> Betaloc)!
+      let alphaLen = 0;
+      for (let k = win.startTok; k <= win.endTok; k++) {
+        if (!isNumericToken(tokens[k].lower)) alphaLen++;
+      }
       evaluated.push({
         ...win,
         startChar,
@@ -1661,8 +1826,7 @@ export function createFormularyMatcher(rawEntries = []) {
         slotRaw,
         alreadyExact: false,
         res,
-        // Prefer higher acoustic score, with a mild tie-break toward longer multi-word matches (e.g. "montec lc" > "montec")
-        priorityScore: res.top1.score + (win.len - 1) * 0.03 + (win.hasStrongAnchor ? 0.02 : 0),
+        priorityScore: res.top1.rawScore + Math.max(0, alphaLen - 1) * 0.025 + (win.hasStrongAnchor ? 0.02 : 0),
       });
     }
 
@@ -1841,6 +2005,15 @@ export function createFormularyMatcher(rawEntries = []) {
     ];
     const flagshipRank = new Map(flagshipPriority.map((b, i) => [b.toLowerCase(), i]));
 
+    const relatedSpecialties = {
+      pulmonology: new Set(['ent']),
+      ent: new Set(['pulmonology']),
+      diabetology: new Set(['endocrinology']),
+      endocrinology: new Set(['diabetology']),
+      pediatrics: new Set(['analgesics', 'infectious', 'gastroenterology']),
+    };
+    const relatedSet = normSpec ? relatedSpecialties[normSpec] || null : null;
+
     const scored = [];
     const seen = new Set();
     for (const e of entries) {
@@ -1848,6 +2021,7 @@ export function createFormularyMatcher(rawEntries = []) {
       seen.add(e.brandLower);
       let rank = 0;
       if (normSpec && e.specialty === normSpec) rank += 1000;
+      else if (relatedSet && relatedSet.has(e.specialty)) rank += 750;
       const fIdx = flagshipRank.get(e.brandLower);
       if (fIdx !== undefined) rank += 500 - fIdx;
       if (e.aliases.length > 0) rank += 40;

@@ -107,6 +107,25 @@ export function resolveTargetsForArgs(opts = {}) {
       addSpec('silero-vad');
       addSpec('sherpa-zipformer-en');
       addSpec('biomedical-ner-all');
+    } else if (profile === 'v2-en-in-cpu') {
+      addSpec('silero-vad');
+      addSpec('moonshine-base');
+      addSpec('parakeet-tdt-0.6b-v2');
+      addSpec('biomedical-ner-all');
+    } else if (profile === 'v2-en-in-webgpu') {
+      addSpec('silero-vad');
+      addSpec('moonshine-base');
+      addSpec('whisper-large-v3-turbo', ['webgpu-fp16-compact']);
+      addSpec('parakeet-tdt-0.6b-v2');
+      addSpec('biomedical-ner-all');
+    } else if (profile === 'v2-en-in') {
+      addSpec('silero-vad');
+      addSpec('moonshine-base');
+      addSpec('moonshine-streaming-small');
+      addSpec('parakeet-tdt-0.6b-v2');
+      addSpec('whisper-large-v3-turbo', ['webgpu-fp16-compact']);
+      addSpec('whisper-small');
+      addSpec('biomedical-ner-all');
     } else if (profile === 'v2-standard' || profile === 'v2-standard-cpu') {
       addSpec('silero-vad');
       addSpec('moonshine-streaming-small');
@@ -139,7 +158,7 @@ export function resolveTargetsForArgs(opts = {}) {
       }
     } else {
       throw new Error(
-        `Unknown --profile "${opts.profile}". Expected v2-standard|v2-pro|v2-accent|v2-lite|pro|standard|accent|lite|streaming|streaming-hybrid|streaming-cpu|all.`
+        `Unknown --profile "${opts.profile}". Expected v2-en-in|v2-en-in-cpu|v2-en-in-webgpu|v2-standard|v2-pro|v2-accent|v2-lite|pro|standard|accent|lite|streaming|streaming-hybrid|streaming-cpu|all.`
       );
     }
   }

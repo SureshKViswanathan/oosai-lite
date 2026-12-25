@@ -474,5 +474,32 @@ describe('Model Catalog v2.0 Hardware-Adaptive Budget & Verified ONNX Components
     assert.equal(gpuSel.includeLlm, true);
     assert.equal(gpuSel.llmModel, QWEN_CLINICAL_LLM_ID);
     assert.ok(gpuSel.approxTotalBytes <= 1536 * CLIENT_CACHE_BYTES_PER_MB);
+
+    // Verified en-IN profiles: v2-en-in-cpu fits <= 1024 MB CPU ceiling with Parakeet + Moonshine Base,
+    // and v2-en-in-webgpu cleanly steps down to v2-en-in-cpu when WebGPU is unavailable!
+    const enInCpu = selectProfileForHardware(
+      { webgpuAvailable: false, optimalWasmThreads: 4, deviceMemoryGB: 8 },
+      { modelProfile: 'v2-en-in-cpu', maxClientModelBudgetMB: 1024 }
+    );
+    assert.equal(enInCpu.profileId, 'v2-en-in-cpu');
+    assert.equal(enInCpu.sttModel, PARAKEET_MODEL_ID);
+    assert.equal(enInCpu.sttVariant, 'cpu-int8');
+    assert.equal(enInCpu.streamModel, 'onnx-community/moonshine-base-ONNX');
+    assert.ok(enInCpu.approxTotalBytes <= 1024 * CLIENT_CACHE_BYTES_PER_MB);
+
+    const enInGpu = selectProfileForHardware(
+      { webgpuAvailable: true, shaderF16: true, deviceMemoryGB: 8, maxBufferSize: 1024 * 1024 * 1024 },
+      { modelProfile: 'v2-en-in-webgpu', maxClientModelBudgetMB: 1536 }
+    );
+    assert.equal(enInGpu.profileId, 'v2-en-in-webgpu');
+    assert.equal(enInGpu.sttModel, 'onnx-community/whisper-large-v3-turbo');
+    assert.equal(enInGpu.streamModel, 'onnx-community/moonshine-base-ONNX');
+    assert.ok(enInGpu.approxTotalBytes <= 1536 * CLIENT_CACHE_BYTES_PER_MB);
+
+    const enInStepDown = selectProfileForHardware(
+      { webgpuAvailable: false, optimalWasmThreads: 4, deviceMemoryGB: 8 },
+      { modelProfile: 'v2-en-in-webgpu', maxClientModelBudgetMB: 1024 }
+    );
+    assert.equal(enInStepDown.profileId, 'v2-en-in-cpu');
   });
 });

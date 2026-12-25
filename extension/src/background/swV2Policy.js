@@ -85,14 +85,15 @@ export async function saveCachedFormularyPack(p) {
   return next;
 }
 
+const SPEC_PAIR = { pulmonology: 'ent', ent: 'pulmonology', diabetology: 'endocrinology', endocrinology: 'diabetology', pediatrics: 'analgesics,infectious,gastroenterology' };
 export function extractTopFormularyPromptTerms(entries = [], spRaw = '', lim = 40) {
-  const sp = String(spRaw || '').trim().toLowerCase(), hi = [], lo = [], seen = new Set();
+  const sp = String(spRaw || '').trim().toLowerCase(), rel = (SPEC_PAIR[sp] || '').split(',').filter(Boolean), hi = [], lo = [], seen = new Set();
   for (const e of entries || []) {
     const b = String(e?.brand || e?.name || '').trim();
     if (!b || seen.has(b.toLowerCase())) continue;
     seen.add(b.toLowerCase());
     const es = String(e?.specialty || '').trim().toLowerCase();
-    (sp && es && (es === sp || es.includes(sp) || sp.includes(es)) ? hi : lo).push(b);
+    (sp && es && (es === sp || es.includes(sp) || sp.includes(es) || rel.includes(es)) ? hi : lo).push(b);
     if (hi.length >= lim && lo.length >= lim) break;
   }
   return [...hi, ...lo].slice(0, lim);

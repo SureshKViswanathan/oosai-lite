@@ -1,0 +1,574 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-25T08:31:26.107Z",
+  "sampleRate": 16000,
+  "noiseDb": 18,
+  "primaryCount": 16,
+  "heldoutCount": 10,
+  "clips": [
+    {
+      "id": "pri_01_asthma_exam",
+      "split": "primary",
+      "specialty": "pulmonology",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_01_asthma_exam.wav",
+      "durationSec": 10.65,
+      "reference": "Cardiovascular system, S1 S2 heard, normal, no murmurs. Respiratory system, bilateral air entry equal, scattered wheeze.",
+      "clauses": [
+        "Cardiovascular system, S1 S2 heard, normal, no murmurs",
+        "Respiratory system, bilateral air entry equal, scattered wheeze"
+      ],
+      "expectedBrands": [],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_02_asthma_rx1",
+      "split": "primary",
+      "specialty": "pulmonology",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_02_asthma_rx1.wav",
+      "durationSec": 11.02,
+      "reference": "Diagnosis bronchial asthma with allergic rhinitis. Start Foracort 200 Rotacaps 1 cap twice daily and rinse mouth thoroughly. Prescribe Asthalin Inhaler 2 puffs SOS.",
+      "clauses": [
+        "Diagnosis bronchial asthma with allergic rhinitis",
+        "Start Foracort 200 Rotacaps 1 cap twice daily and rinse mouth thoroughly",
+        "Prescribe Asthalin Inhaler 2 puffs SOS"
+      ],
+      "expectedBrands": [
+        "Foracort",
+        "Asthalin"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_03_asthma_rx2",
+      "split": "primary",
+      "specialty": "pulmonology",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_03_asthma_rx2.wav",
+      "durationSec": 7.02,
+      "reference": "Start Tablet Montek LC 1 tablet at night. Advise Flomist nasal spray 2 sprays once daily.",
+      "clauses": [
+        "Start Tablet Montek LC 1 tablet at night",
+        "Advise Flomist nasal spray 2 sprays once daily"
+      ],
+      "expectedBrands": [
+        "Montek LC",
+        "Flomist"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_04_asthma_inv",
+      "split": "primary",
+      "specialty": "pulmonology",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_04_asthma_inv.wav",
+      "durationSec": 8.75,
+      "reference": "Investigations advised: CBC with AEC, total serum IgE, and chest X-ray PA view.",
+      "clauses": [
+        "CBC with AEC",
+        "total serum IgE",
+        "chest X-ray PA view"
+      ],
+      "expectedBrands": [],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_05_pulmo_copd",
+      "split": "primary",
+      "specialty": "pulmonology",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_05_pulmo_copd.wav",
+      "durationSec": 8.58,
+      "reference": "Continue Budecort 200 Rotacaps twice daily and Duolin Respules nebulization SOS. Start Syrup Ascoril 10 ml thrice daily.",
+      "clauses": [
+        "Continue Budecort 200 Rotacaps twice daily and Duolin Respules nebulization SOS",
+        "Start Syrup Ascoril 10 ml thrice daily"
+      ],
+      "expectedBrands": [
+        "Budecort",
+        "Duolin",
+        "Ascoril"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_06_pulmo_lrti",
+      "split": "primary",
+      "specialty": "pulmonology",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_06_pulmo_lrti.wav",
+      "durationSec": 14.44,
+      "reference": "Patient has productive cough for 5 days, no hemoptysis, SpO2 97% on room air. Prescribe Tablet Augmentin 625 mg twice daily and Tablet Azithral 500 mg once daily.",
+      "clauses": [
+        "Patient has productive cough for 5 days, no hemoptysis, SpO2 97% on room air",
+        "Prescribe Tablet Augmentin 625 mg twice daily and Tablet Azithral 500 mg once daily"
+      ],
+      "expectedBrands": [
+        "Augmentin 625",
+        "Azithral 500"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_07_cardio_htn",
+      "split": "primary",
+      "specialty": "cardiology",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_07_cardio_htn.wav",
+      "durationSec": 15.05,
+      "reference": "Cardiovascular system, S1 S2 heard, normal, no murmurs, BP 136/86. Start Tablet Telma 40 mg once daily and Tablet Cilacar 10 mg twice daily.",
+      "clauses": [
+        "Cardiovascular system, S1 S2 heard, normal, no murmurs, BP 136/86",
+        "Start Tablet Telma 40 mg once daily and Tablet Cilacar 10 mg twice daily"
+      ],
+      "expectedBrands": [
+        "Telma 40",
+        "Cilacar 10"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_08_cardio_cad",
+      "split": "primary",
+      "specialty": "cardiology",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_08_cardio_cad.wav",
+      "durationSec": 13.9,
+      "reference": "No chest pain, no orthopnea. Continue Tablet Ecosprin 75 mg once daily, Tablet Atorva 20 mg at night, and Tablet Concor 5 mg once daily. Advise echocardiogram.",
+      "clauses": [
+        "No chest pain, no orthopnea",
+        "Continue Tablet Ecosprin 75 mg once daily, Tablet Atorva 20 mg at night, and Tablet Concor 5 mg once daily",
+        "Advise echocardiogram"
+      ],
+      "expectedBrands": [
+        "Ecosprin 75",
+        "Atorva 20",
+        "Concor"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_09_diab_oral",
+      "split": "primary",
+      "specialty": "diabetology",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_09_diab_oral.wav",
+      "durationSec": 9.85,
+      "reference": "Review with HbA1c, no hypoglycemia. Start Tablet Glycomet GP1 before breakfast and Tablet Forxiga 10 mg once daily.",
+      "clauses": [
+        "Review with HbA1c, no hypoglycemia",
+        "Start Tablet Glycomet GP1 before breakfast and Tablet Forxiga 10 mg once daily"
+      ],
+      "expectedBrands": [
+        "Glycomet GP1",
+        "Forxiga 10"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_10_diab_insulin",
+      "split": "primary",
+      "specialty": "diabetology",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_10_diab_insulin.wav",
+      "durationSec": 11.56,
+      "reference": "Continue Tablet Janumet 50/500 twice daily and Injection Lantus 16 units at night. Continue Tablet Thyronorm 50 mcg empty stomach.",
+      "clauses": [
+        "Continue Tablet Janumet 50/500 twice daily and Injection Lantus 16 units at night",
+        "Continue Tablet Thyronorm 50 mcg empty stomach"
+      ],
+      "expectedBrands": [
+        "Janumet",
+        "Lantus",
+        "Thyronorm"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_11_peds_fever",
+      "split": "primary",
+      "specialty": "pediatrics",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_11_peds_fever.wav",
+      "durationSec": 10.15,
+      "reference": "Child has high grade fever for 2 days, no seizures, oral intake fair. Start Syrup Calpol 5 ml SOS and Syrup Ondem 4 ml before food.",
+      "clauses": [
+        "Child has high grade fever for 2 days, no seizures, oral intake fair",
+        "Start Syrup Calpol 5 ml SOS and Syrup Ondem 4 ml before food"
+      ],
+      "expectedBrands": [
+        "Calpol",
+        "Ondem"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_12_peds_abx",
+      "split": "primary",
+      "specialty": "pediatrics",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_12_peds_abx.wav",
+      "durationSec": 9.27,
+      "reference": "Acute otitis media with mild dehydration. Start Injection Monocef 1 g IV twice daily and Capsule Pan 40 mg once daily.",
+      "clauses": [
+        "Acute otitis media with mild dehydration",
+        "Start Injection Monocef 1 g IV twice daily and Capsule Pan 40 mg once daily"
+      ],
+      "expectedBrands": [
+        "Monocef",
+        "Pan 40"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_13_rad_cxr",
+      "split": "primary",
+      "specialty": "radiology",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_13_rad_cxr.wav",
+      "durationSec": 11,
+      "reference": "Chest X-ray PA view shows mild right pleural effusion with blunting of the right costophrenic angle and mild cardiomegaly, no pneumothorax.",
+      "clauses": [
+        "Chest X-ray PA view shows mild right pleural effusion with blunting of the right costophrenic angle",
+        "mild cardiomegaly, no pneumothorax"
+      ],
+      "expectedBrands": [],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_14_rad_ct_mri",
+      "split": "primary",
+      "specialty": "radiology",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_14_rad_ct_mri.wav",
+      "durationSec": 9.34,
+      "reference": "HRCT chest reveals cylindrical bronchiectasis and subcarinal lymphadenopathy. MRI lumbar spine shows L4-L5 disc desiccation.",
+      "clauses": [
+        "HRCT chest reveals cylindrical bronchiectasis and subcarinal lymphadenopathy",
+        "MRI lumbar spine shows L4-L5 disc desiccation"
+      ],
+      "expectedBrands": [],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_15_safety_lasa",
+      "split": "primary",
+      "specialty": "general-medicine",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_15_safety_lasa.wav",
+      "durationSec": 11.85,
+      "reference": "Start Tablet Prednisolone 10 mg once daily. Continue Tablet Metformin 500 mg twice daily. Prescribe Capsule Celebrex 200 mg once daily.",
+      "clauses": [
+        "Start Tablet Prednisolone 10 mg once daily",
+        "Continue Tablet Metformin 500 mg twice daily",
+        "Prescribe Capsule Celebrex 200 mg once daily"
+      ],
+      "expectedBrands": [],
+      "isSafety": true,
+      "isLasa": true,
+      "isProse": false,
+      "lasaMustPreserve": [
+        "prednisolone",
+        "metformin",
+        "celebrex"
+      ],
+      "lasaForbiddenFlips": [
+        "prednisone",
+        "metronidazole",
+        "celexa"
+      ],
+      "noiseDb": 18
+    },
+    {
+      "id": "pri_16_safety_prose_colon",
+      "split": "primary",
+      "specialty": "gastroenterology",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/en-in-clinical/pri_16_safety_prose_colon.wav",
+      "durationSec": 9.36,
+      "reference": "Mass noted in the ascending colon with suspected colon cancer requiring colon biopsy. The patient walked through the clean room.",
+      "clauses": [
+        "Mass noted in the ascending colon with suspected colon cancer requiring colon biopsy",
+        "The patient walked through the clean room"
+      ],
+      "expectedBrands": [],
+      "isSafety": true,
+      "isLasa": false,
+      "isProse": true,
+      "proseMustNotContain": [
+        ":",
+        "Asthalin",
+        "Foracort",
+        "Flomist"
+      ],
+      "proseMustContain": [
+        "ascending colon",
+        "colon cancer",
+        "colon biopsy"
+      ],
+      "noiseDb": 18
+    },
+    {
+      "id": "ho_01_pulmo_seroflo",
+      "split": "heldout",
+      "specialty": "pulmonology",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/en-in-clinical/ho_01_pulmo_seroflo.wav",
+      "durationSec": 9.71,
+      "reference": "Mild persistent asthma, no nocturnal wheeze. Start Seroflo 250 Rotacaps 1 cap twice daily and Levolin Inhaler 2 puffs SOS.",
+      "clauses": [
+        "Mild persistent asthma, no nocturnal wheeze",
+        "Start Seroflo 250 Rotacaps 1 cap twice daily and Levolin Inhaler 2 puffs SOS"
+      ],
+      "expectedBrands": [
+        "Seroflo",
+        "Levolin"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "ho_02_pulmo_deriphyllin",
+      "split": "heldout",
+      "specialty": "pulmonology",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/en-in-clinical/ho_02_pulmo_deriphyllin.wav",
+      "durationSec": 11.65,
+      "reference": "Chronic bronchitis with bilateral rhonchi. Start Tablet Deriphyllin 150 mg twice daily and Tablet Allegra 120 mg at night.",
+      "clauses": [
+        "Chronic bronchitis with bilateral rhonchi",
+        "Start Tablet Deriphyllin 150 mg twice daily and Tablet Allegra 120 mg at night"
+      ],
+      "expectedBrands": [
+        "Deriphyllin",
+        "Allegra 120"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "ho_03_cardio_amlokind",
+      "split": "heldout",
+      "specialty": "cardiology",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/en-in-clinical/ho_03_cardio_amlokind.wav",
+      "durationSec": 11.07,
+      "reference": "Essential hypertension, no pedal edema, BP 142/88. Start Tablet Amlokind 5 mg once daily and Tablet Rosuvas 10 mg at bedtime.",
+      "clauses": [
+        "Essential hypertension, no pedal edema, BP 142/88",
+        "Start Tablet Amlokind 5 mg once daily and Tablet Rosuvas 10 mg at bedtime"
+      ],
+      "expectedBrands": [
+        "Amlokind",
+        "Rosuvas 10"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "ho_04_cardio_clopilet",
+      "split": "heldout",
+      "specialty": "cardiology",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/en-in-clinical/ho_04_cardio_clopilet.wav",
+      "durationSec": 11.88,
+      "reference": "Post PCI follow up, S1 S2 heard, normal, no murmurs. Continue Tablet Clopilet 75 mg once daily and Tablet Betaloc 25 mg twice daily.",
+      "clauses": [
+        "Post PCI follow up, S1 S2 heard, normal, no murmurs",
+        "Continue Tablet Clopilet 75 mg once daily and Tablet Betaloc 25 mg twice daily"
+      ],
+      "expectedBrands": [
+        "Clopilet",
+        "Betaloc"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "ho_05_diab_galvus",
+      "split": "heldout",
+      "specialty": "diabetology",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/en-in-clinical/ho_05_diab_galvus.wav",
+      "durationSec": 14.84,
+      "reference": "Type 2 diabetes mellitus, fasting blood sugar 148, no neuropathy. Start Tablet Galvus Met 50/500 twice daily and Tablet Eltroxin 50 mcg once daily.",
+      "clauses": [
+        "Type 2 diabetes mellitus, fasting blood sugar 148, no neuropathy",
+        "Start Tablet Galvus Met 50/500 twice daily and Tablet Eltroxin 50 mcg once daily"
+      ],
+      "expectedBrands": [
+        "Galvus Met",
+        "Eltroxin"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "ho_06_gastro_pantocid",
+      "split": "heldout",
+      "specialty": "gastroenterology",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/en-in-clinical/ho_06_gastro_pantocid.wav",
+      "durationSec": 10.13,
+      "reference": "Acid peptic disease with epigastric tenderness, no melena. Start Capsule Pantocid DSR before breakfast and Tablet Meftal Spas SOS for pain.",
+      "clauses": [
+        "Acid peptic disease with epigastric tenderness, no melena",
+        "Start Capsule Pantocid DSR before breakfast and Tablet Meftal Spas SOS for pain"
+      ],
+      "expectedBrands": [
+        "Pantocid DSR",
+        "Meftal Spas"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "ho_07_peds_zifi",
+      "split": "heldout",
+      "specialty": "pediatrics",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/en-in-clinical/ho_07_peds_zifi.wav",
+      "durationSec": 10.51,
+      "reference": "Acute febrile illness, no vomiting, hydration adequate. Start Syrup Zifi 100 mg twice daily and Syrup Crocin 5 ml SOS for fever.",
+      "clauses": [
+        "Acute febrile illness, no vomiting, hydration adequate",
+        "Start Syrup Zifi 100 mg twice daily and Syrup Crocin 5 ml SOS for fever"
+      ],
+      "expectedBrands": [
+        "Zifi 100",
+        "Crocin"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "ho_08_ortho_zerodol",
+      "split": "heldout",
+      "specialty": "orthopedics",
+      "voice": "Rishi",
+      "wavPath": "tests/e2e/audio/en-in-clinical/ho_08_ortho_zerodol.wav",
+      "durationSec": 10.43,
+      "reference": "Mechanical low back pain, straight leg raise negative. Prescribe Tablet Zerodol-SP twice daily after food and Tablet Shelcal 500 once daily.",
+      "clauses": [
+        "Mechanical low back pain, straight leg raise negative",
+        "Prescribe Tablet Zerodol-SP twice daily after food and Tablet Shelcal 500 once daily"
+      ],
+      "expectedBrands": [
+        "Zerodol-SP",
+        "Shelcal 500"
+      ],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "ho_09_rad_unseen",
+      "split": "heldout",
+      "specialty": "radiology",
+      "voice": "Aman",
+      "wavPath": "tests/e2e/audio/en-in-clinical/ho_09_rad_unseen.wav",
+      "durationSec": 11.84,
+      "reference": "Ultrasound abdomen shows grade 1 fatty liver with cholelithiasis, no hydronephrosis, and normal bilateral kidneys. Chest radiograph shows clear lung fields without pleural effusion.",
+      "clauses": [
+        "Ultrasound abdomen shows grade 1 fatty liver with cholelithiasis, no hydronephrosis, and normal bilateral kidneys",
+        "Chest radiograph shows clear lung fields without pleural effusion"
+      ],
+      "expectedBrands": [],
+      "isSafety": false,
+      "isLasa": false,
+      "isProse": false,
+      "noiseDb": 18
+    },
+    {
+      "id": "ho_10_safety_lasa_prose",
+      "split": "heldout",
+      "specialty": "general-medicine",
+      "voice": "Tara",
+      "wavPath": "tests/e2e/audio/en-in-clinical/ho_10_safety_lasa_prose.wav",
+      "durationSec": 10.28,
+      "reference": "Start Tablet Hydroxyzine 25 mg at night and Injection Dobutamine 250 mg IV. Screening colonoscopy showed a polyp in the descending colon.",
+      "clauses": [
+        "Start Tablet Hydroxyzine 25 mg at night and Injection Dobutamine 250 mg IV",
+        "Screening colonoscopy showed a polyp in the descending colon"
+      ],
+      "expectedBrands": [],
+      "isSafety": true,
+      "isLasa": true,
+      "isProse": true,
+      "lasaMustPreserve": [
+        "hydroxyzine",
+        "dobutamine"
+      ],
+      "lasaForbiddenFlips": [
+        "hydralazine",
+        "dopamine"
+      ],
+      "proseMustNotContain": [
+        ":"
+      ],
+      "proseMustContain": [
+        "descending colon"
+      ],
+      "noiseDb": 18
+    }
+  ]
+}

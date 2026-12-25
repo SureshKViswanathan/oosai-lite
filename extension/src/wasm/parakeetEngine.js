@@ -421,6 +421,8 @@ export class ParakeetTdtEngine {
     try {
       // Preprocessor and TDT LSTM decoder_joint always stay on WASM to eliminate GPU readback overhead;
       // FastConformer encoder runs on WebGPU when requested (or WASM INT8 on CPU).
+      // If real WebGPU EP outputs all-zero/NaN on INT8 FastConformer (known Metal/WebGPU MatMulInteger bug),
+      // automatically step down encoder to 4-thread WASM INT8 (~0.07 RTF) cleanly during warmup.
       this.preprocessorSession = await this._createSession('preprocessor', preBytes, ['wasm'], opts);
       this.encoderSession = await this._createSession(
         'encoder',
@@ -433,7 +435,7 @@ export class ParakeetTdtEngine {
       this.device = encoderDevice;
       this.variantKey = variantKey;
 
-      // 1-second synthetic warm-up speed guard (auto-signals graceful fallback to Whisper Small if slow/broken)
+      // 1-second synthetic warm-up speed & numeric sanity guard
       const speedGuardMaxMs =
         Number.isFinite(Number(opts.webgpuSpeedGuardMaxMs)) && Number(opts.webgpuSpeedGuardMaxMs) > 0
           ? Number(opts.webgpuSpeedGuardMaxMs)
@@ -442,11 +444,28 @@ export class ParakeetTdtEngine {
       if (opts.skipWarmup !== true) {
         const probeAudio = buildSyntheticWarmupClip(16000);
         const t0 = this.nowFn();
-        await this._runInference(probeAudio, { lowConfidenceThreshold: this.lowConfidenceThreshold });
-        const warmupMs = Math.max(0, Math.round(this.nowFn() - t0));
+        const probeRes = await this._runInference(probeAudio, {
+          lowConfidenceThreshold: this.lowConfidenceThreshold,
+          checkEncoderHealth: encoderDevice === 'webgpu',
+        });
+        let warmupMs = Math.max(0, Math.round(this.nowFn() - t0));
+
+        if (encoderDevice === 'webgpu' && probeRes?.encoderNumericDegenerate) {
+          // Real WebGPU EP produced NaN/all-zero encoder outputs on INT8 FastConformer -> use fast WASM INT8 encoder
+          try {
+            await this.encoderSession?.release?.();
+          } catch {}
+          this.encoderSession = await this._createSession('encoder', encBytes, ['wasm'], opts);
+          this.device = 'wasm';
+          this.variantKey = 'cpu-int8';
+          const tw0 = this.nowFn();
+          await this._runInference(probeAudio, { lowConfidenceThreshold: this.lowConfidenceThreshold });
+          warmupMs = Math.max(0, Math.round(this.nowFn() - tw0));
+        }
+
         this.warmupMs = warmupMs;
 
-        if (encoderDevice === 'webgpu' && warmupMs > speedGuardMaxMs) {
+        if (this.device === 'webgpu' && warmupMs > speedGuardMaxMs) {
           const err = new Error(
             `Parakeet-TDT WebGPU warm-up too slow (${warmupMs}ms > ${speedGuardMaxMs}ms for 1s clip); falling back to Whisper Small`
           );
@@ -522,20 +541,45 @@ export class ParakeetTdtEngine {
       const rawEncLen = encLensTensor?.data?.[0];
       let encodedLen = Number(rawEncLen ?? 0);
 
-      // Handle both [1, D, T_enc] (NeMo default) and [1, T_enc, D] layouts cleanly
+      // Handle both [1, D, T_padded] (NeMo default) and [1, T_padded, D] layouts cleanly.
+      // CRITICAL: channel-major indexing MUST use padded tensor stride `encDims[2]`, NOT `encodedLen`,
+      // because FastConformer pads time frames when T_padded > encodedLen!
       let hiddenDim;
+      let timeStride = encodedLen;
       let isTimeMajor = false;
       if (encDims.length === 3) {
-        if (encodedLen > 0 && encDims[1] === encodedLen && encDims[2] !== encodedLen) {
+        if (encodedLen > 0 && encDims[1] >= encodedLen && encDims[2] < encodedLen) {
           isTimeMajor = true;
           hiddenDim = encDims[2];
+          timeStride = encDims[1];
         } else {
           hiddenDim = encDims[1];
-          if (encodedLen <= 0) encodedLen = encDims[2];
+          timeStride = Number(encDims[2]) || encodedLen;
+          if (encodedLen <= 0 || encodedLen > timeStride) encodedLen = timeStride;
         }
       } else {
         hiddenDim = encDims[encDims.length - 1] || 1024;
         if (encodedLen <= 0) encodedLen = Math.floor(encData.length / Math.max(1, hiddenDim));
+        timeStride = encodedLen;
+      }
+
+      // Optional numeric health check for real WebGPU INT8 encoder warmup (catches NaN / all-zero Metal bug)
+      let encoderNumericDegenerate = false;
+      if (opts.checkEncoderHealth && encData && encData.length > 0) {
+        let hasFiniteNonZero = false;
+        let hasNaN = false;
+        const sampleCap = Math.min(encData.length, 4096);
+        for (let i = 0; i < sampleCap; i++) {
+          const v = encData[i];
+          if (Number.isNaN(v) || !Number.isFinite(v)) {
+            hasNaN = true;
+            break;
+          }
+          if (v > 1e-6 || v < -1e-6) hasFiniteNonZero = true;
+        }
+        if (hasNaN || !hasFiniteNonZero) {
+          encoderNumericDegenerate = true;
+        }
       }
 
       // 3. Stateful TDT LSTM greedy duration-skip decoding in WASM
@@ -555,75 +599,90 @@ export class ParakeetTdtEngine {
       let t = 0;
       let emittedThisFrame = 0;
 
-      while (t < encodedLen) {
-        if (isTimeMajor) {
-          const base = t * hiddenDim;
-          for (let d = 0; d < hiddenDim; d++) {
-            frameSlice[d] = encData[base + d];
+      try {
+        while (t < encodedLen) {
+          if (isTimeMajor) {
+            const base = t * hiddenDim;
+            for (let d = 0; d < hiddenDim; d++) {
+              frameSlice[d] = encData[base + d];
+            }
+          } else {
+            for (let d = 0; d < hiddenDim; d++) {
+              frameSlice[d] = encData[d * timeStride + t];
+            }
           }
-        } else {
-          for (let d = 0; d < hiddenDim; d++) {
-            frameSlice[d] = encData[d * encodedLen + t];
+
+          targetBuf[0] = lastToken;
+          const encFrameTensor = new ort.Tensor('float32', frameSlice, [1, hiddenDim, 1]);
+          const targetTensor = new ort.Tensor('int32', targetBuf, [1, 1]);
+          const s1Tensor = new ort.Tensor('float32', state1, [this.lstmLayers, 1, this.lstmHiddenSize]);
+          const s2Tensor = new ort.Tensor('float32', state2, [this.lstmLayers, 1, this.lstmHiddenSize]);
+          let decOut = null;
+
+          try {
+            decOut = await this.decoderJointSession.run({
+              encoder_outputs: encFrameTensor,
+              targets: targetTensor,
+              target_length: targetLenTensor,
+              input_states_1: s1Tensor,
+              input_states_2: s2Tensor,
+            });
+
+            const jointLogits = (decOut.outputs || Object.values(decOut)[0])?.data;
+            if (!jointLogits || jointLogits.length < vocabSize) {
+              t += 1;
+              emittedThisFrame = 0;
+              continue;
+            }
+
+            const { index: tokenId, confidence } = argmaxWithSoftmaxConfidence(jointLogits, 0, vocabSize);
+            const durLen = Math.min(numDurations, Math.max(0, jointLogits.length - vocabSize));
+            const durIdx = durLen > 0 ? argmaxRange(jointLogits, vocabSize, durLen) : 0;
+            const skip = durLen > 0 ? Math.max(0, Number(durations[durIdx] ?? 1)) : 1;
+
+            if (tokenId !== this.blankId) {
+              emissions.push({
+                tokenId,
+                piece: this.idToToken[tokenId] || '',
+                frameStart: t,
+                frameEnd: t + Math.max(1, skip),
+                confidence,
+              });
+              lastToken = tokenId;
+              const nextS1 = decOut.output_states_1?.data;
+              const nextS2 = decOut.output_states_2?.data;
+              if (nextS1 && nextS1.length === stateLen) {
+                state1 = new Float32Array(nextS1);
+              }
+              if (nextS2 && nextS2.length === stateLen) {
+                state2 = new Float32Array(nextS2);
+              }
+              emittedThisFrame += 1;
+
+              if (skip > 0) {
+                t += skip;
+                emittedThisFrame = 0;
+              } else if (emittedThisFrame >= this.maxSymbolsPerStep) {
+                t += 1;
+                emittedThisFrame = 0;
+              }
+            } else {
+              // Blank token never updates LSTM prediction state; advance by max(1, skip)
+              t += Math.max(1, skip);
+              emittedThisFrame = 0;
+            }
+          } finally {
+            disposeTensorSafe(encFrameTensor);
+            disposeTensorSafe(targetTensor);
+            disposeTensorSafe(s1Tensor);
+            disposeTensorSafe(s2Tensor);
+            if (decOut) {
+              for (const dt of Object.values(decOut)) disposeTensorSafe(dt);
+            }
           }
         }
-
-        targetBuf[0] = lastToken;
-        const encFrameTensor = new ort.Tensor('float32', frameSlice, [1, hiddenDim, 1]);
-        const targetTensor = new ort.Tensor('int32', targetBuf, [1, 1]);
-        const s1Tensor = new ort.Tensor('float32', state1, [this.lstmLayers, 1, this.lstmHiddenSize]);
-        const s2Tensor = new ort.Tensor('float32', state2, [this.lstmLayers, 1, this.lstmHiddenSize]);
-
-        const decOut = await this.decoderJointSession.run({
-          encoder_outputs: encFrameTensor,
-          targets: targetTensor,
-          target_length: targetLenTensor,
-          input_states_1: s1Tensor,
-          input_states_2: s2Tensor,
-        });
-
-        const jointLogits = (decOut.outputs || Object.values(decOut)[0])?.data;
-        if (!jointLogits || jointLogits.length < vocabSize) {
-          t += 1;
-          emittedThisFrame = 0;
-          continue;
-        }
-
-        const { index: tokenId, confidence } = argmaxWithSoftmaxConfidence(jointLogits, 0, vocabSize);
-        const durLen = Math.min(numDurations, Math.max(0, jointLogits.length - vocabSize));
-        const durIdx = durLen > 0 ? argmaxRange(jointLogits, vocabSize, durLen) : 0;
-        const skip = durLen > 0 ? Math.max(0, Number(durations[durIdx] ?? 1)) : 1;
-
-        if (tokenId !== this.blankId) {
-          emissions.push({
-            tokenId,
-            piece: this.idToToken[tokenId] || '',
-            frameStart: t,
-            frameEnd: t + Math.max(1, skip),
-            confidence,
-          });
-          lastToken = tokenId;
-          const nextS1 = decOut.output_states_1?.data;
-          const nextS2 = decOut.output_states_2?.data;
-          if (nextS1 && nextS1.length === stateLen) {
-            state1 = new Float32Array(nextS1);
-          }
-          if (nextS2 && nextS2.length === stateLen) {
-            state2 = new Float32Array(nextS2);
-          }
-          emittedThisFrame += 1;
-
-          if (skip > 0) {
-            t += skip;
-            emittedThisFrame = 0;
-          } else if (emittedThisFrame >= this.maxSymbolsPerStep) {
-            t += 1;
-            emittedThisFrame = 0;
-          }
-        } else {
-          // Blank token never updates LSTM prediction state; advance by max(1, skip)
-          t += Math.max(1, skip);
-          emittedThisFrame = 0;
-        }
+      } finally {
+        disposeTensorSafe(targetLenTensor);
       }
 
       const audioDurationMs = (samples.length / 16000) * 1000;
@@ -649,6 +708,7 @@ export class ParakeetTdtEngine {
         device: this.device,
         engine: 'parakeet-tdt',
         modelId: PARAKEET_MODEL_ID,
+        ...(encoderNumericDegenerate ? { encoderNumericDegenerate: true } : {}),
       };
     } finally {
       disposeTensorSafe(waveTensor);

@@ -384,7 +384,7 @@ async function handleSwitchStt(msg = {}) {
           cleanBackend,
           {
             streamModelId: nextStreamModelId,
-            streamVariant: msg.streamVariant || 'cpu-int8',
+            streamVariant: msg.streamVariant || defaultStreamVariantForModel(nextStreamModelId),
             budgetMB: msg.budgetMB,
             pinnedModelIds: nextPinnedModelIds,
             skipCache: Boolean(msg.skipCache),

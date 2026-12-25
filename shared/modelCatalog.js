@@ -353,13 +353,13 @@ export const MODEL_COMPONENTS = F({
       'webgpu-int8': F({
         device: 'webgpu',
         dtype: 'q8',
-        approxBytes: 662_000_000,
+        approxBytes: 646_251_576,
         files: PARAKEET_FILES,
       }),
       'cpu-int8': F({
         device: 'wasm',
         dtype: 'q8',
-        approxBytes: 662_000_000,
+        approxBytes: 646_251_576,
         files: PARAKEET_FILES,
       }),
     }),
@@ -378,7 +378,7 @@ export const MODEL_COMPONENTS = F({
       'cpu-q8': F({
         device: 'wasm',
         dtype: 'q8',
-        approxBytes: 158_000_000,
+        approxBytes: 169_517_948,
         files: F([...MOONSHINE_ROOT_FILES, Q8_ENC, Q8_DEC]),
       }),
     }),
@@ -569,6 +569,41 @@ export const MODEL_PROFILES = F({
     'cpu-q8',
     SMALL_BYTES,
     { fields: { isAuto: true } }
+  ),
+  'v2-en-in-webgpu': mkProfile(
+    'v2-en-in-webgpu',
+    'en-IN Clinical Max WebGPU (Whisper Large-v3-Turbo + Moonshine Base)',
+    'onnx-community/whisper-large-v3-turbo',
+    'webgpu-fp16-compact',
+    TURBO_FP16_COMPACT_BYTES,
+    {
+      streamBytes: MOONSHINE_BASE_BYTES,
+      llmBytes: QWEN_LLM_BYTES,
+      fields: {
+        isV2: true,
+        streamModel: 'onnx-community/moonshine-base-ONNX',
+        streamVariant: 'cpu-q8',
+        optionalLlmModel: QWEN_CLINICAL_LLM_ID,
+        optionalLlmVariant: 'webgpu-q4f16',
+        polishOnPauseDefault: true,
+      },
+    }
+  ),
+  'v2-en-in-cpu': mkProfile(
+    'v2-en-in-cpu',
+    'en-IN Real-Time CPU (Parakeet-TDT-0.6B + Moonshine Base)',
+    PARAKEET_MODEL_ID,
+    'cpu-int8',
+    PARAKEET_BYTES,
+    {
+      streamBytes: MOONSHINE_BASE_BYTES,
+      fields: {
+        isV2: true,
+        streamModel: 'onnx-community/moonshine-base-ONNX',
+        streamVariant: 'cpu-q8',
+        polishOnPauseDefault: true,
+      },
+    }
   ),
   'v2-pro-webgpu': mkProfile(
     'v2-pro-webgpu',
@@ -815,7 +850,9 @@ export function selectProfileForHardware(probe = {}, policy = {}) {
       if (reqSpec.approxTotalBytesCore <= budgetBytes && (!isWebGpuReq || probe?.webgpuAvailable !== false)) {
         selectedId = reqSpec.id;
       } else if (reqSpec.isV2 && isWebGpuReq && probe?.webgpuAvailable === false) {
-        if (MODEL_PROFILES['v2-standard-cpu'].approxTotalBytesCore <= budgetBytes) {
+        if (requestedProfile === 'v2-en-in-webgpu' && MODEL_PROFILES['v2-en-in-cpu'].approxTotalBytesCore <= budgetBytes) {
+          selectedId = 'v2-en-in-cpu';
+        } else if (MODEL_PROFILES['v2-standard-cpu'].approxTotalBytesCore <= budgetBytes) {
           selectedId = 'v2-standard-cpu';
         } else if (MODEL_PROFILES['v2-lite-cpu'].approxTotalBytesCore <= budgetBytes) {
           selectedId = 'v2-lite-cpu';

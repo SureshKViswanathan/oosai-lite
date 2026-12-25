@@ -1190,77 +1190,173 @@ export function runTerminologyEngine(rawText, index, options = {}) {
     }
   }
 
-  // ---- STAGE 1B: Fused SpO2 Digit Fix ("SPO 298", "SpO298", "SPO 2100", "S P O 2 98" -> "SpO2 98" / "SpO2 100") ----
-  if (/s\s*\.?\s*p\s*\.?\s*o/i.test(stage1Text)) {
-    const SPO2_FUSED_RE = /\b(s\s*\.?\s*p\s*\.?\s*o\s*\.?\s*2)\s*(100|[5-9]\d)\b/gi;
-    const spoReplacements = [];
-    let sm;
-    while ((sm = SPO2_FUSED_RE.exec(stage1Text)) !== null) {
-      const matched = sm[0];
-      const replacement = `SpO2 ${sm[2]}`;
-      if (matched !== replacement) {
-        spoReplacements.push({
-          start: sm.index,
-          end: sm.index + matched.length,
+  // ---- STAGE 1B: Generalizable Clinical Pattern Normalizer (SpO2, S1 S2, BP, FDC slash/suffix, dosing units) ----
+  const applyStage1bRegexPass = (regex, buildReplacement, stageName, { allowNegationStutter = false } = {}) => {
+    const reps = [];
+    let rm;
+    regex.lastIndex = 0;
+    while ((rm = regex.exec(stage1Text)) !== null) {
+      const matched = rm[0];
+      const replacement = buildReplacement(rm);
+      const negSafe = allowNegationStutter ? true : !violatesNegationGuard(matched, replacement);
+      if (replacement && replacement !== matched && negSafe) {
+        reps.push({
+          start: rm.index,
+          end: rm.index + matched.length,
           from: matched,
           to: replacement,
         });
       }
     }
-    if (spoReplacements.length > 0) {
-      const shiftSpoOffset = (origPos) => {
-        let shift = 0;
-        for (let r = 0; r < spoReplacements.length; r++) {
-          const rep = spoReplacements[r];
-          if (rep.end <= origPos) {
-            shift += rep.to.length - (rep.end - rep.start);
-          } else {
-            break;
-          }
-        }
-        return origPos + shift;
-      };
-      for (let r = 0; r < stage1ProtectedRanges.length; r++) {
-        stage1ProtectedRanges[r][0] = shiftSpoOffset(stage1ProtectedRanges[r][0]);
-        stage1ProtectedRanges[r][1] = shiftSpoOffset(stage1ProtectedRanges[r][1]);
+    if (reps.length === 0) return;
+    const shiftOff = (origPos) => {
+      let shift = 0;
+      for (let r = 0; r < reps.length; r++) {
+        if (reps[r].end <= origPos) shift += reps[r].to.length - (reps[r].end - reps[r].start);
+        else break;
       }
-      for (const a of autoApplied) {
-        if (typeof a.start === 'number' && typeof a.end === 'number') {
-          a.start = shiftSpoOffset(a.start);
-          a.end = shiftSpoOffset(a.end);
-        }
-      }
-      for (const s of suggestions) {
-        if (typeof s.start === 'number' && typeof s.end === 'number') {
-          s.start = shiftSpoOffset(s.start);
-          s.end = shiftSpoOffset(s.end);
-        }
-      }
-
-      const spoParts = [];
-      let spoCursor = 0;
-      let spoDelta = 0;
-      for (const rep of spoReplacements) {
-        spoParts.push(stage1Text.slice(spoCursor, rep.start));
-        spoParts.push(rep.to);
-        const newStart = rep.start + spoDelta;
-        const newEnd = newStart + rep.to.length;
-        stage1ProtectedRanges.push([newStart, newEnd]);
-        autoApplied.push({
-          from: rep.from,
-          to: rep.to,
-          confidence: 0.99,
-          stage: 'regex-spo2',
-          packKey: 'builtin',
-          start: newStart,
-          end: newEnd,
-        });
-        spoDelta += rep.to.length - (rep.end - rep.start);
-        spoCursor = rep.end;
-      }
-      spoParts.push(stage1Text.slice(spoCursor));
-      stage1Text = spoParts.join('');
+      return origPos + shift;
+    };
+    for (let r = 0; r < stage1ProtectedRanges.length; r++) {
+      stage1ProtectedRanges[r][0] = shiftOff(stage1ProtectedRanges[r][0]);
+      stage1ProtectedRanges[r][1] = shiftOff(stage1ProtectedRanges[r][1]);
     }
+    for (const a of autoApplied) {
+      if (typeof a.start === 'number' && typeof a.end === 'number') {
+        a.start = shiftOff(a.start);
+        a.end = shiftOff(a.end);
+      }
+    }
+    for (const s of suggestions) {
+      if (typeof s.start === 'number' && typeof s.end === 'number') {
+        s.start = shiftOff(s.start);
+        s.end = shiftOff(s.end);
+      }
+    }
+    const parts = [];
+    let cursor = 0;
+    let delta = 0;
+    for (const rep of reps) {
+      parts.push(stage1Text.slice(cursor, rep.start));
+      parts.push(rep.to);
+      const newStart = rep.start + delta;
+      const newEnd = newStart + rep.to.length;
+      stage1ProtectedRanges.push([newStart, newEnd]);
+      autoApplied.push({
+        from: rep.from,
+        to: rep.to,
+        confidence: 0.99,
+        stage: stageName,
+        packKey: 'builtin',
+        start: newStart,
+        end: newEnd,
+      });
+      delta += rep.to.length - (rep.end - rep.start);
+      cursor = rep.end;
+    }
+    parts.push(stage1Text.slice(cursor));
+    stage1Text = parts.join('');
+  };
+
+  if (/s\s*\.?\s*[pb]\s*\.?\s*[o0]\s*\.?\s*2/i.test(stage1Text)) {
+    applyStage1bRegexPass(
+      /\b(s\s*\.?\s*[pb]\s*\.?\s*[o0]\s*\.?\s*2)\s*(100|[5-9]\d)\b/gi,
+      (m) => `SpO2 ${m[2]}`,
+      'regex-spo2'
+    );
+  }
+  // Cardiac auscultation ("S1-S2 HERD", "S1S2 heard", "S1S2HRD", "S1S2H" -> "S1 S2 heard")
+  if (/\bs\s*1[\s-]*s\s*2/i.test(stage1Text)) {
+    applyStage1bRegexPass(
+      /\bS\s*1[\s-]*S\s*2[\s-]*(?:heard|herd|hrd|h)\b/gi,
+      () => 'S1 S2 heard',
+      'regex-auscultation'
+    );
+    applyStage1bRegexPass(/\bS1S2\b/gi, () => 'S1 S2', 'regex-auscultation');
+  }
+  // Blood pressure ratio ("BP136 over 86", "BP-142/88", "BP 142 over 88", "BP136/86" -> "BP 136/86")
+  if (/\bbp[\s-]*\d/i.test(stage1Text)) {
+    applyStage1bRegexPass(
+      /\bBP[\s-]*(\d{2,3})\s*(?:over|\/)\s*(\d{2,3})\b/gi,
+      (m) => `BP ${m[1]}/${m[2]}`,
+      'regex-bp'
+    );
+  }
+  // Spinal level mishearing ("L4 liter 5 disc" -> "L4-L5 disc")
+  if (/\b[CTL][1-9]\s+(?:liter|el|l)\s*[1-9]\s+(?:disc|disk|vertebra|level)\b/i.test(stage1Text)) {
+    applyStage1bRegexPass(
+      /\b([CTL])([1-9])\s+(?:liter|el|l)\s*([1-9])(?=\s+(?:disc|disk|vertebra|level)\b)/gi,
+      (m) => `${m[1].toUpperCase()}${m[2]}-${m[1].toUpperCase()}${m[3]}`,
+      'regex-spine-level'
+    );
+  }
+  // Immediate negation stutter deduplication ("no no nocturnal" -> "no nocturnal") — preserves negation polarity!
+  if (/\bno\s+no\b/i.test(stage1Text)) {
+    applyStage1bRegexPass(/\b(no)\s+no\b/gi, (m) => m[1], 'regex-stutter', { allowNegationStutter: true });
+  }
+  // Anatomical GI colon & biopsy phonetic repairs (runs AFTER dictationCommands so never becomes ":")
+  if (/\b(?:ascending|transverse|descending|sigmoid)\s+column\b/i.test(stage1Text)) {
+    applyStage1bRegexPass(
+      /\b(ascending|transverse|descending|sigmoid)\s+column\b/gi,
+      (m) => `${m[1]} colon`,
+      'regex-gi-colon'
+    );
+  }
+  if (/\b(?:biosee|biocy|biocee)\b/i.test(stage1Text)) {
+    applyStage1bRegexPass(/\b(?:biosee|biocy|biocee)\b/gi, () => 'biopsy', 'regex-clinical-phonetic');
+  }
+  // Spoken homophone "to" before clinical dosing units ("to puffs" -> "2 puffs", "to sprays" -> "2 sprays")
+  if (/\bto\s+(?:puffs?|sprays?|tablets?|tabs?|capsules?|caps?|drops?)\b/i.test(stage1Text)) {
+    applyStage1bRegexPass(
+      /\bto\s+(puffs?|sprays?|tablets?|tabs?|capsules?|caps?|drops?)\b/gi,
+      (m) => `2 ${m[1].toLowerCase()}`,
+      'regex-dose-num'
+    );
+  }
+  // Garbled puff homophones immediately between count and frequency ("2 FOX SOS", "2 POFS SOS" -> "2 puffs SOS")
+  if (/\b\d+\s+(?:pofs|pox|fox)\s+(?:sos|bd|od|tds)\b/i.test(stage1Text)) {
+    applyStage1bRegexPass(
+      /\b(\d+)\s+(?:pofs|pox|fox)\s+(SOS|BD|OD|TDS)\b/gi,
+      (m) => `${m[1]} puffs ${m[2].toUpperCase()}`,
+      'regex-dose-unit'
+    );
+  }
+  // Attached 2-letter uppercase FDC suffix + dose digit before dosage form ("Montek LC1 Tablet" -> "Montek LC 1 tablet")
+  if (/\b(?:LC|AB|AM|SP|XL|SR|CR|DT)[12]\s+(?:tablet|tab|cap|capsule)/i.test(stage1Text)) {
+    applyStage1bRegexPass(
+      /\b(LC|AB|AM|SP|XL|SR|CR|DT)([12])\s+(tablets?|tabs?|capsules?|caps?)\b/gi,
+      (m) => `${m[1].toUpperCase()} ${m[2]} ${m[3].toLowerCase()}`,
+      'regex-fdc-space'
+    );
+  }
+  // FDC strength ratio ("50-500 twice", "50 x 500 twice", "50 by 500 twice" -> "50/500 twice")
+  if (/\b\d{1,3}\s*(?:x|by|-)\s*\d{2,4}\s+(?:once|twice|thrice|od|bd|tds|hs|daily|at)\b/i.test(stage1Text)) {
+    applyStage1bRegexPass(
+      /\b(\d{1,3})\s*(?:x|by|-)\s*(\d{2,4})(?=\s+(?:once|twice|thrice|od|bd|tds|hs|daily|at)\b)/gi,
+      (m) => `${m[1]}/${m[2]}`,
+      'regex-fdc-ratio'
+    );
+  }
+  // Clinical dosing unit spacing ("50m g" -> "50 mg", "10m l" -> "10 ml", "microgramms" -> "micrograms")
+  if (/\bmicrogramms?\b/i.test(stage1Text)) {
+    applyStage1bRegexPass(/\bmicrogramms\b/gi, () => 'micrograms', 'regex-unit');
+  }
+  if (/\b\d+(?:\.\d+)?\s*(?:m\s+g|m\s+l|m\s+c\s+g)\b/i.test(stage1Text)) {
+    applyStage1bRegexPass(
+      /\b(\d+(?:\.\d+)?)\s*m\s+g\b/gi,
+      (m) => `${m[1]} mg`,
+      'regex-unit'
+    );
+    applyStage1bRegexPass(
+      /\b(\d+(?:\.\d+)?)\s*m\s+l\b/gi,
+      (m) => `${m[1]} ml`,
+      'regex-unit'
+    );
+    applyStage1bRegexPass(
+      /\b(\d+(?:\.\d+)?)\s*m\s+c\s+g\b/gi,
+      (m) => `${m[1]} mcg`,
+      'regex-unit'
+    );
   }
 
   // ---- STAGE 1C: Optional Context-Anchor Indian Drug Formulary Matcher ----

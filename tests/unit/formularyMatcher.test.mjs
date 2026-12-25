@@ -254,6 +254,38 @@ describe('Context-Anchor Phonetic Indian Drug Formulary Matcher', () => {
     assert.equal(normalizeFormularyEntry({ brand: 'Foracort', form: 'rotacap', strengths: '100|200' }).form, 'rotacaps');
   });
 
+  it('guards potency vs volume doses and accurately resolves en-IN held-out phonetic variants', () => {
+    // Critical potency safety guard: azithrom 500mg MUST NEVER silently rewrite to Acitrom (anticoagulant 1-4mg!)
+    const acitromGuard = MATCHER.matchText('Prescribe tablet azithrom 500 mg once daily.', { specialty: 'pulmonology' });
+    assert.ok(!/acitrom/i.test(acitromGuard.text), `Lethal potency mismatch: "${acitromGuard.text}"`);
+
+    // Attached volume unit ("5ml") must NOT trigger potency mismatch penalty
+    const volRes = MATCHER.matchText('Start syrup calpal 5ml SOS and syrup undem 4 ml before food.', { specialty: 'pediatrics' });
+    assert.match(volRes.text, /\bCalpol 5ml\b/);
+    assert.match(volRes.text, /\bOndem 4 ml\b/);
+
+    // Post-nasal final stop reduction ("amlokine" / "amylokine" -> Amlokind, beating Amlopin)
+    const amloRes = MATCHER.matchText('Start tablet amlokine 5 mg once daily and tablet rosuvers 10 mg at bedtime.', { specialty: 'cardiology' });
+    assert.match(amloRes.text, /\bAmlokind 5 mg\b/);
+    assert.match(amloRes.text, /\bRosuvas 10 mg\b/);
+
+    // Word-final unreleased stop confusion ("betal up 25mg" -> Betaloc, beating Betacap)
+    const betaRes = MATCHER.matchText('Continue tablet clopel at 75mg once daily and tablet betal up 25mg twice daily.', { specialty: 'cardiology' });
+    assert.match(betaRes.text, /\bClopilet 75mg\b/);
+    assert.match(betaRes.text, /\bBetaloc 25mg\b/);
+
+    // Cross-word geminate consonant collapse + aspirated bilabial ("Phantose DSR" -> Pantocid DSR)
+    const pantoRes = MATCHER.matchText('Start Capsule Phantose DSR before breakfast and Tablet Meftal Spaz SOS for pain.', { specialty: 'gastroenterology' });
+    assert.match(pantoRes.text, /\bPantocid DSR\b/);
+    assert.match(pantoRes.text, /\bMeftal Spas\b/);
+
+    // Initial Z preservation ("Ziffy" -> Zifi, not Cefi) and leading "4 -> for" ("4 core" -> Foracort)
+    const zifiRes = MATCHER.matchText('Start syrup Ziffy 100 mg twice daily.', { specialty: 'pediatrics' });
+    assert.match(zifiRes.text, /\bZifi 100 mg\b/);
+    const fourRes = MATCHER.matchText('Start 4 core 200 rotocaps twice daily.', { specialty: 'pulmonology' });
+    assert.match(fourRes.text, /\bForacort 200 Rotacaps\b/);
+  });
+
   it('meets < 5 ms per-utterance latency budget on the full 5,000+ brand formulary', () => {
     const utterances = [
       'Start photocaut 200 rotacaps twice daily.',

@@ -94,21 +94,29 @@
             <span class="pc-title">Auto</span>
             <span class="pc-sub">Hardware-selected best profile</span>
           </button>
+          <button type="button" class="profile-card" data-profile-card="v2-en-in-cpu" data-testid="oosai-profile-card-v2-en-in-cpu">
+            <span class="pc-title">en-IN Real-Time CPU &mdash; Parakeet-TDT-0.6B</span>
+            <span class="pc-sub">Recommended Indian-English CPU (~105 ms Moonshine preview + fast commit, ~747 MB)</span>
+          </button>
+          <button type="button" class="profile-card" data-profile-card="v2-en-in-webgpu" data-testid="oosai-profile-card-v2-en-in-webgpu">
+            <span class="pc-title">en-IN Clinical Max WebGPU &mdash; Whisper Turbo</span>
+            <span class="pc-sub">Maximum en-IN accuracy + 105 ms Moonshine Base preview (~673 MB)</span>
+          </button>
           <button type="button" class="profile-card" data-profile-card="v2-pro-webgpu" data-testid="oosai-profile-card-v2-pro-webgpu">
             <span class="pc-title">Pro WebGPU &mdash; Parakeet-TDT-0.6B</span>
-            <span class="pc-sub">Ultra-fast clinical ASR + Moonshine stream (~890 MB)</span>
+            <span class="pc-sub">Ultra-fast clinical ASR + Moonshine stream (~845 MB)</span>
           </button>
           <button type="button" class="profile-card" data-profile-card="v2-accent-webgpu" data-testid="oosai-profile-card-v2-accent-webgpu">
             <span class="pc-title">Accent WebGPU &mdash; Whisper Large-v3-Turbo</span>
-            <span class="pc-sub">Indian-English accent specialist + Moonshine (~795 MB)</span>
+            <span class="pc-sub">Indian-English accent specialist + Moonshine (~770 MB)</span>
           </button>
           <button type="button" class="profile-card" data-profile-card="v2-standard-cpu" data-testid="oosai-profile-card-v2-standard-cpu">
             <span class="pc-title">Standard CPU &mdash; Whisper Small + Moonshine</span>
-            <span class="pc-sub">4-Thread WASM + instant streaming (~480 MB)</span>
+            <span class="pc-sub">4-Thread WASM + instant streaming (~470 MB)</span>
           </button>
           <button type="button" class="profile-card" data-profile-card="v2-lite-cpu" data-testid="oosai-profile-card-v2-lite-cpu">
             <span class="pc-title">Lite CPU &mdash; Low RAM</span>
-            <span class="pc-sub">Compact clinical CPU profile (~390 MB)</span>
+            <span class="pc-sub">Compact clinical CPU profile (~372 MB)</span>
           </button>
         </div>
       </div>
@@ -118,7 +126,9 @@
           <label for="modelProfile">Client AI Model Profile (All v2 &amp; Legacy Profiles)</label>
           <select id="modelProfile" data-testid="oosai-model-profile">
             <option value="auto">Auto (Hardware-Selected)</option>
-            <optgroup label="v2.0 Clinical Accuracy Profiles">
+            <optgroup label="v2.0 Verified en-IN Clinical Profiles">
+              <option value="v2-en-in-cpu">en-IN Real-Time CPU — Parakeet-TDT-0.6B + Moonshine Base (~747 MB)</option>
+              <option value="v2-en-in-webgpu">en-IN Clinical Max WebGPU — Whisper Large-v3-Turbo + Moonshine Base (~673 MB)</option>
               <option value="v2-pro-webgpu">Pro WebGPU — Parakeet-TDT-0.6B + Moonshine</option>
               <option value="v2-accent-webgpu">Accent WebGPU — Whisper Large-v3-Turbo + Moonshine</option>
               <option value="v2-standard-cpu">Standard CPU — Whisper Small + Moonshine</option>
