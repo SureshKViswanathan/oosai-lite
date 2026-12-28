@@ -159,7 +159,7 @@ function normalizeSpokenNumbersWithMap(input) {
   // Spoken standalone single numbers right AFTER explicit vital/obstetric/wellness labels
   apply(
     new RegExp(
-      `(\\b(?:pulse(?:\\s+rate)?|heart\\s+rate|h\\.?\\s*r\\.?|p\\.?\\s*r\\.?|temp(?:erature)?|sp\\s*[o0]\\s*2|oxygen\\s+sat(?:uration)?|saturation|respiratory(?:\\s+rate)?|resp(?:iration)?(?:\\s+rate)?|r\\.?\\s*r\\.?|height|weight|grbs|rbs|blood\\s+sugar|pain(?:\\s+score)?|sleep(?:\\s+duration)?|grav[ie][dt]a|para|parity|living|abortions?)(?![A-Za-z0-9])${VSEP})(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\\b`,
+      `(\\b(?:pulse(?:\\s+rate)?|heart\\s+rate|h\\.?\\s*r\\.?|p\\.?\\s*r\\.?|temp(?:erature)?|sp\\s*[o0]\\s*2|oxygen\\s+sat(?:uration)?|saturation|respiratory(?:\\s+rate)?|resp(?:iration)?(?:\\s+rate)?|r\\.?\\s*r\\.?|height|weight|grbs|rbs|blood\\s+sugar|pain(?:\\s+score)?|performance(?:\\s+score)?|mid[\\s-]?arm\\s+circumference|mac|sleep(?:\\s+duration)?|grav[ie][dt]a|para|parity|living|abortions?)(?![A-Za-z0-9])${VSEP})(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\\b`,
       'gi'
     ),
     (_, prefix, w) => `${prefix}${WORD_NUMBERS[w.toLowerCase()] ?? w}`
@@ -204,14 +204,20 @@ const SECTION_HEADER_REGEX = new RegExp(
     '(?<vitals>(?:patient\\s+)?vitals?)' +
     '|(?<allergies>(?:drug\\s+|known\\s+)?allerg(?:y|ies))' +
     '|(?<complaints>(?:presenting\\s+|chief\\s+)?complaints?|c\\/o|complaining\\s+of|complains\\s+of|symptoms?)' +
+    '|(?<drugHistory>(?:on|current(?:ly\\s+taking)?)\\s+drugs?|drug\\s+history|current\\s+medications?)' +
+    '|(?<coMorbidities>co[\\s-]?morbidit(?:y|ies))' +
+    '|(?<personalHistory>personal\\s+history)' +
     '|(?<clinicalHistory>(?:past\\s+medical\\s+|past\\s+|clinical\\s+|medical\\s+)history|known\\s+case\\s+of|k\\/c\\/o)' +
     '|(?<familyHistory>family\\s+history)' +
+    '|(?<ophthalmology>ophthalmology|eye\\s+exam(?:ination)?|ar\\s*\\/\\s*rx|visual\\s+acuity|slit\\s+lamp(?:\\s+findings)?)' +
     '|(?<womenWellness>women(?:\'s)?\\s+wellness|obstetric(?:s)?(?:\\s+history)?|obg(?:\\s+history)?|gyne(?:c(?:ology|ological)?)?\\s+history)' +
     '|(?<generalWellness>general\\s+wellness|lifestyle|wellness)' +
     '|(?<habits>(?:personal\\s+|social\\s+)?habits?)' +
     '|(?<generalExam>general\\s+exam(?:ination)?)' +
     '|(?<systemicExam>systemic\\s+exam(?:ination)?)' +
+    '|(?<followUpInvestigations>(?:next\\s+)?follow[\\s-]?up\\s+(?:investigations?|labs?|tests?))' +
     '|(?<investigations>investigations?(?:\\s+and\\s+services)?|lab(?:\\s+tests?|\\s+orders?|s)?|tests?(?:\\s+ordered)?|order\\s+(?:tests?|investigations?|labs?)|services?)' +
+    '|(?<generalReports>general\\s+reports?|visit\\s+note(?:\\s+editor)?|clinical\\s+reports?)' +
     '|(?<finalDiagnosis>final\\s+diagnos(?:is|es))' +
     '|(?<secondaryDiagnosis>secondary\\s+diagnos(?:is|es))' +
     '|(?<provisionalDiagnosis>(?:provisional\\s+|working\\s+)?diagnos(?:is|es)|impression|assessment)' +
@@ -230,7 +236,7 @@ const SECTION_HEADER_REGEX = new RegExp(
 const IMPLICIT_VITAL_TRIGGER_RE = new RegExp(
   '(?:^|[.!?;,]\\s*)(?=(?:' +
     '(?:blood\\s+pressure|b\\.?\\s*p\\.?)(?![A-Za-z0-9])' + VSEP + '\\d{2,3}\\s*(?:[\\/\\-]|,\\s*|\\s+)\\s*\\d{2,3}\\b' +
-    '|(?:temp(?:erature)?|pulse(?:\\s+rate)?|heart\\s+rate|h\\.?\\s*r\\.?|p\\.?\\s*r\\.?|respiratory(?:\\s+rate)?|resp(?:iration)?(?:\\s+rate)?|r\\.?\\s*r\\.?|height|weight|g\\.?\\s*r\\.?\\s*b\\.?\\s*s\\.?|r\\.?\\s*b\\.?\\s*s\\.?|random\\s+blood\\s+sugar|blood\\s+sugar|pain\\s+score)(?![A-Za-z0-9])' + VSEP + '\\d{1,3}(?:\\.\\d{1,2})?(?!\\s*(?:days?|weeks?|months?|years?|mg|mcg|ml))\\b' +
+    '|(?:temp(?:erature)?|pulse(?:\\s+rate)?|heart\\s+rate|h\\.?\\s*r\\.?|p\\.?\\s*r\\.?|respiratory(?:\\s+rate)?|resp(?:iration)?(?:\\s+rate)?|r\\.?\\s*r\\.?|height|weight|g\\.?\\s*r\\.?\\s*b\\.?\\s*s\\.?|r\\.?\\s*b\\.?\\s*s\\.?|random\\s+blood\\s+sugar|blood\\s+sugar|pain\\s+score|performance\\s+score|mid[\\s-]?arm\\s+circumference)(?![A-Za-z0-9])' + VSEP + '\\d{1,3}(?:\\.\\d{1,2})?(?!\\s*(?:days?|weeks?|months?|years?|mg|mcg|ml))\\b' +
     '|(?:sp\\s*[o0]\\s*2|s\\.?\\s*p\\.?\\s*[o0]\\.?\\s*2|spo\\s+two|oxygen\\s+sat(?:uration)?|o2\\s+sat(?:uration)?)(?![A-Za-z])' + VSEP_OPT + '\\d{2,3}\\b' +
   '))',
   'gi'
@@ -310,7 +316,7 @@ function splitIntoClauses(text, basePosMap = null, rawSource = null) {
     // Don't treat "no allergies" / "no known drug allergies" / "no significant family history" / "no history" as cutting off "no"
     if (
       /\b(?:no(?:\s+(?:known|significant|relevant|prior))?(?:\s+drug)?|denies(?:\s+any)?|without(?:\s+any)?|negative\s+for)\s*$/i.test(before) &&
-      (kind === 'allergies' || kind === 'clinicalHistory' || kind === 'familyHistory' || kind === 'medications' || kind === 'habits')
+      (kind === 'allergies' || kind === 'clinicalHistory' || kind === 'familyHistory' || kind === 'personalHistory' || kind === 'coMorbidities' || kind === 'drugHistory' || kind === 'medications' || kind === 'habits')
     ) {
       continue;
     }
@@ -323,9 +329,16 @@ function splitIntoClauses(text, basePosMap = null, rawSource = null) {
     ) {
       continue;
     }
-    // Don't treat "drug" in "drug allergy / drug allergies" or "sulfa drugs" as medications section
-    if (kind === 'medications' && (/^\s*allerg/i.test(normalized.slice(m.index + matchText.length, m.index + matchText.length + 15)) || /\bsulfa\s*$/i.test(before))) {
+    // Don't treat "drug" in "drug allergy / drug allergies" or "sulfa drugs" as medications / drugHistory section
+    if ((kind === 'medications' || kind === 'drugHistory') && (/^\s*allerg/i.test(normalized.slice(m.index + matchText.length, m.index + matchText.length + 15)) || /\bsulfa\s*$/i.test(before))) {
       continue;
+    }
+    // Don't split on sub-headers like "visual acuity" or "slit lamp" when we are already inside an ophthalmology section
+    if (kind === 'ophthalmology') {
+      const prevM = matches[matches.length - 1];
+      if (prevM && prevM.kind === 'ophthalmology') {
+        continue;
+      }
     }
     // Only treat bare "prescribe" as a medications section header when followed by ":" or at clause start with a medication form/word
     if (kind === 'medications' && /^prescribe$/i.test(matchText.trim())) {
@@ -350,7 +363,7 @@ function splitIntoClauses(text, basePosMap = null, rawSource = null) {
       const between = normalized.slice(prevMatch.contentStart, startIdx);
       const startsNewSentence = /^[.!?;]/.test(matchText);
       const hasCommaBoundary = /,/.test(between);
-      const nonTargetSection = ['followUp', 'carePlan', 'advice', 'womenWellness', 'generalWellness', 'systemicExam', 'generalExam', 'referredToDoctor'].includes(kind);
+      const nonTargetSection = ['followUp', 'followUpInvestigations', 'carePlan', 'advice', 'generalReports', 'ophthalmology', 'womenWellness', 'generalWellness', 'systemicExam', 'generalExam', 'referredToDoctor'].includes(kind);
       const trimmedBetween = between.replace(/^[,.:;\-\s]+/, '').trim();
       const hasCompletedTarget =
         trimmedBetween.length > 0 &&
@@ -389,6 +402,10 @@ function splitIntoClauses(text, basePosMap = null, rawSource = null) {
         continue;
       }
     }
+    // Don't split on "instruction(s)" inside Ophthalmology "lens instruction Constant Wear"
+    if (kind === 'advice' && /\blens\s*$/i.test(before)) {
+      continue;
+    }
     // Don't split on "tests" if preceded by "function" / "blood" / "liver" / "renal" / "thyroid"
     if (kind === 'investigations' && /\b(?:function|blood|liver|renal|kidney|thyroid|sugar|urine|stool|allergy)\s*$/i.test(before)) {
       continue;
@@ -406,7 +423,7 @@ function splitIntoClauses(text, basePosMap = null, rawSource = null) {
     if (kind === 'allergies' && /\b(?:remove|delete|cancel|clear|all|last)\s*$/i.test(before)) {
       continue;
     }
-    if ((kind === 'provisionalDiagnosis' || kind === 'finalDiagnosis' || kind === 'secondaryDiagnosis' || kind === 'habits' || kind === 'womenWellness' || kind === 'referredToDoctor') && /\b(?:remove|delete|cancel|clear|all|last)\s*$/i.test(before)) {
+    if ((kind === 'provisionalDiagnosis' || kind === 'finalDiagnosis' || kind === 'secondaryDiagnosis' || kind === 'habits' || kind === 'womenWellness' || kind === 'referredToDoctor' || kind === 'drugHistory' || kind === 'coMorbidities' || kind === 'personalHistory' || kind === 'generalReports' || kind === 'ophthalmology' || kind === 'followUpInvestigations') && /\b(?:remove|delete|cancel|clear|all|last)\s*$/i.test(before)) {
       continue;
     }
 
@@ -507,7 +524,7 @@ function splitIntoClauses(text, basePosMap = null, rawSource = null) {
       // If a remove clause has a trailing non-remove sentence (e.g. "remove Azithromycin. Follow up..."),
       // only the first sentence belongs to remove if next header wasn't matched.
       if (curr.kind === 'remove') {
-        const dotMatch = body.match(/(?<!\bDr)(?<!\bMr)(?<!\bMrs)(?<!\bMs)[.!?]\s+/i);
+        const dotMatch = body.match(/(?<!\bDr)(?<!\bMr)(?<!\bMrs)(?<!\bMs)(?<!\bTab)(?<!\bCap)(?<!\bInj)(?<!\bSyp)[.!?]\s+/i);
         const dotIdx = dotMatch ? dotMatch.index : -1;
         if (dotIdx > 0) {
           const removeSpan = sliceSpan(bodySpan.normStart, bodySpan.normStart + dotIdx);
@@ -784,6 +801,34 @@ export function parseVitalsFromText(text, target = {}, options = {}) {
     target.painScore = String(p);
   }
 
+  // Performance Score (0-5 integer on live Angular 21 EMR, maxlength=1)
+  const perfMatch = s.match(
+    new RegExp(
+      `\\b(?:performance\\s+score|ecog(?:\\s+score)?)(?![A-Za-z0-9])${VSEP}(\\d)(?:\\s*(?:\\/|out\\s+of)\\s*[45])?\\b`,
+      'i'
+    )
+  );
+  if (perfMatch) {
+    const ps = parseInt(perfMatch[1], 10);
+    if (ps >= 0 && ps <= 5) {
+      target.performanceScore = String(ps);
+    }
+  }
+
+  // MAC (Mid-Arm Circumference in cm, > 0 and <= 99.9; live EMR sets zeroNotAllowed=true and maxlength=4)
+  const macMatch = s.match(
+    new RegExp(
+      `\\b(?:mid[\\s-]?arm\\s+circumference|mac)(?![A-Za-z0-9])${VSEP}(\\d{1,2}(?:\\.\\d)?)\\s*(?:cm|centimeters?)?\\b`,
+      'i'
+    )
+  );
+  if (macMatch) {
+    const mVal = parseFloat(macMatch[1]);
+    if (mVal > 0 && mVal <= 99.9) {
+      target.mac = macMatch[1];
+    }
+  }
+
   return target;
 }
 
@@ -792,7 +837,7 @@ export function parseVitalsFromText(text, target = {}, options = {}) {
  */
 function splitClinicalItems(text) {
   const protectedText = String(text || '')
-    .replace(/\b(Dr|Mr|Mrs|Ms)\.\s+/gi, '$1__DOT__ ')
+    .replace(/\b(Dr|Mr|Mrs|Ms|Tab|Cap|Inj|Syp|Oint|Susp)\.\s+/gi, '$1__DOT__ ')
     .replace(/\b(amoxicillin)\s+and\s+(clavulan(?:ate|ic\s+acid))\b/gi, '$1 + $2')
     .replace(/\b(t3|t4)\s+and\s+(tsh)\b/gi, '$1, $2')
     .replace(/\b(nausea)\s+and\s+(vomiting)\b/gi, '$1__AND__$2')
@@ -935,9 +980,16 @@ function parseComplaintsClause(text) {
 
 const KNOWN_ALLERGY_BOUNDARY = /\b(penicillin|aspirin|sulfa\s+drugs?|sulfa|ibuprofen|nsaids?|amoxicillin|cephalosporins?|latex|peanuts?|shellfish|pollen|dust|eggs?|milk|iodine|contrast\s+dye|morphine|codeine)\b/gi;
 
+const NO_KNOWN_ALLERGY_RE = /^(?:none|nil|no\s+known(?:\s+drug)?\s+allerg(?:y|ies)|nkda|nka|no\s+allerg(?:y|ies))$/i;
+
+function isNoKnownAllergyClause(text) {
+  const cleaned = String(text || '').replace(/^(?:to|are|is|of|include)\s+/i, '').trim();
+  return NO_KNOWN_ALLERGY_RE.test(cleaned);
+}
+
 function parseAllergiesClause(text) {
   const cleaned = text.replace(/^(?:to|are|is|of|include)\s+/i, '').trim();
-  if (/^(?:none|nil|no\s+known(?:\s+drug)?\s+allerg(?:y|ies)|nkda|nka|no\s+allerg(?:y|ies))$/i.test(cleaned)) {
+  if (NO_KNOWN_ALLERGY_RE.test(cleaned)) {
     return [];
   }
   // If Whisper omits commas between back-to-back known allergies ("Penicillin Aspirin"), split them cleanly
@@ -951,6 +1003,150 @@ function parseAllergiesClause(text) {
     .map((a) => a.replace(/^(?:allergic\s+to|allergy\s+to|to)\s+/i, '').trim())
     .filter((a) => a.length >= 2 && !/^(?:none|nil|no)$/i.test(a))
     .map((a) => titleCase(a));
+}
+
+function isNegativeHistoryClause(text) {
+  const cleaned = String(text || '').replace(/^(?:of|is|are|includes?)\s+/i, '').trim();
+  return /^(?:none|nil|no|no\s+significant(?:\s+family)?(?:\s+history)?|nothing\s+significant|no\s+family\s+history|negative)$/i.test(cleaned);
+}
+
+function isNegativeHabitsClause(text) {
+  const cleaned = String(text || '').replace(/^(?:are|is|of|include|includes)\s+/i, '').trim();
+  return /^(?:none|nil|no|no\s+(?:personal\s+|social\s+)?habits?|nothing\s+significant)$/i.test(cleaned);
+}
+
+function parseDrugHistoryClause(text) {
+  const cleaned = String(text || '').replace(/^(?:are|is|of|include|includes|taking|currently\s+taking)\s+/i, '').trim();
+  if (!cleaned || /^(?:none|nil|no\s+(?:drugs?|medications?))$/i.test(cleaned)) return [];
+  return splitClinicalItems(cleaned)
+    .map((item) => item.replace(/^(?:taking|on|currently\s+on)\s+/i, '').trim())
+    .filter((item) => item.length >= 2 && !/^(?:none|nil|no)$/i.test(item));
+}
+
+function parseSimpleHistoryChipsClause(text) {
+  const cleaned = String(text || '').replace(/^(?:of|is|are|includes?)\s+/i, '').trim();
+  if (!cleaned || /^(?:none|nil|no\s+significant|nothing\s+significant)$/i.test(cleaned)) return [];
+  return splitClinicalItems(cleaned)
+    .map((item) => item.trim())
+    .filter((item) => item.length >= 2 && !/^(?:none|nil|no)$/i.test(item))
+    .map((item) => titleCase(item));
+}
+
+function parseOphthalmologyClause(text, target = { arRx: {}, visualAcuity: {}, slitLamp: {} }) {
+  const s = String(text || '').trim();
+  if (!s) return target;
+  if (!target.arRx) target.arRx = {};
+  if (!target.visualAcuity) target.visualAcuity = {};
+  if (!target.slitLamp) target.slitLamp = {};
+
+  const numSign = '([+-]?\\d+(?:\\.\\d{1,2})?)';
+  const vaVal = '(\\d+\\s*\\/\\s*\\d+(?:\\s*[+-]\\d)?|cf|hm|pl|npl|n\\d+)';
+  // Do NOT consume '-' as a separator so signed sphere/cylinder values like "-1.25" keep their sign!
+  const OPH_SEP = '(?:\\s*[,.:;=]+\\s*(?:(?:is|of|at)\\s+)?|\\s+(?:is|of|at)\\s+|\\s+)';
+
+  // Visual Acuity fields
+  const odWo = s.match(new RegExp(`\\b(?:od|right(?:\\s+eye)?)\\s+(?:without\\s+glass(?:es)?|unaided|ucva)${VSEP}${vaVal}`, 'i'))
+    || s.match(new RegExp(`\\b(?:without\\s+glass(?:es)?|unaided|ucva)\\s+(?:od|right(?:\\s+eye)?)${VSEP}${vaVal}`, 'i'));
+  if (odWo) target.visualAcuity.odWithoutGlass = odWo[1].replace(/\s+/g, '');
+
+  const osWo = s.match(new RegExp(`\\b(?:os|left(?:\\s+eye)?)\\s+(?:without\\s+glass(?:es)?|unaided|ucva)${VSEP}${vaVal}`, 'i'))
+    || s.match(new RegExp(`\\b(?:without\\s+glass(?:es)?|unaided|ucva)\\s+(?:os|left(?:\\s+eye)?)${VSEP}${vaVal}`, 'i'));
+  if (osWo) target.visualAcuity.osWithoutGlass = osWo[1].replace(/\s+/g, '');
+
+  const odW = s.match(new RegExp(`\\b(?:od|right(?:\\s+eye)?)\\s+(?:with\\s+glass(?:es)?|aided|bcva)${VSEP}${vaVal}`, 'i'))
+    || s.match(new RegExp(`\\b(?:with\\s+glass(?:es)?|aided|bcva)\\s+(?:od|right(?:\\s+eye)?)${VSEP}${vaVal}`, 'i'));
+  if (odW) target.visualAcuity.odWithGlass = odW[1].replace(/\s+/g, '');
+
+  const osW = s.match(new RegExp(`\\b(?:os|left(?:\\s+eye)?)\\s+(?:with\\s+glass(?:es)?|aided|bcva)${VSEP}${vaVal}`, 'i'))
+    || s.match(new RegExp(`\\b(?:with\\s+glass(?:es)?|aided|bcva)\\s+(?:os|left(?:\\s+eye)?)${VSEP}${vaVal}`, 'i'));
+  if (osW) target.visualAcuity.osWithGlass = osW[1].replace(/\s+/g, '');
+
+  const nearVa = s.match(new RegExp(`\\bnear\\s+(?:vision|v\\/?a)${VSEP}([^,.;]+)`, 'i'));
+  if (nearVa) target.visualAcuity.nearVision = nearVa[1].trim();
+
+  const colVis = s.match(new RegExp(`\\bcolou?r\\s+vision${VSEP}([^,.;]+)`, 'i'));
+  if (colVis) target.visualAcuity.colourVision = colVis[1].trim();
+
+  // AR / Rx fields
+  const setArRx = (re, key) => {
+    const m = s.match(re);
+    if (m) target.arRx[key] = m[1].trim();
+  };
+  setArRx(new RegExp(`\\bar\\s+(?:od|right)\\s+sph(?:ere)?${OPH_SEP}${numSign}`, 'i'), 'arRightSph');
+  setArRx(new RegExp(`\\bar\\s+(?:os|left)\\s+sph(?:ere)?${OPH_SEP}${numSign}`, 'i'), 'arLeftSph');
+  setArRx(new RegExp(`\\bar\\s+(?:od|right)\\s+cyl(?:inder)?${OPH_SEP}${numSign}`, 'i'), 'arRightCyl');
+  setArRx(new RegExp(`\\bar\\s+(?:os|left)\\s+cyl(?:inder)?${OPH_SEP}${numSign}`, 'i'), 'arLeftCyl');
+  setArRx(new RegExp(`\\bar\\s+(?:od|right)\\s+axis${OPH_SEP}(\\d{1,3})`, 'i'), 'arRightAxis');
+  setArRx(new RegExp(`\\bar\\s+(?:os|left)\\s+axis${OPH_SEP}(\\d{1,3})`, 'i'), 'arLeftAxis');
+
+  setArRx(new RegExp(`\\bdv\\s+(?:od|right)\\s+sph(?:ere)?${OPH_SEP}${numSign}`, 'i'), 'dvOdSph');
+  setArRx(new RegExp(`\\bdv\\s+(?:os|left)\\s+sph(?:ere)?${OPH_SEP}${numSign}`, 'i'), 'dvOsSph');
+  setArRx(new RegExp(`\\bdv\\s+(?:od|right)\\s+cyl(?:inder)?${OPH_SEP}${numSign}`, 'i'), 'dvOdCyl');
+  setArRx(new RegExp(`\\bdv\\s+(?:os|left)\\s+cyl(?:inder)?${OPH_SEP}${numSign}`, 'i'), 'dvOsCyl');
+  setArRx(new RegExp(`\\bdv\\s+(?:od|right)\\s+axis${OPH_SEP}(\\d{1,3})`, 'i'), 'dvOdAxis');
+  setArRx(new RegExp(`\\bdv\\s+(?:os|left)\\s+axis${OPH_SEP}(\\d{1,3})`, 'i'), 'dvOsAxis');
+  setArRx(new RegExp(`\\bdv\\s+(?:od|right)\\s+v\\/?a${OPH_SEP}${vaVal}`, 'i'), 'dvOdVa');
+  setArRx(new RegExp(`\\bdv\\s+(?:os|left)\\s+v\\/?a${OPH_SEP}${vaVal}`, 'i'), 'dvOsVa');
+  setArRx(new RegExp(`\\bnv\\s+(?:od|right)\\s+add${OPH_SEP}${numSign}`, 'i'), 'nvOdAdd');
+  setArRx(new RegExp(`\\bnv\\s+(?:os|left)\\s+add${OPH_SEP}${numSign}`, 'i'), 'nvOsAdd');
+  setArRx(new RegExp(`\\bnv\\s+(?:od|right)\\s+v\\/?a${OPH_SEP}${vaVal}`, 'i'), 'nvOdVa');
+  setArRx(new RegExp(`\\bnv\\s+(?:os|left)\\s+v\\/?a${OPH_SEP}${vaVal}`, 'i'), 'nvOsVa');
+
+  setArRx(new RegExp(`\\bpd\\s+(?:re|od|right)${VSEP}(\\d{2}(?:\\.\\d)?)`, 'i'), 'pdRe');
+  setArRx(new RegExp(`\\bpd\\s+(?:le|os|left)${VSEP}(\\d{2}(?:\\.\\d)?)`, 'i'), 'pdLe');
+
+  const lensTypeM = s.match(/\blens\s+type[\s:,=-]*(photo\s*chromic|glass|plastic|arc)\b/i);
+  if (lensTypeM) {
+    const v = lensTypeM[1].toLowerCase().replace(/\s+/g, '');
+    target.arRx.lensType = v === 'photochromic' ? 'Photo Chromic' : v === 'arc' ? 'ARC' : titleCase(lensTypeM[1]);
+  }
+  const lensInstM = s.match(/\blens\s+instructions?[\s:,=-]*(distance\s+only|nv\s+only|constant\s+wear|vocational\s+use)\b/i);
+  if (lensInstM) {
+    const v = lensInstM[1].toLowerCase();
+    target.arRx.lensInstruction = v.startsWith('nv') ? 'NV Only' : titleCase(v);
+  }
+  const occM = s.match(new RegExp(`\\boccupation${VSEP}([^,.;]+)`, 'i'));
+  if (occM) target.arRx.occupation = occM[1].trim();
+
+  // Slit Lamp Findings (13 rows x OD/OS)
+  const slitRows = [
+    ['Lids', 'lids?'],
+    ['Conjunctiva', 'conjunctiva'],
+    ['Cornea', 'cornea'],
+    ['Ant. Chamber', 'ant\\.?\\s*chamber|anterior\\s+chamber'],
+    ['Iris', 'iris'],
+    ['Pupil', 'pupils?'],
+    ['Lens', 'lens(?!\\s+(?:type|instructions?))'],
+    ['Vitreous', 'vitreous'],
+    ['Ocular Motility', 'ocular\\s+motility|motility'],
+    ['Fundus', 'fundus'],
+    ['NCT', 'nct'],
+    ['Gonio', 'gonio(?:scopy)?'],
+    ['Duct', 'duct'],
+  ];
+  for (const [label, pat] of slitRows) {
+    const odRe = new RegExp(`\\b(?:(?:od|right(?:\\s+eye)?)\\s+(?:${pat})|(?:${pat})\\s+(?:od|right(?:\\s+eye)?))${VSEP}([^,.;]+)`, 'i');
+    const osRe = new RegExp(`\\b(?:(?:os|left(?:\\s+eye)?)\\s+(?:${pat})|(?:${pat})\\s+(?:os|left(?:\\s+eye)?))${VSEP}([^,.;]+)`, 'i');
+    const ouRe = new RegExp(`\\b(?:(?:ou|both(?:\\s+eyes)?)\\s+(?:${pat})|(?:${pat})\\s+(?:ou|both(?:\\s+eyes)?))${VSEP}([^,.;]+)`, 'i');
+    const mOu = s.match(ouRe);
+    if (mOu) {
+      if (!target.slitLamp[label]) target.slitLamp[label] = {};
+      target.slitLamp[label].od = mOu[1].trim();
+      target.slitLamp[label].os = mOu[1].trim();
+    }
+    const mOd = s.match(odRe);
+    if (mOd) {
+      if (!target.slitLamp[label]) target.slitLamp[label] = {};
+      target.slitLamp[label].od = mOd[1].trim();
+    }
+    const mOs = s.match(osRe);
+    if (mOs) {
+      if (!target.slitLamp[label]) target.slitLamp[label] = {};
+      target.slitLamp[label].os = mOs[1].trim();
+    }
+  }
+
+  return target;
 }
 
 function parseClinicalHistoryClause(text, familyOut = null) {
@@ -1477,10 +1673,29 @@ function parseInvestigationsClause(text) {
   return splitClinicalItems(cleaned)
     .map((item) => item.replace(/^(?:order|do|get|test|check|advise)\s+/i, '').trim())
     .filter((item) => item.length >= 2 && !/^(?:none|nil)$/i.test(item))
-    .map((item) => ({
-      spokenName: item,
-      unitValue: 1,
-    }));
+    .map((rawItem) => {
+      let item = rawItem;
+      let orderType = '';
+      let remarks = '';
+      const remMatch = item.match(/\b(?:remarks?|note)\s*[:\-]?\s*(.+)$/i);
+      if (remMatch) {
+        remarks = remMatch[1].trim();
+        item = item.slice(0, remMatch.index).trim();
+      }
+      const otMatch = item.match(/\b(stat|urgent|scheduled|routine)\b/i);
+      if (otMatch) {
+        const ot = otMatch[1].toLowerCase();
+        orderType = ot === 'stat' || ot === 'urgent' ? 'STAT' : ot === 'scheduled' ? 'Scheduled' : 'Routine';
+        item = item.replace(otMatch[0], ' ').replace(/\s+/g, ' ').trim();
+      }
+      return {
+        spokenName: item,
+        unitValue: 1,
+        ...(orderType ? { orderType } : {}),
+        ...(remarks ? { remarks } : {}),
+      };
+    })
+    .filter((inv) => inv.spokenName.length >= 2);
 }
 
 const DIAG_NEGATION_RE =
@@ -1628,19 +1843,31 @@ export function parseSingleMedication(rawChunk) {
     text = text.replace(durMatch[0], ' ').trim();
   }
 
-  // Extract When ("before food", "after food", "with food", "empty stomach")
+  // Extract When ("empty stomach", "before food", "after food", "with food", "at 6 pm")
   let when = '';
-  const whenMatch = text.match(/\b(before\s+(?:food|meals?|breakfast|dinner)|after\s+(?:food|meals?|breakfast|dinner)|with\s+(?:food|meals?)|empty\s+stomach)\b/i);
+  const whenMatch = text.match(/\b(empty\s+stomach|before\s+(?:food|meals?|breakfast|dinner)|after\s+(?:food|meals?|breakfast|dinner)|with\s+(?:food|meals?)|at\s+6\s*p\.?m\.?)\b/i);
   if (whenMatch) {
     const w = whenMatch[1].toLowerCase();
-    if (w.includes('before') || w.includes('empty')) when = 'Before food';
+    if (w.includes('empty')) when = 'Empty stomach';
+    else if (w.includes('before')) when = 'Before food';
+    else if (w.includes('6')) when = 'At 6 PM';
     else when = 'After food';
     text = text.replace(whenMatch[0], ' ').trim();
   }
 
+  // Extract Where (live Angular 21 EMR 17 options: On Scalp, On Face, On Burns, etc.)
+  let where = '';
+  const whereMatch = text.match(
+    /\b(?:apply\s+)?(on\s+(?:scalp|face|burns|wounds|warts|pimples|acne|scars|scabies|itchy\s+areas|rashes|dark\s+areas|dry\s+skin|wet\s+skin|ringworm|wrinkles|stretch\s+marks))\b/i
+  );
+  if (whereMatch) {
+    where = titleCase(whereMatch[1]);
+    text = text.replace(whereMatch[0], ' ').trim();
+  }
+
   // Extract Route
   let route = '';
-  const routeMatch = text.match(/\b(oral(?:ly)?|intravenous|iv|intramuscular|im|subcutaneous|sc|topical|transdermal|inhalation)\b/i);
+  const routeMatch = text.match(/\b(oral(?:ly)?|intravenous|iv|intramuscular|im|subcutaneous|sc|topical|transdermal|sublingual|intralesional|inhalation)\b/i);
   if (routeMatch) {
     const r = routeMatch[1].toLowerCase();
     if (r === 'iv' || r === 'intravenous') route = 'intravenous';
@@ -1649,6 +1876,27 @@ export function parseSingleMedication(rawChunk) {
     else if (r.startsWith('oral')) route = 'oral';
     else route = r;
     text = text.replace(routeMatch[0], ' ').trim();
+  }
+
+  // Extract optional explicit Qty ("qty 10" / "quantity 15")
+  let quantity = '';
+  const qtyMatch = text.match(/\b(?:qty|quantity)\s*[:=\-]?\s*(\d{1,3})\b/i);
+  if (qtyMatch) {
+    quantity = qtyMatch[1];
+    text = text.replace(qtyMatch[0], ' ').trim();
+  }
+
+  // Extract Schedule Type (live Angular 21 EMR `Type` column: Daily, Alternate Day, Weekly, Weekly Twice, Weekly Thrice, Monthly, SoS, Stat)
+  let scheduleType = '';
+  const schedMatch = text.match(/\b(alternate\s+day|weekly\s+thrice|weekly\s+twice|once\s+(?:a\s+)?week|weekly|monthly)\b/i);
+  if (schedMatch) {
+    const sc = schedMatch[1].toLowerCase();
+    if (sc.includes('alternate')) scheduleType = 'Alternate Day';
+    else if (sc.includes('thrice')) scheduleType = 'Weekly Thrice';
+    else if (sc.includes('twice')) scheduleType = 'Weekly Twice';
+    else if (sc.includes('month')) scheduleType = 'Monthly';
+    else scheduleType = 'Weekly';
+    text = text.replace(schedMatch[0], ' ').trim();
   }
 
   // Extract Dose / Frequency Pattern (M-A-N or M-A-E-N or OD/BD/TDS/SOS/STAT)
@@ -1675,11 +1923,13 @@ export function parseSingleMedication(rawChunk) {
     text = text.replace(man3Match[0], ' ').trim();
   } else if (/\b(?:sos|prn|as\s+needed|when\s+required)\b/i.test(text)) {
     frequency = 'PRN SOS';
+    if (!scheduleType) scheduleType = 'SoS';
     dose = '1-0-0';
     doseSlots = { M: '1', A: '0', E: '0', N: '0' };
     text = text.replace(/\b(?:prn\s+sos|sos|prn|as\s+needed|when\s+required)\b/gi, ' ').trim();
   } else if (/\bstat\b/i.test(text)) {
     frequency = 'STAT';
+    if (!scheduleType) scheduleType = 'Stat';
     dose = '1-0-0';
     doseSlots = { M: '1', A: '0', E: '0', N: '0' };
     text = text.replace(/\bstat\b/gi, ' ').trim();
@@ -1709,18 +1959,25 @@ export function parseSingleMedication(rawChunk) {
     doseSlots = { M: '1', A: '0', E: '0', N: '0' };
     text = text.replace(/\b(?:od|once\s+(?:a\s+day|daily)|1\s+staley|one\s+staley|1\s+time\s+(?:a\s+day|daily)|daily|every\s+morning)\b/gi, ' ').trim();
   }
+  if (!scheduleType) scheduleType = frequency === 'PRN SOS' ? 'SoS' : frequency === 'STAT' ? 'Stat' : 'Daily';
 
   if (!dose) {
     dose = '1-0-0';
     doseSlots = { M: '1', A: '0', E: '0', N: '0' };
   }
 
-  // Extract trailing notes like "for fever" or "if pain"
+  // Extract trailing notes / remarks like "for fever", "if pain", or "remarks take with water"
   let notes = '';
-  const noteMatch = text.match(/\b((?:for|if)\s+(?:fever|pain|headache|cough|acidity|bp|sugar|nausea|vomiting|sleep|itching|allergy)[^,;.]*)$/i);
-  if (noteMatch) {
-    notes = noteMatch[1].trim();
-    text = text.replace(noteMatch[0], ' ').trim();
+  const remNoteMatch = text.match(/\b(?:remarks?|instructions?)\s*[:\-]?\s*([^,;.]+)$/i);
+  if (remNoteMatch) {
+    notes = remNoteMatch[1].trim();
+    text = text.slice(0, remNoteMatch.index).trim();
+  } else {
+    const noteMatch = text.match(/\b((?:for|if)\s+(?:fever|pain|headache|cough|acidity|bp|sugar|nausea|vomiting|sleep|itching|allergy)[^,;.]*)$/i);
+    if (noteMatch) {
+      notes = noteMatch[1].trim();
+      text = text.replace(noteMatch[0], ' ').trim();
+    }
   }
 
   // Extract strength (keep in spokenName too for matching!)
@@ -1740,10 +1997,13 @@ export function parseSingleMedication(rawChunk) {
     medicineType: medicineType || '',
     strength,
     frequency: frequency || 'Daily',
+    scheduleType,
     dose: dose || '1-0-0',
     doseSlots,
     duration: duration || '5 days',
     when: when || 'After food',
+    ...(where ? { where } : {}),
+    ...(quantity ? { quantity } : {}),
     route: route || 'oral',
     notes,
     raw: rawChunk.trim(),
@@ -1784,7 +2044,7 @@ function parseMedicationsClause(text) {
   // (e.g. "Tablet, Dolo, 650 mg, 1-0-1, after food, 5 days")
   const chunks = [];
   const DOSING_CONTINUATION_RE =
-    /^(?:\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?\s*(?:mg|mcg|g|gm|ml|iu|%)\b|(?:for\s+|x\s+)?\d+\s*(?:days?|weeks?|months?|years?)\b|once\s+(?:a\s+day|daily)|twice\s+(?:a\s+day|daily)|thrice\s+(?:a\s+day|daily)|four\s+times\s+(?:a\s+day|daily)|\d\s+times\s+(?:a\s+day|daily)|daily\b|every\s+\d+\s+hours?\b|every\s+morning\b|morning\s+and\s+night\b|1\s+staley|one\s+staley|od\b|bd\b|bid\b|tds\b|tid\b|qid\b|hs\b|sos\b|prn\b|stat\b|as\s+needed\b|when\s+required\b|at\s+(?:night|bedtime)|bedtime\b|nightly\b|(?:before|after|with)\s+(?:food|meals?|breakfast|lunch|dinner)|empty\s+stomach\b|(?:oral(?:ly)?|intravenous|iv|intramuscular|im|subcutaneous|sc|topical|inhalation)\b|(?:for|if)\s+(?:fever|pain|headache|cough|acidity|bp|sugar|nausea|vomiting|sleep|itching|allergy)\b|[012](?:\.5)?\s*[-\s]\s*[012](?:\.5)?\s*[-\s]\s*[012](?:\.5)?(?:\s*[-\s]\s*[012](?:\.5)?)?)/i;
+    /^(?:\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?\s*(?:mg|mcg|g|gm|ml|iu|%)\b|(?:for\s+|x\s+)?\d+\s*(?:days?|weeks?|months?|years?)\b|once\s+(?:a\s+day|daily|a\s+week|weekly)|twice\s+(?:a\s+day|daily)|thrice\s+(?:a\s+day|daily)|four\s+times\s+(?:a\s+day|daily)|\d\s+times\s+(?:a\s+day|daily)|daily\b|alternate\s+day\b|weekly(?:\s+(?:twice|thrice))?\b|monthly\b|every\s+\d+\s+hours?\b|every\s+morning\b|morning\s+and\s+night\b|1\s+staley|one\s+staley|od\b|bd\b|bid\b|tds\b|tid\b|qid\b|hs\b|sos\b|prn\b|stat\b|as\s+needed\b|when\s+required\b|at\s+(?:night|bedtime|6\s*p\.?m\.?)|bedtime\b|nightly\b|(?:before|after|with)\s+(?:food|meals?|breakfast|lunch|dinner)|empty\s+stomach\b|(?:apply\s+)?on\s+(?:scalp|face|burns|wounds|warts|pimples|acne|scars|scabies|itchy\s+areas|rashes|dark\s+areas|dry\s+skin|wet\s+skin|ringworm|wrinkles|stretch\s+marks)\b|(?:qty|quantity)\s*[:=\-]?\s*\d+\b|(?:remarks?|instructions?)\b|(?:oral(?:ly)?|intravenous|iv|intramuscular|im|subcutaneous|sc|topical|transdermal|sublingual|intralesional|inhalation)\b|(?:for|if)\s+(?:fever|pain|headache|cough|acidity|bp|sugar|nausea|vomiting|sleep|itching|allergy)\b|[012](?:\.5)?\s*[-\s]\s*[012](?:\.5)?\s*[-\s]\s*[012](?:\.5)?(?:\s*[-\s]\s*[012](?:\.5)?)?)/i;
   const FORM_ONLY_RE = /^(?:tablet|tablets|tab\.?|capsule|capsules|cap\.?|syrup|syp\.?|injection|inj\.?|ointment|oint\.?|cream|gel|drops?|inhaler|spray|suspension|susp\.?)$/i;
 
   let pendingForm = '';
@@ -1818,35 +2078,61 @@ function parseCarePlanClause(text) {
       selected.push(k);
     }
   }
-  const others = selected.length === 0 ? text.trim() : '';
-  return { selected, others };
+  const rawText = String(text || '').trim();
+  const others = selected.length === 0 ? rawText : '';
+  return { selected, others, rawText };
 }
 
 function parseFollowUpClause(text) {
-  const s = String(text || '')
+  const raw = String(text || '')
     .replace(/^(?:after|in|on|is|for|at|by)[,.:;\-\s]+/i, '')
     .trim();
-  if (!s) return null;
-  if (/\bsos\b/i.test(s)) {
-    return { shorthand: 'sos', days: 0, label: 'SOS' };
+  if (!raw) return null;
+
+  const reviewWithReports = /\b(?:review\s+with\s+reports?|with\s+reports?|bring\s+reports?)\b/i.test(raw);
+  let admission = false;
+  let admissionReason = '';
+  const admMatch = raw.match(/\b(?:for\s+)?(?:admission|admit)(?:\s+(?:reason|for)\s*[:\-]?\s*|\s*[:\-]\s*)?([^;.]*)/i);
+  if (admMatch) {
+    admission = true;
+    const candReason = String(admMatch[1] || '')
+      .replace(/\b(?:review\s+with\s+reports?|with\s+reports?)\b/gi, '')
+      .replace(/^[,.:;\-\s]+|[,.:;\-\s]+$/g, '')
+      .trim();
+    if (candReason && !/^(?:\d+\s*(?:days?|weeks?|months?|years?))$/i.test(candReason)) {
+      admissionReason = candReason;
+    }
   }
-  if (/\btomorrow\b/i.test(s)) {
-    return { shorthand: '1d', days: 1, label: '1 days' };
+
+  let base = null;
+  if (/\bsos\b/i.test(raw)) {
+    base = { shorthand: 'sos', days: 0, count: 0, unit: 'sos', label: 'SOS' };
+  } else if (/\btomorrow\b/i.test(raw)) {
+    base = { shorthand: '1d', days: 1, count: 1, unit: 'day', label: '1 day' };
+  } else if (/\bnext\s+week\b/i.test(raw)) {
+    base = { shorthand: '1w', days: 7, count: 1, unit: 'week', label: '1 week' };
+  } else if (/\bnext\s+month\b/i.test(raw)) {
+    base = { shorthand: '1m', days: 30, count: 1, unit: 'month', label: '1 month' };
+  } else if (/\bnext\s+year\b/i.test(raw)) {
+    base = { shorthand: '1y', days: 365, count: 1, unit: 'year', label: '1 year' };
+  } else {
+    const m = raw.match(/\b(\d+(?:\.\d+)?)\s*(days?|d|weeks?|w|months?|m|years?|yrs?|y)\b/i);
+    if (m) {
+      const n = Math.max(1, Math.round(parseFloat(m[1])));
+      const u = m[2].toLowerCase()[0];
+      const days = u === 'd' ? n : u === 'w' ? n * 7 : u === 'm' ? n * 30 : n * 365;
+      const unitBase = u === 'd' ? 'day' : u === 'w' ? 'week' : u === 'm' ? 'month' : 'year';
+      const unitWord = n === 1 ? unitBase : `${unitBase}s`;
+      base = { shorthand: `${parseFloat(m[1])}${u}`, days, count: n, unit: unitWord, label: `${n} ${unitWord}` };
+    }
   }
-  if (/\bnext\s+week\b/i.test(s)) {
-    return { shorthand: '1w', days: 7, label: '1 weeks' };
-  }
-  if (/\bnext\s+month\b/i.test(s)) {
-    return { shorthand: '1m', days: 30, label: '1 months' };
-  }
-  const m = s.match(/\b(\d+(?:\.\d+)?)\s*(days?|d|weeks?|w|months?|m)\b/i);
-  if (m) {
-    const n = parseFloat(m[1]);
-    const u = m[2].toLowerCase()[0];
-    const days = u === 'd' ? Math.round(n) : u === 'w' ? Math.round(n * 7) : Math.round(n * 30);
-    return { shorthand: `${n}${u}`, days, label: `${n} ${u === 'd' ? 'days' : u === 'w' ? 'weeks' : 'months'}` };
-  }
-  return null;
+
+  if (!base && !reviewWithReports && !admission) return null;
+  return {
+    ...(base || { shorthand: '', days: 0, count: 0, unit: '', label: '' }),
+    ...(reviewWithReports ? { reviewWithReports: true } : {}),
+    ...(admission ? { admission: true, admissionReason } : {}),
+  };
 }
 
 const FREEFORM_DIAGNOSTIC_CUE_RE =
@@ -2167,18 +2453,28 @@ export function parseClinicalDictation(rawTranscript, extraInlineRemoves = [], o
     restarted,
     vitals: {},
     allergies: [],
+    noKnownAllergy: false,
     complaints: [],
     clinicalHistory: [],
+    pastHistory: [],
+    coMorbidities: [],
+    personalHistory: [],
+    drugHistory: [],
     familyHistory: [],
+    noFamilyHistory: false,
+    ophthalmology: { arRx: {}, visualAcuity: {}, slitLamp: {} },
     generalWellness: {},
     womenWellness: {},
     habits: [],
+    noHabits: false,
     generalExamination: [],
     systemicExamination: {},
     investigations: [],
+    followUpInvestigations: [],
+    generalReports: '',
     diagnoses: [],
     medications: [],
-    carePlan: { selected: [], others: '' },
+    carePlan: { selected: [], others: '', rawText: '' },
     advice: [],
     referredToDoctor: [],
     followUp: null,
@@ -2190,11 +2486,15 @@ export function parseClinicalDictation(rawTranscript, extraInlineRemoves = [], o
       allergies: [],
       complaints: [],
       clinicalHistory: [],
+      coMorbidities: [],
+      personalHistory: [],
+      drugHistory: [],
       familyHistory: [],
       womenWellness: {},
       habits: [],
       generalExamination: [],
       investigations: [],
+      followUpInvestigations: [],
       diagnoses: [],
       medications: [],
       advice: [],
@@ -2219,11 +2519,65 @@ export function parseClinicalDictation(rawTranscript, extraInlineRemoves = [], o
         break;
       }
       case 'allergies': {
+        if (isNoKnownAllergyClause(clause.content)) {
+          if (result.allergies.length === 0) result.noKnownAllergy = true;
+          break;
+        }
         const items = parseAllergiesClause(clause.content);
+        if (items.length > 0) result.noKnownAllergy = false;
         for (const a of items) {
           result.allergies.push(a);
           result._sectionOrders.allergies.push(clause.order);
           result.timeline.push({ section: 'allergies', item: a, order: clause.order });
+        }
+        break;
+      }
+      case 'drugHistory': {
+        const items = parseDrugHistoryClause(clause.content);
+        for (const d of items) {
+          result.drugHistory.push(d);
+          result._sectionOrders.drugHistory.push(clause.order);
+          result.timeline.push({ section: 'drugHistory', item: d, order: clause.order });
+        }
+        break;
+      }
+      case 'coMorbidities': {
+        const items = parseClinicalHistoryClause(clause.content);
+        for (const h of items) {
+          result.coMorbidities.push(h);
+          result._sectionOrders.coMorbidities.push(clause.order);
+          result.timeline.push({ section: 'coMorbidities', item: h, order: clause.order });
+        }
+        break;
+      }
+      case 'personalHistory': {
+        const items = parseSimpleHistoryChipsClause(clause.content);
+        for (const p of items) {
+          result.personalHistory.push(p);
+          result._sectionOrders.personalHistory.push(clause.order);
+          result.timeline.push({ section: 'personalHistory', item: p, order: clause.order });
+        }
+        break;
+      }
+      case 'ophthalmology': {
+        parseOphthalmologyClause(clause.content, result.ophthalmology);
+        result.timeline.push({ section: 'ophthalmology', value: result.ophthalmology, order: clause.order });
+        break;
+      }
+      case 'generalReports': {
+        const txt = String(clause.content || '').trim();
+        if (txt) {
+          result.generalReports = result.generalReports ? `${result.generalReports}\n${txt}` : txt;
+          result.timeline.push({ section: 'generalReports', item: txt, order: clause.order });
+        }
+        break;
+      }
+      case 'followUpInvestigations': {
+        const items = parseInvestigationsClause(clause.content);
+        for (const inv of items) {
+          result.followUpInvestigations.push(inv);
+          result._sectionOrders.followUpInvestigations.push(clause.order);
+          result.timeline.push({ section: 'followUpInvestigations', item: inv, order: clause.order });
         }
         break;
       }
@@ -2239,8 +2593,11 @@ export function parseClinicalDictation(rawTranscript, extraInlineRemoves = [], o
       case 'clinicalHistory': {
         const familyFromHist = [];
         const items = parseClinicalHistoryClause(clause.content, familyFromHist);
+        const cleanHeader = String(clause.rawHeader || '').replace(/^[.!?;,\s]+/, '').trim();
+        const isExplicitPast = /^past\s+history$/i.test(cleanHeader);
         for (const h of items) {
           result.clinicalHistory.push(h);
+          if (isExplicitPast) result.pastHistory.push(h);
           result._sectionOrders.clinicalHistory.push(clause.order);
           result.timeline.push({ section: 'clinicalHistory', item: h, order: clause.order });
         }
@@ -2255,7 +2612,12 @@ export function parseClinicalDictation(rawTranscript, extraInlineRemoves = [], o
         break;
       }
       case 'familyHistory': {
+        if (isNegativeHistoryClause(clause.content)) {
+          if (result.familyHistory.length === 0) result.noFamilyHistory = true;
+          break;
+        }
         const items = parseFamilyHistoryClause(clause.content);
+        if (items.length > 0) result.noFamilyHistory = false;
         for (const f of items) {
           result.familyHistory.push(f);
           result._sectionOrders.familyHistory.push(clause.order);
@@ -2280,7 +2642,12 @@ export function parseClinicalDictation(rawTranscript, extraInlineRemoves = [], o
         break;
       }
       case 'habits': {
+        if (isNegativeHabitsClause(clause.content)) {
+          if (result.habits.length === 0) result.noHabits = true;
+          break;
+        }
         const items = parseHabitsClause(clause.content);
+        if (items.length > 0) result.noHabits = false;
         for (const h of items) {
           result.habits.push(h);
           result._sectionOrders.habits.push(clause.order);
@@ -2345,6 +2712,11 @@ export function parseClinicalDictation(rawTranscript, extraInlineRemoves = [], o
         const cp = parseCarePlanClause(clause.content);
         result.carePlan.selected = [...new Set([...result.carePlan.selected, ...cp.selected])];
         if (cp.others) result.carePlan.others = cp.others;
+        if (cp.rawText) {
+          result.carePlan.rawText = result.carePlan.rawText
+            ? `${result.carePlan.rawText}\n${cp.rawText}`
+            : cp.rawText;
+        }
         break;
       }
       case 'advice': {
@@ -2368,7 +2740,16 @@ export function parseClinicalDictation(rawTranscript, extraInlineRemoves = [], o
       case 'followUp': {
         const fu = parseFollowUpClause(clause.content);
         if (fu) {
-          result.followUp = fu;
+          if (result.followUp) {
+            result.followUp = {
+              ...result.followUp,
+              ...(fu.shorthand ? { shorthand: fu.shorthand, days: fu.days, count: fu.count, unit: fu.unit, label: fu.label } : {}),
+              ...(fu.reviewWithReports ? { reviewWithReports: true, admission: false, admissionReason: '' } : {}),
+              ...(fu.admission ? { admission: true, reviewWithReports: false, admissionReason: fu.admissionReason || result.followUp.admissionReason || '' } : {}),
+            };
+          } else {
+            result.followUp = fu;
+          }
           result._sectionOrders.followUp = clause.order;
         }
         break;

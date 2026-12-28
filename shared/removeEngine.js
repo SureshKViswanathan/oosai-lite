@@ -75,6 +75,8 @@ const VITAL_ALIASES = {
   weight: ['weight'],
   grbs: ['grbs', 'rbs', 'random blood sugar', 'blood sugar'],
   painScore: ['pain score', 'pain'],
+  performanceScore: ['performance score', 'ecog'],
+  mac: ['mac', 'mid arm circumference'],
 };
 
 const WOMEN_WELLNESS_ALIASES = {
@@ -107,6 +109,11 @@ function matchesVitalAlias(vitalKey, alias, lower) {
 
 function detectScope(targetText) {
   const t = targetText.toLowerCase();
+  if (/\b(?:on\s+drugs?|drug\s+history|current\s+medications?)\b/.test(t)) return 'drugHistory';
+  if (/\b(?:co[\s-]?morbidit(?:y|ies))\b/.test(t)) return 'coMorbidities';
+  if (/\b(?:personal\s+history)\b/.test(t)) return 'personalHistory';
+  if (/\b(?:general\s+reports?|visit\s+note)\b/.test(t)) return 'generalReports';
+  if (/\b(?:follow[\s-]?up\s+(?:investigations?|labs?|tests?))\b/.test(t)) return 'followUpInvestigations';
   if (/\b(?:medications?|medicines?|drugs?|prescriptions?|tablets?|capsules?|syrups?)\b/.test(t)) return 'medications';
   if (/\b(?:investigations?|labs?|tests?|services?|scans?|x[\s-]?rays?)\b/.test(t)) return 'investigations';
   if (/\b(?:complaints?|symptoms?)\b/.test(t)) return 'complaints';
@@ -187,7 +194,7 @@ export function applyRemoveCommands(parsed) {
     // Support compound remove targets like "remove Azithromycin and Chest X-ray"
     const subTargets = rawTarget
       .split(/\s*(?:,\s*|\s+and\s+)\s*/i)
-      .map((x) => x.trim())
+      .map((x) => x.replace(/^(?:remove|delete|cancel|scratch|omit|drop)\s+/i, '').trim())
       .filter(Boolean);
 
     for (const target of subTargets) {
@@ -373,21 +380,29 @@ export function applyRemoveCommands(parsed) {
       if (wwRemoved) continue;
 
       // 5. Fuzzy item removal across scoped section or all list sections (strictly respecting temporal order!)
-      const candidateSections = scope && Array.isArray(cleaned[scope])
+      // NOTE: if scope was inferred from a dosage form like "Tab. Meto" and cleaned.medications is empty while drugHistory has items, also search drugHistory!
+      let candidateSections = scope && Array.isArray(cleaned[scope])
         ? [scope]
         : [
             'medications',
             'investigations',
+            'followUpInvestigations',
             'complaints',
             'diagnoses',
             'allergies',
+            'drugHistory',
             'habits',
             'referredToDoctor',
             'clinicalHistory',
+            'coMorbidities',
+            'personalHistory',
             'familyHistory',
             'advice',
             'generalExamination',
           ];
+      if (scope === 'medications' && (cleaned.medications || []).length === 0 && (cleaned.drugHistory || []).length > 0) {
+        candidateSections = ['drugHistory', 'medications'];
+      }
 
       let best = { score: 0, section: null, index: -1, label: '' };
       for (const sec of candidateSections) {

@@ -4583,6 +4583,11 @@ export class OosaiUniversalContentApp {
           const bytes = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           result = await this.processWavBuffer(bytes.buffer, detail.filename || 'test.wav', detail.voiceCommands || []);
+        } else if (detail.action === 'smartFillTranscript') {
+          result = await this.runSmartFillFromTranscript(detail.transcript || '', {
+            source: 'test',
+            trailingRemoves: detail.trailingRemoves || [],
+          });
         } else if (detail.action === 'command') {
           result = await this.handleSmartFillCommand(detail.command);
         } else if (detail.action === 'undo') {

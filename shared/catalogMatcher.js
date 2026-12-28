@@ -744,12 +744,39 @@ export function normalizeClinicalDataWithCatalogs(cleanedData, catalogs = {}, bu
     }
   }
 
+  const matchedFollowUpInvestigations = [];
+  for (const inv of cleanedData.followUpInvestigations || []) {
+    const m = matchInvestigation(inv, investigations, 0.60, { index: bundleIndex?.investigations });
+    if (m.matched) {
+      matchedFollowUpInvestigations.push({
+        ...inv,
+        matched: true,
+        confidence: m.confidence,
+        matchType: m.matchType,
+        serviceItemId: m.item.id,
+        investigationName: m.item.name,
+        itemType: m.item.type || 'INVESTIGATION',
+        department: m.item.department || 'Laboratory',
+        unit: m.item.unit || '1 unit',
+        unitValue: inv.unitValue || 1,
+      });
+    } else {
+      matchedFollowUpInvestigations.push({
+        ...inv,
+        matched: false,
+        investigationName: inv.spokenName,
+        unitValue: inv.unitValue || 1,
+      });
+    }
+  }
+
   return {
     ...cleanedData,
     medications: matchedMedications,
     unmatchedMedications,
     investigations: matchedInvestigations,
     unmatchedInvestigations,
+    followUpInvestigations: matchedFollowUpInvestigations,
     diagnoses: matchedDiagnoses,
     unmatchedDiagnoses,
   };

@@ -17,12 +17,15 @@ export function buildBatchFillPlan(formSchema, normalizedData) {
   const vitalsSection = sections.vitals;
   for (const [key, value] of Object.entries(normalizedData.vitals || {})) {
     if (value == null || value === '' || key === 'bmi') continue; // BMI auto-calculates from height+weight
-    if (vitalsSection?.fields?.[key]) {
+    const fieldMeta = vitalsSection?.fields?.[key];
+    if (fieldMeta) {
       operations.push({
         section: 'vitals',
         fieldKey: key,
-        controlType: 'input',
-        selector: vitalsSection.fields[key].selector,
+        controlType: fieldMeta.split ? 'split-bp' : 'input',
+        selector: fieldMeta.selector,
+        ...(fieldMeta.split ? { split: true, sysSelector: fieldMeta.sysSelector, diaSelector: fieldMeta.diaSelector } : {}),
+        ...(fieldMeta.labelText ? { labelText: fieldMeta.labelText } : {}),
         value: String(value),
       });
     } else {
@@ -30,16 +33,21 @@ export function buildBatchFillPlan(formSchema, normalizedData) {
     }
   }
 
-  // 2. Allergies
-  if ((normalizedData.allergies || []).length > 0) {
+  // 2. Allergies (including explicit No Known Allergy when no real allergies dictated)
+  if ((normalizedData.allergies || []).length > 0 || normalizedData.noKnownAllergy) {
     if (sections.allergies) {
       operations.push({
         section: 'allergies',
         controlType: sections.allergies.mode || 'chip-autocomplete',
-        items: normalizedData.allergies,
+        items: normalizedData.allergies || [],
+        noKnownAllergy: Boolean(normalizedData.noKnownAllergy && (normalizedData.allergies || []).length === 0),
       });
     } else {
-      skippedNotOnForm.push({ section: 'allergies', items: normalizedData.allergies, reason: 'Allergies section not on active OP form' });
+      skippedNotOnForm.push({
+        section: 'allergies',
+        items: normalizedData.noKnownAllergy ? ['No Known Allergy'] : normalizedData.allergies,
+        reason: 'Allergies section not on active OP form',
+      });
     }
   }
 
@@ -56,29 +64,105 @@ export function buildBatchFillPlan(formSchema, normalizedData) {
     }
   }
 
-  // 4. Clinical History
-  if ((normalizedData.clinicalHistory || []).length > 0) {
+  // 4. Clinical History + Past History (Co-Morbidities)
+  // On Angular 21 One Care, #CO_MORBIDITIES is labeled "Past History" and #CLINICAL_HISTORY is "Clinical History".
+  const explicitCoMorbs = normalizedData.coMorbidities || [];
+  const pastHistItems = normalizedData.pastHistory || [];
+  const allClinHist = normalizedData.clinicalHistory || [];
+  let clinicalHistToMap = allClinHist;
+  let coMorbsToMap = explicitCoMorbs;
+
+  if (sections.coMorbidities && explicitCoMorbs.length === 0 && pastHistItems.length > 0) {
+    const pastSet = new Set(pastHistItems.map((x) => `${String(x.diseaseName || '').toLowerCase()}|${x.years ?? ''}|${x.months ?? ''}`));
+    coMorbsToMap = pastHistItems;
+    clinicalHistToMap = allClinHist.filter((x) => !pastSet.has(`${String(x.diseaseName || '').toLowerCase()}|${x.years ?? ''}|${x.months ?? ''}`));
+  }
+
+  if (clinicalHistToMap.length > 0) {
     if (sections.clinicalHistory) {
       operations.push({
         section: 'clinicalHistory',
         controlType: sections.clinicalHistory.mode || 'chip-add',
-        items: normalizedData.clinicalHistory,
+        items: clinicalHistToMap,
       });
     } else {
-      skippedNotOnForm.push({ section: 'clinicalHistory', items: normalizedData.clinicalHistory, reason: 'Clinical History section not on active OP form' });
+      skippedNotOnForm.push({ section: 'clinicalHistory', items: clinicalHistToMap, reason: 'Clinical History section not on active OP form' });
     }
   }
 
-  // 5. Family History
-  if ((normalizedData.familyHistory || []).length > 0) {
+  if (coMorbsToMap.length > 0) {
+    if (sections.coMorbidities) {
+      operations.push({
+        section: 'coMorbidities',
+        controlType: sections.coMorbidities.mode || 'chip-add',
+        items: coMorbsToMap,
+      });
+    } else if (sections.clinicalHistory && explicitCoMorbs.length > 0) {
+      operations.push({
+        section: 'clinicalHistory',
+        controlType: sections.clinicalHistory.mode || 'chip-add',
+        items: coMorbsToMap,
+      });
+    } else {
+      skippedNotOnForm.push({ section: 'coMorbidities', items: coMorbsToMap, reason: 'Past History / Co-Morbidities section not on active OP form' });
+    }
+  }
+
+  // 4b. On Drugs (#DRUG_HISTORY)
+  if ((normalizedData.drugHistory || []).length > 0) {
+    if (sections.drugHistory) {
+      operations.push({
+        section: 'drugHistory',
+        controlType: sections.drugHistory.mode || 'drug-history-table',
+        items: normalizedData.drugHistory,
+      });
+    } else {
+      skippedNotOnForm.push({ section: 'drugHistory', items: normalizedData.drugHistory, reason: 'On Drugs section not on active OP form' });
+    }
+  }
+
+  // 4c. Personal History (#PAST_HISTORY)
+  if ((normalizedData.personalHistory || []).length > 0) {
+    if (sections.personalHistory) {
+      operations.push({
+        section: 'personalHistory',
+        controlType: sections.personalHistory.mode || 'chip-add',
+        items: normalizedData.personalHistory,
+      });
+    } else {
+      skippedNotOnForm.push({ section: 'personalHistory', items: normalizedData.personalHistory, reason: 'Personal History section not on active OP form' });
+    }
+  }
+
+  // 5. Family History (including explicit No toggle)
+  if ((normalizedData.familyHistory || []).length > 0 || normalizedData.noFamilyHistory) {
     if (sections.familyHistory) {
       operations.push({
         section: 'familyHistory',
         controlType: sections.familyHistory.mode || 'chip-add',
-        items: normalizedData.familyHistory,
+        items: normalizedData.familyHistory || [],
+        ...(normalizedData.noFamilyHistory && (normalizedData.familyHistory || []).length === 0 ? { toggleValue: 'No' } : {}),
       });
     } else {
-      skippedNotOnForm.push({ section: 'familyHistory', items: normalizedData.familyHistory, reason: 'Family History section not on active OP form' });
+      skippedNotOnForm.push({ section: 'familyHistory', items: normalizedData.familyHistory || [], reason: 'Family History section not on active OP form' });
+    }
+  }
+
+  // 5b. Ophthalmology (#OPHTHALMOLOGY)
+  const ophth = normalizedData.ophthalmology || {};
+  const hasOphth =
+    Object.keys(ophth.arRx || {}).length > 0 ||
+    Object.keys(ophth.visualAcuity || {}).length > 0 ||
+    Object.keys(ophth.slitLamp || {}).length > 0;
+  if (hasOphth) {
+    if (sections.ophthalmology) {
+      operations.push({
+        section: 'ophthalmology',
+        controlType: sections.ophthalmology.mode || 'ophthalmology-tabs',
+        value: ophth,
+      });
+    } else {
+      skippedNotOnForm.push({ section: 'ophthalmology', value: ophth, reason: 'Ophthalmology section not on active OP form' });
     }
   }
 
@@ -110,16 +194,17 @@ export function buildBatchFillPlan(formSchema, normalizedData) {
     }
   }
 
-  // 6c. Habits
-  if ((normalizedData.habits || []).length > 0) {
+  // 6c. Habits (including explicit No toggle)
+  if ((normalizedData.habits || []).length > 0 || normalizedData.noHabits) {
     if (sections.habits) {
       operations.push({
         section: 'habits',
         controlType: sections.habits.mode || 'habits-list',
-        items: normalizedData.habits,
+        items: normalizedData.habits || [],
+        ...(normalizedData.noHabits && (normalizedData.habits || []).length === 0 ? { toggleValue: 'No' } : {}),
       });
     } else {
-      skippedNotOnForm.push({ section: 'habits', items: normalizedData.habits, reason: 'Habits section not on active OP form' });
+      skippedNotOnForm.push({ section: 'habits', items: normalizedData.habits || [], reason: 'Habits section not on active OP form' });
     }
   }
 
@@ -176,9 +261,9 @@ export function buildBatchFillPlan(formSchema, normalizedData) {
     }
   }
 
-  // 11. Care Plan
+  // 11. Care Plan (#CAREPLAN mat-select OR #VISIT_NOTE rich-text-editor)
   const cp = normalizedData.carePlan || {};
-  if ((cp.selected || []).length > 0 || cp.others) {
+  if ((cp.selected || []).length > 0 || cp.others || cp.rawText) {
     if (sections.carePlan) {
       operations.push({
         section: 'carePlan',
@@ -187,6 +272,19 @@ export function buildBatchFillPlan(formSchema, normalizedData) {
       });
     } else {
       skippedNotOnForm.push({ section: 'carePlan', value: cp, reason: 'Care Plan section not on active OP form' });
+    }
+  }
+
+  // 11b. General Reports (#VISIT_NOTE_EDITOR rich-text-editor)
+  if (normalizedData.generalReports && String(normalizedData.generalReports).trim()) {
+    if (sections.generalReports) {
+      operations.push({
+        section: 'generalReports',
+        controlType: sections.generalReports.mode || 'rich-text-editor',
+        value: String(normalizedData.generalReports).trim(),
+      });
+    } else {
+      skippedNotOnForm.push({ section: 'generalReports', value: normalizedData.generalReports, reason: 'General Reports section not on active OP form' });
     }
   }
 
@@ -234,16 +332,18 @@ export function buildBatchFillPlan(formSchema, normalizedData) {
     }
   }
 
-  // 14. Follow-up
-  if (normalizedData.followUp) {
+  // 14. Follow-up (+ optional Next Follow-up Investigations sub-table)
+  const fuInvs = normalizedData.followUpInvestigations || [];
+  if (normalizedData.followUp || fuInvs.length > 0) {
     if (sections.followUp) {
       operations.push({
         section: 'followUp',
         controlType: sections.followUp.mode || 'smart-date-picker',
-        value: normalizedData.followUp,
+        value: normalizedData.followUp || null,
+        ...(fuInvs.length > 0 ? { followUpInvestigations: fuInvs } : {}),
       });
     } else {
-      skippedNotOnForm.push({ section: 'followUp', value: normalizedData.followUp, reason: 'Follow-up field not on active OP form' });
+      skippedNotOnForm.push({ section: 'followUp', value: normalizedData.followUp || fuInvs, reason: 'Follow-up field not on active OP form' });
     }
   }
 
